@@ -1,0 +1,103 @@
+// DropBazarBD রুট। বিদ্যমান app.js-এর 'extra' হুক দিয়ে বসে (server.js দেখুন)। CJ রুটের মতোই কাঠামো।
+//   অ্যাডমিন:  /api/admin/dbz/*          → Firebase ID-টোকেন + ADMIN_EMAIL (auth.requireAdmin)
+//   ওয়েবহুক:  POST /api/webhooks/dropbazar → শুধু HMAC-SHA256 সিগনেচার (raw body; app.js-এ express.raw বসানো)
+import express from 'express';
+import { HttpError, wrap, makeLimiter, jsonOnly } from './cj-safe.js';
+import { createDbz } from './dbz-core.js';
+import { log as slog } from './log.js';
+
+const errHandler = (err, req, res, next) => {            // eslint-disable-line no-unused-vars
+  const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 500;
+  if (status >= 500) slog('error', 'dbz-route', { path: req.path, err: String(err.message).slice(0, 200) });
+  if (res.headersSent) return;
+  res.status(status).json({ ok: false, message: status >= 500 && !(err instanceof HttpError) ? 'Server error' : err.message });
+};
+
+export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, fetchImpl, now, sleep }) {
+  const core = createDbz({ store, newKey, encKey, env, ...(fetchImpl ? { fetchImpl } : {}), ...(now ? { now } : {}), ...(sleep ? { sleep } : {}) });
+  const A = express.Router();
+  A.use(jsonOnly, auth.requireAdmin);
+  const writeLimit = makeLimiter(60e3, 120);
+  A.use((req, res, next) => (req.method === 'GET' ? next() : writeLimit(req, res, next)));
+  const by = (req) => req.user.email;
+  const ok = (res, o = {}) => res.json({ ok: true, ...o });
+
+  /* ----- সংযোগ / সেটিংস / গোপন তথ্য ----- */
+  A.get('/status', wrap(async (req, res) => ok(res, { ...(await core.status()), webhookUrl: (env.RENDER_EXTERNAL_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '') + '/api/webhooks/dropbazar' })));
+  A.put('/settings', wrap(async (req, res) => ok(res, { settings: await core.saveSettings(req.body || {}) })));
+  A.put('/secrets', wrap(async (req, res) => {                                    // লেখা-মাত্র; উত্তরে কখনো মান ফেরত যায় না
+    const b = req.body || {}; if (b.token !== undefined) await core.setSecret('token', b.token); if (b.webhook !== undefined) await core.setSecret('webhook', b.webhook);
+    await core.log({ type: 'secrets-updated', by: by(req), token: b.token !== undefined, webhook: b.webhook !== undefined }); ok(res, { secrets: await core.secretStatus() });
+  }));
+  A.post('/test', wrap(async (_q, res) => ok(res, { result: await core.testConnection() })));
+  A.get('/wallet', wrap(async (_q, res) => ok(res, { wallet: await core.wallet() })));
+  A.get('/dashboard', wrap(async (_q, res) => ok(res, { dashboard: await core.dashboard() })));
+  A.get('/logs', wrap(async (req, res) => ok(res, { list: await core.history(parseInt(req.query.limit) || 200) })));
+
+  /* ----- ক্যাটাগরি ও ম্যাপিং ----- */
+  A.get('/supplier-categories', wrap(async (req, res) => ok(res, req.query.refresh === '1' ? { at: Date.now(), list: await core.listCategories() } : await core.cachedCategories())));
+  A.get('/bana-categories', wrap(async (_q, res) => ok(res, { list: await core.banaCategories() })));
+  A.get('/catmap', wrap(async (_q, res) => ok(res, { map: await core.loadCatMap() })));
+  A.put('/catmap', wrap(async (req, res) => ok(res, { map: await core.saveCatMap(req.body && req.body.map) })));
+  A.post('/catmap/bulk-assign', wrap(async (req, res) => ok(res, await core.bulkAssignCategory(req.body && req.body.pids, req.body && req.body.banaCat, by(req)))));
+
+  /* ----- সাপ্লায়ার ক্যাটালগ (সার্ভার-সাইড পেজিনেশন) ----- */
+  A.get('/products', wrap(async (req, res) => {
+    const q = req.query; const pg = await core.listProducts({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id, updatedSince: q.updated_since });
+    let rows = await core.annotate(pg.rows);
+    if (q.stock === 'in') rows = rows.filter((r) => r.stock !== false); else if (q.stock === 'out') rows = rows.filter((r) => r.stock === false);   // পেজ-ভিত্তিক ফিল্টার (API-তে stock ফিল্টার নেই)
+    if (q.imported === 'yes') rows = rows.filter((r) => r.importStatus === 'imported' || r.importStatus === 'linked'); else if (q.imported === 'no') rows = rows.filter((r) => r.importStatus !== 'imported' && r.importStatus !== 'linked');
+    ok(res, { ...pg, rows });
+  }));
+  A.get('/products/:id', wrap(async (req, res) => { const np = await core.getProduct(req.params.id); const [row] = await core.annotate([np]); ok(res, { product: row }); }));
+  A.get('/posts', wrap(async (req, res) => { const q = req.query; ok(res, await core.listPosts({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id, boost: q.boost === '1', updatedSince: q.updated_since })); }));
+  A.get('/posts/:groupId', wrap(async (req, res) => ok(res, { post: await core.getPost(req.params.groupId) })));
+
+  /* ----- ইম্পোর্ট ----- */
+  A.post('/import', wrap(async (req, res) => ok(res, await core.importItems(req.body && req.body.items, by(req)))));
+  A.post('/import/all', wrap(async (req, res) => ok(res, { job: await core.startImportAll(req.body || {}, by(req)) })));
+  A.get('/jobs', wrap(async (_q, res) => ok(res, await core.jobs())));
+  A.get('/imported', wrap(async (req, res) => ok(res, await core.listImported({ page: req.query.page, size: req.query.size, q: req.query.q, filter: req.query.filter }))));
+  A.post('/imported/active', wrap(async (req, res) => ok(res, await core.setActive(req.body && req.body.pids, !!(req.body && req.body.active)))));
+
+  /* ----- প্রফিট ----- */
+  A.post('/pricing/preview', wrap(async (req, res) => ok(res, await core.pricingPreview(req.body || {}))));
+  A.post('/pricing/apply', wrap(async (req, res) => ok(res, await core.applyPricing(req.body || {}, by(req)))));
+  A.put('/pricing/product/:pid', wrap(async (req, res) => ok(res, await core.setProductPricing(req.params.pid, req.body || {}, by(req)))));
+
+  /* ----- ডুপ্লিকেট রিভিউ ----- */
+  A.get('/dup', wrap(async (_q, res) => ok(res, { list: await core.dupList() })));
+  A.post('/dup/:pid/resolve', wrap(async (req, res) => ok(res, await core.resolveDup(req.params.pid, req.body && req.body.action, { linkKey: req.body && req.body.linkKey, by: by(req) }))));
+
+  /* ----- সিঙ্ক ----- */
+  A.post('/sync/run', wrap(async (req, res) => ok(res, await core.startSync({ full: !!(req.body && req.body.full), by: by(req) }))));
+  A.get('/sync', wrap(async (_q, res) => ok(res, { last: (await store.get('serverState/dbz/sync/last')) || null, state: (await store.get('serverState/dbz/sync/state')) || null })));
+
+  /* ----- লোকেশন ----- */
+  A.get('/locations/districts', wrap(async (_q, res) => ok(res, { list: await core.districts() })));
+  A.get('/locations/districts/:id/thanas', wrap(async (req, res) => ok(res, { list: await core.thanas(req.params.id) })));
+  A.put('/locmap', wrap(async (req, res) => { const b = req.body || {}; await core.saveLoc(b.kind, b.key, b.id); ok(res); }));
+
+  /* ----- অর্ডার (প্রিভিউ → অ্যাডমিন কনফার্ম → সাবমিট) ----- */
+  A.get('/orders', wrap(async (_q, res) => ok(res, { list: await core.listOrders() })));
+  A.post('/orders/prepare', wrap(async (req, res) => ok(res, { prep: await core.prepareOrder(req.body && req.body.orderKey, { district_id: req.body && req.body.district_id, thana_id: req.body && req.body.thana_id }, by(req)) })));
+  A.post('/orders/submit', wrap(async (req, res) => ok(res, { order: await core.submitOrder(req.body && req.body.orderKey, req.body || {}, by(req)) })));
+  A.post('/orders/cancel', wrap(async (req, res) => ok(res, await core.cancelOrder(req.body && req.body.orderKey, by(req)))));
+  A.post('/orders/refresh', wrap(async (req, res) => ok(res, await core.refreshOrder(req.body && req.body.orderKey))));
+  A.use(errHandler);
+  app.use('/api/admin/dbz', A);
+
+  /* ----- ওয়েবহুক (সিগনেচারই একমাত্র অথ) ----- */
+  const W = express.Router(); const whLimit = makeLimiter(60e3, 300);
+  W.post('/dropbazar', whLimit, wrap(async (req, res) => {
+    if (!Buffer.isBuffer(req.body)) return res.status(400).json({ ok: false, code: 'NO_RAW_BODY' });         // app.js-এ express.raw না থাকলে
+    const r = await core.handleWebhook({ raw: req.body, headers: req.headers }); res.status(r.status).json(r.body);
+  }));
+  W.use(errHandler);
+  app.use('/api/webhooks', W);
+
+  // নির্ধারিত সিঙ্ক ও পরিষ্কার-পরিচ্ছন্নতা (প্রতি ১০ মিনিটে চেক; সময় না হলে কিছুই করে না)
+  const t1 = setInterval(() => core.schedulerTick().catch(() => {}), 10 * 60e3); if (t1.unref) t1.unref();
+  const t2 = setInterval(() => core.cleanup().catch(() => {}), 6 * 3600e3); if (t2.unref) t2.unref();
+  return core;
+}
