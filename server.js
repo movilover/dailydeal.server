@@ -6,7 +6,6 @@ import { log } from './log.js';
 import mountReferral from './referral-3gen.js';
 import { createAuth } from './auth.js';
 import { mountCj } from './route-cj.js';
-import { mountDbz } from './route-dbz.js';
 import { startSelfPing } from './keepalive.js';
 
 let cfg;
@@ -25,6 +24,10 @@ try { admin.initializeApp({ credential: admin.credential.cert(sa), databaseURL: 
 catch (e) { console.error('Firebase চালু করা যায়নি: ' + String(e.message).slice(0, 200)); process.exit(1); }
 
 process.on('unhandledRejection', (e) => log('error', 'unhandledRejection', { err: String(e && e.message).slice(0, 200) }));
+// DropBazarBD মডিউল আলাদাভাবে লোড হয়: ফাইল না থাকলে/ভেঙে গেলে পুরো সার্ভার (OTP, CJ, রেফারেল) বন্ধ হয় না — অ্যাডমিন প্যানেলকে /api/dbz/ping কারণ জানায়
+let mountDbz = null, dbzLoadErr = '';
+try { ({ mountDbz } = await import('./route-dbz.js')); }
+catch (e) { dbzLoadErr = String(e && e.message).replace(/\s+/g, ' ').slice(0, 160); console.error('DropBazarBD ফাইল লোড ব্যর্থ: ' + dbzLoadErr); }
 // ৩-জেনারেশন রেফারেল (/api/referral/*) — app.js এর 'extra' হুক দিয়ে সঠিক জায়গায় বসে
 const extra = (app) => {
   try { mountReferral(app, { admin, adminEmail: cfg.adminEmail }); }
@@ -34,9 +37,13 @@ const extra = (app) => {
     mountCj(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), newKey: (p) => admin.database().ref(p).push().key });
   } catch (e) { console.error('CJ মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
   // DropBazarBD বাংলাদেশ রিসেলিং API (/api/admin/dbz/*, /api/webhooks/dropbazar) — আলাদা; ব্যর্থ হলেও OTP/রেফারেল/CJ চলতেই থাকবে
-  try {
-    mountDbz(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), newKey: (p) => admin.database().ref(p).push().key, encKey: cfg.encKey });
-  } catch (e) { console.error('DropBazarBD মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
+  const dbzFail = (msg) => { console.error('DropBazarBD মাউন্ট ব্যর্থ: ' + msg); app.get('/api/dbz/ping', (_q, res) => res.status(200).json({ ok: false, module: 'dropbazarbd', error: msg })); };
+  if (!mountDbz) dbzFail(dbzLoadErr || 'route-dbz.js লোড হয়নি');
+  else {
+    try {
+      mountDbz(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), newKey: (p) => admin.database().ref(p).push().key, encKey: cfg.encKey });
+    } catch (e) { dbzFail(String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
+  }
 };
 const { app, otp } = buildApp({ cfg, store: rtdbStore(admin.database()), adminAuth: admin.auth(), appCheck: admin.appCheck(), extra });
 
