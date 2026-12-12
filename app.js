@@ -31,6 +31,8 @@ export function buildApp({ cfg, store, adminAuth, appCheck, http = makeHttp(), n
   app.set('trust proxy', Number.isInteger(hops) && hops >= 0 && hops <= 5 ? hops : 1);
   app.disable('x-powered-by');
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));   // পড়ার অনুমতি CORS ঠিক করে; এটি না দিলে ব্রাউজার ডায়াগনস্টিক আটকায়
+  // ওয়েবহুক (HMAC সিগনেচার raw body-তে যাচাই হয়) — অবশ্যই express.json-এর আগে; শুধু /api/webhooks পাথে, বাকি সব রুট অপরিবর্তিত
+  app.use('/api/webhooks', express.raw({ type: () => true, limit: '256kb' }));
   app.use(express.json({ limit: '32kb' }));
   const allowed = new Set(cfg.origins);
   // /healthz সবার জন্য খোলা এবং যেকোনো Origin-এ উত্তর দেয়; শুধু জানায় কলারের Origin অনুমোদিত কিনা। অ্যাডমিন প্যানেল এ থেকে CORS-ভুল ধরে।
