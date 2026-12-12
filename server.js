@@ -6,6 +6,7 @@ import { log } from './log.js';
 import mountReferral from './referral-3gen.js';
 import { createAuth } from './auth.js';
 import { mountCj } from './route-cj.js';
+import { mountDbz } from './route-dbz.js';
 import { startSelfPing } from './keepalive.js';
 
 let cfg;
@@ -32,6 +33,10 @@ const extra = (app) => {
   try {
     mountCj(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), newKey: (p) => admin.database().ref(p).push().key });
   } catch (e) { console.error('CJ মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
+  // DropBazarBD বাংলাদেশ রিসেলিং API (/api/admin/dbz/*, /api/webhooks/dropbazar) — আলাদা; ব্যর্থ হলেও OTP/রেফারেল/CJ চলতেই থাকবে
+  try {
+    mountDbz(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), newKey: (p) => admin.database().ref(p).push().key, encKey: cfg.encKey });
+  } catch (e) { console.error('DropBazarBD মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
 };
 const { app, otp } = buildApp({ cfg, store: rtdbStore(admin.database()), adminAuth: admin.auth(), appCheck: admin.appCheck(), extra });
 
