@@ -10,7 +10,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test:cj": "node --test cj.test.js"
+    "test:cj": "node --test cj.test.js",
+    "test:dbz": "node --test dbz.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
