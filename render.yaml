@@ -21,3 +21,5 @@ services:
       - { key: DAILY_SMS_CAP, value: "300" }
       - { key: APPCHECK_ENFORCE, value: "false" }
       - { key: KEEPALIVE_SELF, value: "1" }
+      - { key: DROPBAZAR_API_TOKEN, sync: false }          # ঐচ্ছিক — অ্যাডমিন প্যানেল থেকেও বসানো যায়
+      - { key: DROPBAZAR_WEBHOOK_SECRET, sync: false }     # ঐচ্ছিক
