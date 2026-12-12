@@ -15,6 +15,8 @@ const errHandler = (err, req, res, next) => {            // eslint-disable-line 
 
 export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, fetchImpl, now, sleep }) {
   const core = createDbz({ store, newKey, encKey, env, ...(fetchImpl ? { fetchImpl } : {}), ...(now ? { now } : {}), ...(sleep ? { sleep } : {}) });
+  // সবার জন্য খোলা, কোনো গোপন তথ্য নেই: অ্যাডমিন প্যানেল জানতে পারে মডিউলটি এই সার্ভারে আছে কিনা
+  app.get('/api/dbz/ping', (_q, res) => res.json({ ok: true, module: 'dropbazarbd', ver: 1 }));
   const A = express.Router();
   A.use(jsonOnly, auth.requireAdmin);
   const writeLimit = makeLimiter(60e3, 120);
