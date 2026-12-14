@@ -7,7 +7,7 @@ import { log as slog } from './log.js';
 import {
   PROVIDER, DEFAULT_BASE, BD_PREFIX, N, clamp, toInt, clean, txt, sk, validBase, applyProfit, validPct, effectivePct, retailPrice,
   normName, buildIndex, detectDuplicate, mapStatus, verifySignature, pickList, pageInfo, normProduct, flattenCats, deriveOptions, matchVariant, sha,
-} from './dbz-lib.js';
+} from './dbzlib.js';
 
 export const ROOT = 'serverState/dbz';
 export const DEFAULT_SETTINGS = {
