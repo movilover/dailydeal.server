@@ -180,7 +180,7 @@ export const ROOT = 'serverState/dbz';
 export const DEFAULT_SETTINGS = {
   enabled: false, baseUrl: DEFAULT_BASE,
   pricing: { globalPct: 30 },
-  sync: { autoIntervalHours: 0, syncContent: false, inStockQty: 100, maxPerRun: 3000 },
+  sync: { autoIntervalHours: 2, syncContent: false, inStockQty: 100, maxPerRun: 3000 },
   webhook: { toleranceSec: 7200 },
 };
 const LIMITS = { read: [50, 60e3], order: [16, 60e3], preview: [25, 60e3], cancel: [8, 60e3] };   // ডকুমেন্টের সীমা (৬০/২০/৩০/১০ প্রতি মিনিট) থেকে কিছু কম — নিরাপদ মার্জিন
@@ -358,7 +358,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
       images: imgs, img: imgs[0] || '', desc: txt(description != null ? description : (np.description || np.note), 8000), sizes: opts.sizes, colors: opts.colors, tags: [], cat, gender: (prev && prev.gender) || 'both',
       stock: np.stock === false ? 0 : inQty, stockKnown: false, supplierInStock: np.stock,
       resellEnabled: true, resellOnly: true, active: active !== false,
-      product_source: 'bangladesh_api', reseller_only: true,
+      product_source: 'bangladesh_api', reseller_only: true, intl: false,
       variants: np.variants.map((v) => ({ vid: v.vid, unit: v.unit, attribute: v.attribute, stock: v.stock, price: applyProfit(v.cost || base, pct) })),
       ...(vids ? { videoUrl: 'https://www.youtube.com/watch?v=' + vids } : {}),
       source: { supplierId: PROVIDER, supplierProductId: String(np.id), ...(groupId ? { groupId: String(groupId) } : {}) },
@@ -518,6 +518,30 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const names = new Set((await banaCategories()).map((c) => c.name)); const nm = txt(banaCat, 100); if (!names.has(nm)) throw new HttpError(400, 'BANA category does not exist'); if (!Array.isArray(pids) || !pids.length || pids.length > 500) throw new HttpError(400, 'pids: 1–500');
     const b = {}, mb = {}; for (const pid of pids.map(toInt).filter(Boolean)) { if (await store.get(E('links/' + pid))) { b[`${bdKeyOf(pid)}/cat`] = nm; mb[`${pid}/cat`] = nm; } }
     if (Object.keys(b).length) { await store.update('bdProducts', b); await store.update(E('meta'), mb); } await log({ type: 'bulk-category', by, count: Object.keys(mb).length, cat: nm }); return { ok: true, updated: Object.keys(mb).length };
+  }
+  /* ───────── ইম্পোর্ট করা ক্যাটাগরির সারাংশ + স্টক-আউট মুছে ফেলা ───────── */
+  const isOut = (p) => p && (p.supplierInStock === false || N(p.stock) === 0);
+  async function importedSummary() {
+    const bd = (await store.get('bdProducts')) || {}; const by = {}; let total = 0, out = 0, active = 0;
+    for (const p of Object.values(bd)) {
+      if (!p) continue; const c = p.cat || '(ক্যাটাগরি নেই)'; const o = by[c] || (by[c] = { cat: c, count: 0, active: 0, out: 0, lastAt: 0 });
+      o.count++; total++; if (p.active !== false) { o.active++; active++; } if (isOut(p)) { o.out++; out++; }
+      const t = N(p.createdAt) || Date.parse(p.timestamp) || 0; if (t > o.lastAt) o.lastAt = t;
+    }
+    return { total, active, out, rows: Object.values(by).sort((a, b) => b.lastAt - a.lastAt) };
+  }
+  async function deleteImported({ pids, allOut } = {}, by) {
+    const bd = (await store.get('bdProducts')) || {};
+    let ids = allOut ? Object.entries(bd).filter(([, p]) => isOut(p)).map(([k]) => toInt(String(k).slice(BD_PREFIX.length))) : (pids || []).map(toInt);
+    ids = [...new Set(ids.filter(Boolean))].slice(0, 1000); let n = 0;
+    for (const pid of ids) {
+      const link = await store.get(E('links/' + pid)); if (!link || link.kind !== 'bd') continue;      // শুধু BD-ইম্পোর্ট করা পণ্য; সাধারণ সাইটের পণ্য কখনো নয়
+      const mt = await store.get(E('meta/' + pid));
+      await store.remove('bdProducts/' + bdKeyOf(pid)).catch(() => {}); await store.remove(E('meta/' + pid)).catch(() => {}); await store.remove(E('links/' + pid)).catch(() => {});
+      if (mt && mt.groupId) await store.remove(E('groups/' + mt.groupId + '/' + pid)).catch(() => {});
+      n++;
+    }
+    idxMem = null; await log({ type: 'imported-delete', count: n, allOut: !!allOut, by }); return { ok: true, deleted: n };
   }
   async function setActive(pids, active) { const b = {}; for (const pid of (pids || []).map(toInt).filter(Boolean).slice(0, 500)) b[`${bdKeyOf(pid)}/active`] = !!active; if (Object.keys(b).length) await store.update('bdProducts', b); return { ok: true, updated: Object.keys(b).length }; }
 
@@ -711,5 +735,5 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
     return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, wallet: w };
   }
-  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, listOrders, handleWebhook, cleanup, dashboard, _stats: stats };
+  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, listOrders, handleWebhook, cleanup, dashboard, _stats: stats };
 }
