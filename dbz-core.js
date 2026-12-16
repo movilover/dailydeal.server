@@ -96,6 +96,21 @@ function mapStatus(status, orderProcess) {
   return { public: pub, bana: pub ? PUBLIC_TO_BANA[pub] : '' };
 }
 
+
+/* ───────── ইউজারের অর্ডার লিস্টে দেখানো আপডেট (বিদ্যমান trackLog/trackNote/trackingLink ফিল্ড — স্টোরফ্রন্ট ও অ্যাপ আগে থেকেই এগুলো দেখায়) ───────── */
+const TRACK_TEXT = { placed: 'আপনার অর্ডার বুকিং হয়েছে — যাচাই চলছে', processing: 'অর্ডার প্রসেসিং-এ আছে', shipped: 'পার্সেল কুরিয়ারে পাঠানো হয়েছে', delivered: 'পণ্য ডেলিভারি সম্পন্ন হয়েছে', returned: 'পার্সেলটি রিটার্ন হয়েছে', cancelled: 'অর্ডারটি বাতিল হয়েছে', refunded: 'অর্ডারের রিফান্ড প্রক্রিয়া হয়েছে' };
+const PROC_TEXT = { accepted: 'অর্ডার গ্রহণ করা হয়েছে', collected: 'পণ্য সংগ্রহ করা হয়েছে', packed: 'প্যাকিং সম্পন্ন হয়েছে', booked: 'বুকিং সম্পন্ন হয়েছে' };
+function trackTextOf(pub, proc, courierName, note) {
+  if (!pub) return ''; let t = (pub === 'processing' && PROC_TEXT[String(proc || '')]) || TRACK_TEXT[pub] || '';
+  if (!t) return ''; if (pub === 'shipped' && courierName) t += ' (' + courierName + ')'; if (note) t += ' — ' + note; return t;
+}
+function trackUrlOf(c, ord) {
+  if (!c) return ''; const u = String(c.tracking_url || c.tracking_link || c.track_url || '').trim(); if (/^https:\/\/\S+$/i.test(u)) return u.slice(0, 300);
+  const name = String(c.name || '').toLowerCase(), code = encodeURIComponent(String(c.tracking_code || '')), cid = encodeURIComponent(String(c.consignment_id || ''));
+  if (/steadfast/.test(name) && code) return 'https://steadfast.com.bd/t/' + code; if (/redx/.test(name) && code) return 'https://redx.com.bd/track-global-parcel/?trackingId=' + code;
+  if (/pathao/.test(name) && cid && ord && ord.phone) return 'https://merchant.pathao.com/tracking?consignment_id=' + cid + '&phone=' + encodeURIComponent(String(ord.phone)); return '';
+}
+
 /* ───────── ওয়েবহুক সিগনেচার: header "t=<ts>,v1=<hex>", v1 = HMAC-SHA256(t + "." + rawBody, secret) ───────── */
 function parseSigHeader(h) {
   const o = {}; for (const part of String(h || '').split(',')) { const i = part.indexOf('='); if (i > 0) o[part.slice(0, i).trim()] = part.slice(i + 1).trim(); }
@@ -166,6 +181,7 @@ function deepVids(o, key = '', out = [], d = 0) {
   return out;
 }
 const ytIdOf = (s) => { s = String(s || '').trim(); if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s; const m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
+const vidList = (list) => { const out = []; for (const s of (Array.isArray(list) ? list : [])) { const id = ytIdOf(s); const u = id ? 'https://www.youtube.com/watch?v=' + id : (/^https:\/\/\S+\.(mp4|webm|mov)(\?\S*)?$/i.test(String(s || '').trim()) ? String(s).trim() : ''); if (u && !out.includes(u)) out.push(u); } return out.slice(0, 5); };
 const pickVideo = (list) => { const a = Array.isArray(list) ? list : []; for (const s of a) { const id = ytIdOf(s); if (id) return 'https://www.youtube.com/watch?v=' + id; } return a.find((s) => /^https:\/\/\S+\.(mp4|webm|mov)(\?\S*)?$/i.test(s)) || ''; };
 function normProduct(r) {
   r = r || {};
@@ -173,7 +189,7 @@ function normProduct(r) {
   const imgs = [r.images, r.gallery, r.photos, r.pictures, r.product_images, r.image_urls, r.additional_images, r.other_images, media.images, media.gallery, ...arr(r.variants).map((v) => v && (v.images || v.image || v.photo))].flatMap((x) => urlsOf(x)).concat(deepImgs(r));
   const thumb = urlsOf(r.thumbnail || r.default_image || r.image || media.default_image)[0] || '';
   return {
-    id: toInt(r.id), title: txt(r.title, 200), thumbnail: thumb, images: [...new Set([thumb, ...imgs].filter(Boolean))].slice(0, 20),
+    id: toInt(r.id), sku: txt(r.sku || r.sku_code || r.code || r.product_code || '', 60), title: txt(r.title, 200), thumbnail: thumb, images: [...new Set([thumb, ...imgs].filter(Boolean))].slice(0, 20),
     description: txt(r.description, 8000), note: txt(r.note, 2000),
     cost: toInt(r.price), suggested: toInt(r.suggested_price), stock: r.stock === undefined || r.stock === null ? null : !!r.stock,
     categories: arr(r.categories).map((c) => ({ id: toInt(c && c.id), name: txt(c && c.name, 120) })).filter((c) => c.id),
@@ -432,15 +448,15 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const retail = retailPrice(np.suggested, resellerPrice);
     const imgs = (images && images.length ? images : np.images).filter((u) => /^https:\/\//i.test(u)).slice(0, 20);
     const opts = deriveOptions(np.variants), ts = (prev && prev.createdAt) || now();
-    const vid = pickVideo(np.videos);
+    const vid = pickVideo(np.videos), vids = vidList(np.videos);
     return clean({
-      id: bdKeyOf(np.id), name: txt(title || np.title, 150), price: retail, resellerPrice, marketPrice: retail,
+      id: bdKeyOf(np.id), productId: String(np.id), sku: np.sku || ('BD' + np.id), name: txt(title || np.title, 150), price: retail, resellerPrice, marketPrice: retail,
       images: imgs, img: imgs[0] || '', desc: txt(description != null ? description : (np.description || np.note), 8000), sizes: opts.sizes, colors: opts.colors, tags: [], cat, gender: (prev && prev.gender) || 'both',
       stock: np.stock === false ? 0 : inQty, stockKnown: false, supplierInStock: np.stock,
       resellEnabled: true, resellOnly: true, active: active !== false,
       product_source: 'bangladesh_api', reseller_only: true, intl: false,
       variants: np.variants.map((v) => ({ vid: v.vid, unit: v.unit, attribute: v.attribute, stock: v.stock, price: applyProfit(v.cost || base, pct) })),
-      ...(vid ? { videoUrl: vid } : {}),
+      ...(vid ? { videoUrl: vid } : {}), ...(vids.length > 1 ? { videoUrls: vids } : {}),
       source: { supplierId: PROVIDER, supplierProductId: String(np.id), ...(groupId ? { groupId: String(groupId) } : {}) },
       timestamp: ts, createdAt: ts, updatedAt: new Date(now()).toISOString(),
     });
@@ -605,9 +621,9 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
       const v = String(videoUrl || '').trim();
       if (!v) vurl = null; else { const id = ytIdOf(v); if (id) vurl = 'https://www.youtube.com/watch?v=' + id; else if (/^https:\/\/\S+\.(mp4|webm|mov)(\?\S*)?$/i.test(v)) vurl = v; else throw new HttpError(400, 'Video link must be a YouTube link (or a direct https .mp4/.webm)'); }
     }
-    if (vurl) upd.videoUrl = vurl;
+    if (vurl) { upd.videoUrl = vurl; upd.videoUrls = [vurl]; }
     if (Object.keys(upd).length) { upd.updatedAt = new Date(now()).toISOString(); await store.update('bdProducts/' + key, upd); }
-    if (vurl === null) await store.remove('bdProducts/' + key + '/videoUrl').catch(() => {});
+    if (vurl === null) { await store.remove('bdProducts/' + key + '/videoUrl').catch(() => {}); await store.remove('bdProducts/' + key + '/videoUrls').catch(() => {}); }
     const mu = {}; if (upd.cat) mu.cat = upd.cat; if (videoUrl !== undefined) mu.videoManual = true; if (Object.keys(mu).length) await store.update(E('meta/' + pid), mu);
     if (sellPrice !== undefined) await setProductPricing(pid, { sellPrice }, by);
     idxMem = null; await log({ type: 'imported-edit', by, pid, fields: Object.keys(upd).concat(sellPrice !== undefined ? ['sellPrice'] : [], videoUrl !== undefined ? ['video'] : []) });
@@ -655,8 +671,8 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     for (const key of keys.slice(off, off + lim)) {
       const pid = toInt(String(key).slice(BD_PREFIX.length)); if (!pid) continue;
       try {
-        const np = await getProduct(pid); const mt = await store.get(E('meta/' + pid)); const md = await mediaFor(np, (mt && mt.groupId) || null); const images = md.images; const vid = pickVideo(md.videos);
-        await store.update('bdProducts/' + key, { images, img: images[0] || (bd[key] && bd[key].img) || '', ...(vid && !(mt && mt.videoManual) ? { videoUrl: vid } : {}), ...((bd[key] && !bd[key].desc && md.description) ? { desc: txt(md.description, 8000) } : {}) }); ok++; imgN += images.length;
+        const np = await getProduct(pid); const mt = await store.get(E('meta/' + pid)); const md = await mediaFor(np, (mt && mt.groupId) || null); const images = md.images; const vid = pickVideo(md.videos), vids = vidList(md.videos);
+        await store.update('bdProducts/' + key, { images, img: images[0] || (bd[key] && bd[key].img) || '', ...(vid && !(mt && mt.videoManual) ? { videoUrl: vid, ...(vids.length > 1 ? { videoUrls: vids } : {}) } : {}), ...((bd[key] && !bd[key].desc && md.description) ? { desc: txt(md.description, 8000) } : {}) }); ok++; imgN += images.length;
       } catch (_e) { fail++; }
     }
     return { ok: true, done: ok, failed: fail, images: imgN, total: keys.length, next: off + lim < keys.length ? off + lim : null };
@@ -750,12 +766,18 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
   }
 
   /* ───────── অর্ডার ───────── */
+  // হিসাব: সাপ্লায়ার কস্ট ৫০০ → আমাদের দাম ৫১৫ → কাস্টমার দাম ৫৫০ হলে: রিসেলার প্রফিট ৩৫ (৫৫০−৫১৫), আমাদের মার্জিন ১৫ (৫১৫−৫০০), সাপ্লায়ার আমাদের দেবে ৫০ (৫৫০−৫০০)
+  function breakdownOf(lines) {
+    const t = { cost: 0, platform: 0, sell: 0, resellerProfit: 0, ourMargin: 0, supplierPays: 0 };
+    for (const l of lines || []) { t.cost += l.cost * l.qty; t.platform += (l.platform || l.cost) * l.qty; t.sell += l.sell * l.qty; t.resellerProfit += Math.max(0, l.sell - (l.platform || l.cost)) * l.qty; t.ourMargin += Math.max(0, (l.platform || l.cost) - l.cost) * l.qty; t.supplierPays += (l.sell - l.cost) * l.qty; }
+    return { ...t, lines: lines || [] };
+  }
   const extIdOf = (orderKey) => 'BANA-' + sk(orderKey);
   async function buildOrderPayload(orderKey, override = {}) {
     const order = await store.get('orders/' + sk(orderKey)); if (!order) throw new HttpError(404, 'BANA order not found');
     const items = Array.isArray(order.items) ? order.items : Object.values(order.items || {}); const errs = [];
     if (!items.length) errs.push('order has no items');
-    const cart = []; let hasOther = false;
+    const cart = [], lines = []; let hasOther = false;
     for (const it of items) {
       const id = String((it && (it.id || it.productKey)) || '');
       if (!id.startsWith(BD_PREFIX)) { hasOther = true; continue; }
@@ -769,25 +791,29 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
       const cost = mv.variant ? (toInt((meta.variantCosts || {})[String(mv.variant.vid)]) || toInt(meta.cost)) : toInt(meta.cost);
       const resellerPrice = toInt(it.resellerSellPrice || it.price);
       if (!(resellerPrice >= cost && cost > 0)) { errs.push(`${rec.name}: selling price (৳${resellerPrice}) is below supplier cost (৳${cost})`); continue; }
+      const platform = toInt(it.resellerPrice) || toInt(rec.resellerPrice);          // আমাদের সাইটে রিসেলারের কেনা দাম (যেমন ৫১৫)
+      if (platform > 0 && resellerPrice < platform) { errs.push(`${rec.name}: customer price (৳${resellerPrice}) is below the platform price (৳${platform}) — reseller would lose money`); continue; }
+      lines.push({ name: rec.name, qty, cost, platform, sell: resellerPrice });
       cart.push({ product_id: pid, quantity: qty, reseller_price: resellerPrice, ...(mv.obj && Object.keys(mv.obj).length ? { variant: mv.obj } : {}), _cost: cost });
     }
     if (hasOther) errs.push('this order mixes Bangladesh-API items with other items — it must be split first');
-    const name = txt(order.customerName, 100), phone = normalizeBD(order.phone), addr = txt(order.address, 400);
-    if (name.length < 2) errs.push('customer name is missing'); if (!phone) errs.push('customer phone is not a valid Bangladeshi mobile number'); if (addr.length < 6) errs.push('shipping address is too short');
+    const name = txt(order.customerName, 100), phone = normalizeBD(order.phone), addr0 = (override && String(override.address || '').trim()) ? txt(override.address, 400) : txt(order.address, 400);
+    const addr = addr0.length >= 15 ? addr0 : [...new Set([addr0, txt(order.upazila, 80), txt(order.district, 80)].filter(Boolean))].join(', ');   // ঠিকানা খুব ছোট হলে থানা+জেলা জুড়ে দেওয়া
+    if (name.length < 2) errs.push('customer name is missing'); if (!phone) errs.push('customer phone is not a valid Bangladeshi mobile number'); if (addr.length < 10) errs.push('shipping address is too short — নিচের ঘরে সম্পূর্ণ ঠিকানা (গ্রাম/রোড/এলাকা) লিখে "আবার দেখুন" চাপুন');
     let loc = {}; try { loc = await resolveLocation(order, override); } catch (e) { errs.push(String(e.message)); loc = { error: true }; }
     const payload = { external_order_id: extIdOf(orderKey), shipping_name: name, shipping_phone: phone || '', shipping_address: addr, ...(loc.districtId ? { district_id: loc.districtId, thana_id: loc.thanaId } : {}), shipping_charge: toInt(order.shipping), adv_charge: order.deliveryAdvance === true ? 1 : 0, discount_amount: toInt(order.promoDiscount), ...(order.note || order.resellerNote ? { reseller_note: txt(order.note || order.resellerNote, 300) } : {}), cart_items: cart.map(({ _cost, ...c }) => c) };
-    return { order, payload, errs, loc, hash: sha(payload) };
+    return { order, payload, errs, loc, hash: sha(payload), lines };
   }
   async function prepareOrder(orderKey, override, by) {
     const b = await buildOrderPayload(orderKey, override); const rec = await store.get(E('orders/' + sk(orderKey)));
-    const out = { orderKey, errors: b.errs, hash: b.hash, payload: b.payload, state: rec ? rec.state : 'not_submitted', needDistrict: !!b.loc.needDistrict, needThana: !!b.loc.needThana, districts: b.loc.needDistrict ? b.loc.districts : undefined, thanas: b.loc.needThana ? b.loc.thanas : undefined, districtId: b.loc.districtId || b.loc.districtId };
+    const out = { orderKey, breakdown: breakdownOf(b.lines), address: b.payload.shipping_address, errors: b.errs, hash: b.hash, payload: b.payload, state: rec ? rec.state : 'not_submitted', needDistrict: !!b.loc.needDistrict, needThana: !!b.loc.needThana, districts: b.loc.needDistrict ? b.loc.districts : undefined, thanas: b.loc.needThana ? b.loc.thanas : undefined, districtId: b.loc.districtId || b.loc.districtId };
     if (b.errs.length || b.loc.needDistrict || b.loc.needThana) { out.ok = false; return out; }
     try { out.preview = unwrap(await api('POST', '/orders/preview', { body: b.payload, bucket: 'preview' })); out.ok = true; } catch (e) { out.ok = false; out.errors = [String(e.message)]; }
     return out;
   }
-  async function submitOrder(orderKey, { hash, district_id, thana_id, remember } = {}, by) {
+  async function submitOrder(orderKey, { hash, district_id, thana_id, remember, address } = {}, by) {
     const okey = sk(orderKey); if (!hash) throw new HttpError(400, 'Confirmation hash required — preview the order first');
-    const b = await buildOrderPayload(okey, { district_id, thana_id }); if (b.errs.length) throw new HttpError(422, b.errs.join('; ')); if (b.loc.needDistrict || b.loc.needThana) throw new HttpError(422, 'District/thana mapping required');
+    const b = await buildOrderPayload(okey, { district_id, thana_id, address }); if (b.errs.length) throw new HttpError(422, b.errs.join('; ')); if (b.loc.needDistrict || b.loc.needThana) throw new HttpError(422, 'District/thana mapping required');
     if (b.hash !== hash) throw new HttpError(409, 'Order changed since the preview — preview again before confirming');
     const claim = await store.transaction(E('orders/' + okey), (cur) => (cur && ['submitting', 'placed'].includes(cur.state) ? undefined : { ...(cur || {}), orderKey: okey, state: 'submitting', externalId: b.payload.external_order_id, attemptAt: now(), by }));
     if (!claim.committed) throw new HttpError(409, 'This order is already submitted or being submitted to DropBazarBD');
@@ -800,6 +826,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     await store.update(E('orders/' + okey), rec); if (rec.bdOrderId) { await store.set(E('orderByExt/' + sk(rec.externalId)), okey); await store.set(E('orderById/' + rec.bdOrderId), okey); }
     await store.update('orders/' + okey, { dbz: { orderId: rec.bdOrderId, orderNumber: rec.orderNumber, status: rec.status, orderProcess: rec.orderProcess, paymentStatus: rec.paymentStatus, codAmount: rec.codAmount, submittedAt: rec.placedAt } });
     if (remember && b.loc.districtId) { await saveLoc('district', b.order.district || '', b.loc.districtId); if (b.order.upazila) await saveLoc('thana', b.loc.districtId + '_' + (b.order.upazila || ''), b.loc.thanaId); }
+    try { const o2 = (await store.get('orders/' + okey)) || {}, old = Array.isArray(o2.trackLog) ? o2.trackLog : Object.values(o2.trackLog || {}); if (!old.length) await store.update('orders/' + okey, { trackLog: [{ t: now(), text: TRACK_TEXT.placed }], trackNote: TRACK_TEXT.placed, trackUpdatedAt: now() }); } catch {}
     await log({ type: 'order-placed', by, orderKey: okey, bdOrderId: rec.bdOrderId, duplicate: rec.duplicate }); return { ok: true, ...rec };
   }
   async function cancelOrder(orderKey, by) {
@@ -819,7 +846,38 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const rec = clean({ status: m.public || txt(d.status, 30), orderProcess: txt(d.order_process, 40), paymentStatus: txt(d.payment_status, 30), ...(d.cod_amount != null ? { codAmount: toInt(d.cod_amount) } : {}), ...(c ? { courier: { name: txt(c.name, 60), consignmentId: txt(c.consignment_id, 80), trackingCode: txt(c.tracking_code, 80), collectedAmount: toInt(c.collected_amount) } } : {}), suggestedBanaStatus: m.bana, lastEventAt: t || now(), updatedAt: now(), lastSource: source });
     await store.update(E('orders/' + okey), rec);
     const upd = clean({ dbz: { orderId: cur.bdOrderId || null, orderNumber: cur.orderNumber || '', status: rec.status, orderProcess: rec.orderProcess, paymentStatus: rec.paymentStatus, codAmount: rec.codAmount ?? cur.codAmount ?? null, suggestedBanaStatus: m.bana, updatedAt: rec.updatedAt, ...(c ? { courier: rec.courier } : {}) }, ...(c && c.name ? { courier: txt(c.name, 60) } : {}), ...(c && c.tracking_code ? { trackId: txt(c.tracking_code, 80) } : {}) });
-    await store.update('orders/' + okey, upd); return { ok: true, mapped: m };
+    await store.update('orders/' + okey, upd);
+    const ord = (await store.get('orders/' + okey)) || {}, note = txt(d.note || d.status_note || d.reason || d.cancel_reason || d.return_reason || d.hold_reason || '', 120);
+    const text = trackTextOf(m.public, d.order_process, c && c.name ? txt(c.name, 40) : '', note), link = trackUrlOf(c, ord), patch = {};
+    if (text) { const old = Array.isArray(ord.trackLog) ? ord.trackLog : Object.values(ord.trackLog || {}); if (!old.length || old[old.length - 1].text !== text) { patch.trackLog = [...old, { t: now(), text }].slice(-40); patch.trackNote = text; patch.trackUpdatedAt = now(); } }
+    if (link && ord.trackingLink !== link) patch.trackingLink = link;
+    if (Object.keys(patch).length) await store.update('orders/' + okey, patch);
+    return { ok: true, mapped: m };
+  }
+  async function backfillIds() {                                                 // আগে ইম্পোর্ট হওয়া পণ্যে productId/sku বসানো (সার্চে আইডি দিয়ে খোঁজার জন্য)
+    const bd = (await store.get('bdProducts')) || {}; let n = 0;
+    for (const [key, p] of Object.entries(bd)) {
+      if (!p || p.product_source !== 'bangladesh_api' || !String(key).startsWith(BD_PREFIX)) continue;
+      const pid = toInt(String(key).slice(BD_PREFIX.length)); if (!pid) continue; const upd = {};
+      if (!p.productId) upd.productId = String(pid); if (!p.sku) upd.sku = 'BD' + pid;
+      if (Object.keys(upd).length) { await store.update('bdProducts/' + key, upd); n++; }
+    }
+    if (n) idxMem = null; return { updated: n };
+  }
+  async function pollOrders() {                                                  // webhook মিস হলেও আপডেট আনার ব্যাকআপ
+    const st = await loadSettings(); if (!st.enabled) return { skipped: true };
+    const fin = ['delivered', 'returned', 'cancelled', 'refunded'];
+    const all = Object.values((await store.get(E('orders'))) || {}).filter((r) => r && r.state === 'placed' && r.bdOrderId && !fin.includes(String(r.status || ''))).sort((a, b) => N(a.updatedAt || a.placedAt) - N(b.updatedAt || b.placedAt));
+    let n = 0; for (const r of all.slice(0, 20)) { try { await refreshOrder(r.orderKey); n++; } catch { /* পরের বার */ } await sleep(400); } return { polled: n, pending: all.length };
+  }
+  async function importedDuplicates() {                                          // একই পণ্য একাধিকবার ইম্পোর্ট হয়েছে কিনা
+    const bd = (await store.get('bdProducts')) || {}, byName = new Map(), byImg = new Map();
+    for (const [key, p] of Object.entries(bd)) { if (!p || p.product_source !== 'bangladesh_api') continue; const row = { key, pid: toInt(String(key).slice(BD_PREFIX.length)), name: p.name, img: p.img || (p.images || [])[0] || '', cat: p.cat, price: p.price, resellerPrice: p.resellerPrice, active: p.active !== false, at: N(Date.parse(p.createdAt || p.importedAt || '')) };
+      const nk = normName(p.name); if (nk.length >= 8) { if (!byName.has(nk)) byName.set(nk, []); byName.get(nk).push(row); }
+      if (row.img) { if (!byImg.has(row.img)) byImg.set(row.img, []); byImg.get(row.img).push(row); } }
+    const seen = new Set(), out = [];
+    for (const [k, g] of [...byName.entries(), ...byImg.entries()]) { if (g.length < 2) continue; const sig = g.map((r) => r.pid).sort((a, b) => a - b).join(','); if (seen.has(sig)) continue; seen.add(sig); out.push({ id: sig, reason: byName.has(k) ? 'একই নাম' : 'একই ছবি', name: g[0].name, items: g.sort((a, b) => (a.at || a.pid) - (b.at || b.pid)) }); }
+    return out.slice(0, 100);
   }
   const listOrders = async () => Object.values((await store.get(E('orders'))) || {}).filter(Boolean).sort((a, b) => N(b.placedAt || b.attemptAt) - N(a.placedAt || a.attemptAt)).slice(0, 300);
 
@@ -853,5 +911,5 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
     return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, wallet: w };
   }
-  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, listOrders, handleWebhook, cleanup, dashboard, _stats: stats };
+  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
 }
