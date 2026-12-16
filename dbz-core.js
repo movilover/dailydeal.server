@@ -436,7 +436,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
   async function getIndex(force) {
     if (!force && idxMem && now() - idxMem.at < 60e3) return idxMem.idx;
     const [p, b] = await Promise.all([store.get('products'), store.get('bdProducts')]);
-    idxMem = { at: now(), idx: buildIndex(p, b) }; return idxMem.idx;
+    idxMem = { at: now(), idx: buildIndex(p, {}) }; return idxMem.idx;   // bdProducts বাদ: একই নামে আলাদা ডিজাইন ডুপ্লিকেট নয়
   }
 
   /* ───────── ইম্পোর্ট ───────── */
@@ -450,7 +450,6 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     if (!(review && review.status === 'separate')) {
       const d = detectDuplicate(np, await getIndex());
       if (d.level !== 'none') {
-        if (!review || review.status === 'pending') await store.set(E('dupReview/' + pid), clean({ pid, title: np.title, thumbnail: np.thumbnail, level: d.level, matches: d.matches, status: 'pending', createdAt: (review && review.createdAt) || now() }));
         return { pid, result: 'duplicate', level: d.level, title: np.title, matches: d.matches };
       }
     }
@@ -470,9 +469,9 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     try {
       const groupId = raw.groupId ? toInt(raw.groupId) : (np.groupId || null);
       const md = await mediaFor(np, groupId); const npm = { ...np, images: md.images, videos: md.videos, description: np.description || md.description };
-      const rec = buildRecord({ np: npm, cat: rc.cat, pct: eff, manualPrice: manual, title: raw.title, description: raw.description, images: Array.isArray(raw.dropImages) ? md.images.filter((u) => !raw.dropImages.includes(u)) : null, active: raw.active !== false, settings, groupId });
+      const rec = buildRecord({ np: npm, cat: rc.cat, pct: eff, manualPrice: manual, title: raw.title, description: raw.description, images: Array.isArray(raw.dropImages) ? md.images.filter((u) => !raw.dropImages.includes(u)) : null, active: raw.active === true, settings, groupId });
       const meta = buildMeta({ np, pct, manualPrice: manual, groupId, cat: rc.cat });
-      await store.set('bdProducts/' + key, rec); await store.set(E('meta/' + pid), meta);
+      await store.set('bdProducts/' + key, rec); await store.set(E('meta/' + pid), meta); if (review) await store.remove(E('dupReview/' + pid)).catch(() => {});
       if (groupId) await store.set(E('groups/' + groupId + '/' + pid), true);
       await store.set(E('links/' + pid), { kind: 'bd', key, groupId, at: now() });
       if (rc.via === 'selected' && raw.rememberCategory && np.categories[0]) await store.update(E('catMap'), { [String(np.categories[0].id)]: { banaCat: rc.cat, supplierName: np.categories[0].name, at: now() } });
@@ -520,16 +519,16 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const [bd, metas] = await Promise.all([store.get('bdProducts'), store.get(E('meta'))]); const m = metas || {};
     let rows = Object.entries(bd || {}).filter(([, p]) => p).map(([key, p]) => { const pid = toInt(String(key).slice(BD_PREFIX.length)); const mt = m[pid] || {}; return { key, pid, name: p.name, img: p.img, cat: p.cat, active: p.active !== false, resellerPrice: p.resellerPrice, price: p.price, cost: mt.cost || 0, suggested: mt.suggested || 0, pctOverride: mt.pctOverride ?? null, manualPrice: mt.manualPrice || null, supplierInStock: mt.supplierInStock, supplierAvailable: mt.supplierAvailable !== false, variants: (p.variants || []).length, updatedAt: p.updatedAt }; });
     const s = normName(q); if (s) rows = rows.filter((r) => normName(r.name).includes(s) || String(r.pid) === s);
-    if (filter === 'out') rows = rows.filter((r) => r.supplierInStock === false || !r.supplierAvailable); else if (filter === 'override') rows = rows.filter((r) => r.pctOverride !== null);
-    rows.sort((a, b) => N(b.pid) - N(a.pid)); size = clamp(parseInt(size) || 30, 1, 100); page = clamp(parseInt(page) || 1, 1, 10000);
+    if (filter === 'out') rows = rows.filter((r) => r.supplierInStock === false || !r.supplierAvailable); else if (filter === 'override') rows = rows.filter((r) => r.pctOverride !== null); else if (filter === 'new') rows = rows.filter((r) => !r.active); else if (filter === 'active') rows = rows.filter((r) => r.active);
+    rows.sort((a, b) => N(b.pid) - N(a.pid)); size = clamp(parseInt(size) || 30, 1, 500); page = clamp(parseInt(page) || 1, 1, 10000);
     return { total: rows.length, page, size, rows: rows.slice((page - 1) * size, page * size) };
   }
   async function annotate(rows) {                                             // ক্যাটালগ সারিতে ইম্পোর্ট-স্ট্যাটাস, দাম প্রিভিউ ও ডুপ্লিকেট সতর্কতা
     const st = await loadSettings(), links = (await store.get(E('links'))) || {}, rev = (await store.get(E('dupReview'))) || {}, catMap = await loadCatMap(), idx = await getIndex();
     return rows.map((np) => {
       const l = links[np.id], base = np.cost || np.variants.map((v) => v.cost).filter((c) => c > 0).sort((a, b) => a - b)[0] || 0, rv = rev[np.id];
-      const dup = l ? null : detectDuplicate(np, idx), mapped = np.categories.map((c) => catMap[String(c.id)]).find((x) => x && x.banaCat);
-      return { ...np, importStatus: l ? (l.kind === 'bd' ? 'imported' : 'linked') : (rv && rv.status === 'pending' ? 'duplicate_review' : (rv && ['skipped', 'confirmed'].includes(rv.status) ? 'duplicate_skipped' : 'not_imported')), bdKey: l && l.key || null, dupLevel: dup ? dup.level : 'none', dupMatches: dup ? dup.matches : [], suggestedBanaCat: mapped ? mapped.banaCat : '', pricing: { cost: base, globalPct: st.pricing.globalPct, sell: applyProfit(base, st.pricing.globalPct) } };
+      const dup = (l || (rv && rv.status === 'separate')) ? null : detectDuplicate(np, idx), mapped = np.categories.map((c) => catMap[String(c.id)]).find((x) => x && x.banaCat);
+      return { ...np, importStatus: l ? (l.kind === 'bd' ? 'imported' : 'linked') : (dup && dup.level !== 'none' ? 'on_site' : 'not_imported'), bdKey: l && l.key || null, dupLevel: dup ? dup.level : 'none', dupMatches: dup ? dup.matches : [], suggestedBanaCat: mapped ? mapped.banaCat : '', pricing: { cost: base, globalPct: st.pricing.globalPct, sell: applyProfit(base, st.pricing.globalPct) } };
     });
   }
 
