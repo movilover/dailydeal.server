@@ -362,7 +362,13 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const text = [np.description, np.note, po && po.description, po && po.note].filter(Boolean).join('\n');
     const images = [...new Set([np.images[0], ...(po ? po.images : []), ...np.images, ...(text.match(IMG_RE) || [])].filter(Boolean))].slice(0, 20);
     const videos = [...new Set([...np.videos, ...(po ? po.videos : []), ...(text.match(YT_RE) || [])])].slice(0, 5);
-    return { images, videos, description: np.description || (po && (po.description || po.note)) || np.note || '' };
+    const own = new Set(images);   // একই পোস্টের অন্য ডিজাইনের ছবি (আলাদা পণ্য) — আলাদা তালিকা, নিজে থেকে গ্যালারিতে যোগ হয় না
+    const groupPhotos = [...new Set((po ? po.products : []).filter((p) => p.id !== np.id).flatMap((p) => [p.thumbnail, ...p.images]).filter((u) => u && !own.has(u)))].slice(0, 20);
+    return { images, videos, groupPhotos, description: np.description || (po && (po.description || po.note)) || np.note || '' };
+  }
+  async function productMedia(pid) {
+    const np = await getProduct(pid); const md = await mediaFor(np, np.groupId);
+    return { id: np.id, groupId: np.groupId, images: md.images, videos: md.videos, video: pickVideo(md.videos), groupPhotos: md.groupPhotos, description: txt(md.description, 300) };
   }
   function shapeOf(o, path = '', out = [], d = 0) {
     if (out.length > 400 || d > 8) return out;
@@ -468,7 +474,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const key = bdKeyOf(pid);
     try {
       const groupId = raw.groupId ? toInt(raw.groupId) : (np.groupId || null);
-      const md = await mediaFor(np, groupId); const npm = { ...np, images: md.images, videos: md.videos, description: np.description || md.description };
+      const md = await mediaFor(np, groupId); if (Array.isArray(raw.extraImages)) md.images = [...new Set([...md.images, ...raw.extraImages.filter((u) => typeof u === 'string' && /^https:\/\//i.test(u))])].slice(0, 20); const npm = { ...np, images: md.images, videos: md.videos, description: np.description || md.description };
       const rec = buildRecord({ np: npm, cat: rc.cat, pct: eff, manualPrice: manual, title: raw.title, description: raw.description, images: Array.isArray(raw.dropImages) ? md.images.filter((u) => !raw.dropImages.includes(u)) : null, active: raw.active === true, settings, groupId });
       const meta = buildMeta({ np, pct, manualPrice: manual, groupId, cat: rc.cat });
       await store.set('bdProducts/' + key, rec); await store.set(E('meta/' + pid), meta); if (review) await store.remove(E('dupReview/' + pid)).catch(() => {});
@@ -815,5 +821,5 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
     return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, wallet: w };
   }
-  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, refreshMedia, inspect, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, listOrders, handleWebhook, cleanup, dashboard, _stats: stats };
+  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, listOrders, handleWebhook, cleanup, dashboard, _stats: stats };
 }
