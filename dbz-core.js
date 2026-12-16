@@ -533,10 +533,11 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
   const jobs = async () => ({ import: (await store.get(E('jobs/import'))) || null });
 
   /* ───────── ইম্পোর্ট করা পণ্য ───────── */
-  async function listImported({ page = 1, size = 30, q = '', filter = '' } = {}) {
+  async function listImported({ page = 1, size = 30, q = '', filter = '', cat = '' } = {}) {
     const [bd, metas] = await Promise.all([store.get('bdProducts'), store.get(E('meta'))]); const m = metas || {};
-    let rows = Object.entries(bd || {}).filter(([, p]) => p).map(([key, p]) => { const pid = toInt(String(key).slice(BD_PREFIX.length)); const mt = m[pid] || {}; return { key, pid, name: p.name, img: p.img, cat: p.cat, active: p.active !== false, resellerPrice: p.resellerPrice, price: p.price, cost: mt.cost || 0, suggested: mt.suggested || 0, pctOverride: mt.pctOverride ?? null, manualPrice: mt.manualPrice || null, supplierInStock: mt.supplierInStock, supplierAvailable: mt.supplierAvailable !== false, variants: (p.variants || []).length, updatedAt: p.updatedAt }; });
+    let rows = Object.entries(bd || {}).filter(([, p]) => p).map(([key, p]) => { const pid = toInt(String(key).slice(BD_PREFIX.length)); const mt = m[pid] || {}; return { key, pid, name: p.name, img: p.img, cat: p.cat, videoUrl: p.videoUrl || '', imgCount: (p.images || []).length, active: p.active !== false, resellerPrice: p.resellerPrice, price: p.price, cost: mt.cost || 0, suggested: mt.suggested || 0, pctOverride: mt.pctOverride ?? null, manualPrice: mt.manualPrice || null, supplierInStock: mt.supplierInStock, supplierAvailable: mt.supplierAvailable !== false, variants: (p.variants || []).length, updatedAt: p.updatedAt }; });
     const s = normName(q); if (s) rows = rows.filter((r) => normName(r.name).includes(s) || String(r.pid) === s);
+    if (cat) rows = rows.filter((r) => r.cat === cat);
     if (filter === 'out') rows = rows.filter((r) => r.supplierInStock === false || !r.supplierAvailable); else if (filter === 'override') rows = rows.filter((r) => r.pctOverride !== null); else if (filter === 'new') rows = rows.filter((r) => !r.active); else if (filter === 'active') rows = rows.filter((r) => r.active);
     rows.sort((a, b) => N(b.pid) - N(a.pid)); size = clamp(parseInt(size) || 30, 1, 500); page = clamp(parseInt(page) || 1, 1, 10000);
     return { total: rows.length, page, size, rows: rows.slice((page - 1) * size, page * size) };
@@ -594,6 +595,24 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const batch = {}; for (const [k, v] of Object.entries(r.upd)) batch[`${r.key}/${k}`] = v; await store.update('bdProducts', batch);
     await log({ type: 'pricing-product', by, pid, pctOverride: meta.pctOverride, manualPrice: meta.manualPrice }); return { ok: true, sell: r.sell, pct: r.pct };
   }
+  async function editImported(pid, { name, cat, sellPrice, videoUrl } = {}, by) {
+    pid = toInt(pid); const key = bdKeyOf(pid), rec = await store.get('bdProducts/' + key); if (!rec) throw new HttpError(404, 'Imported product not found');
+    const upd = {};
+    if (name !== undefined) { const n = txt(name, 150); if (!n) throw new HttpError(400, 'Name cannot be empty'); upd.name = n; }
+    if (cat !== undefined && cat !== '') { const names = new Set((await banaCategories()).map((c) => c.name)); if (!names.has(txt(cat, 100))) throw new HttpError(400, 'BANA category does not exist'); upd.cat = txt(cat, 100); }
+    let vurl;
+    if (videoUrl !== undefined) {
+      const v = String(videoUrl || '').trim();
+      if (!v) vurl = null; else { const id = ytIdOf(v); if (id) vurl = 'https://www.youtube.com/watch?v=' + id; else if (/^https:\/\/\S+\.(mp4|webm|mov)(\?\S*)?$/i.test(v)) vurl = v; else throw new HttpError(400, 'Video link must be a YouTube link (or a direct https .mp4/.webm)'); }
+    }
+    if (vurl) upd.videoUrl = vurl;
+    if (Object.keys(upd).length) { upd.updatedAt = new Date(now()).toISOString(); await store.update('bdProducts/' + key, upd); }
+    if (vurl === null) await store.remove('bdProducts/' + key + '/videoUrl').catch(() => {});
+    const mu = {}; if (upd.cat) mu.cat = upd.cat; if (videoUrl !== undefined) mu.videoManual = true; if (Object.keys(mu).length) await store.update(E('meta/' + pid), mu);
+    if (sellPrice !== undefined) await setProductPricing(pid, { sellPrice }, by);
+    idxMem = null; await log({ type: 'imported-edit', by, pid, fields: Object.keys(upd).concat(sellPrice !== undefined ? ['sellPrice'] : [], videoUrl !== undefined ? ['video'] : []) });
+    return { ok: true };
+  }
   async function bulkAssignCategory(pids, banaCat, by) {
     const names = new Set((await banaCategories()).map((c) => c.name)); const nm = txt(banaCat, 100); if (!names.has(nm)) throw new HttpError(400, 'BANA category does not exist'); if (!Array.isArray(pids) || !pids.length || pids.length > 500) throw new HttpError(400, 'pids: 1–500');
     const b = {}, mb = {}; for (const pid of pids.map(toInt).filter(Boolean)) { if (await store.get(E('links/' + pid))) { b[`${bdKeyOf(pid)}/cat`] = nm; mb[`${pid}/cat`] = nm; } }
@@ -621,7 +640,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     let ids = all ? Object.keys(bd).map((k) => toInt(String(k).slice(BD_PREFIX.length))) : allOut ? Object.entries(bd).filter(([, p]) => isOut(p)).map(([k]) => toInt(String(k).slice(BD_PREFIX.length))) : (pids || []).map(toInt);
     ids = [...new Set(ids.filter(Boolean))].slice(0, all ? 5000 : 1000); let n = 0;
     for (const pid of ids) {
-      const link = await store.get(E('links/' + pid)); if ((!all && !link) || (link && link.kind !== 'bd')) continue;      // শুধু BD-ইম্পোর্ট করা পণ্য; সাধারণ সাইটের পণ্য কখনো নয়
+      const link = await store.get(E('links/' + pid)); if (link && link.kind !== 'bd') continue; if (!link && !bd[bdKeyOf(pid)]) continue;   // লিংক-রেকর্ড হারিয়ে গেলেও bdProducts-এ থাকা BD পণ্য মোছা যাবে      // শুধু BD-ইম্পোর্ট করা পণ্য; সাধারণ সাইটের পণ্য কখনো নয়
       const mt = await store.get(E('meta/' + pid));
       await store.remove('bdProducts/' + bdKeyOf(pid)).catch(() => {}); await store.remove(E('meta/' + pid)).catch(() => {}); await store.remove(E('links/' + pid)).catch(() => {});
       if (mt && mt.groupId) await store.remove(E('groups/' + mt.groupId + '/' + pid)).catch(() => {});
@@ -637,7 +656,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
       const pid = toInt(String(key).slice(BD_PREFIX.length)); if (!pid) continue;
       try {
         const np = await getProduct(pid); const mt = await store.get(E('meta/' + pid)); const md = await mediaFor(np, (mt && mt.groupId) || null); const images = md.images; const vid = pickVideo(md.videos);
-        await store.update('bdProducts/' + key, { images, img: images[0] || (bd[key] && bd[key].img) || '', ...(vid ? { videoUrl: vid } : {}), ...((bd[key] && !bd[key].desc && md.description) ? { desc: txt(md.description, 8000) } : {}) }); ok++; imgN += images.length;
+        await store.update('bdProducts/' + key, { images, img: images[0] || (bd[key] && bd[key].img) || '', ...(vid && !(mt && mt.videoManual) ? { videoUrl: vid } : {}), ...((bd[key] && !bd[key].desc && md.description) ? { desc: txt(md.description, 8000) } : {}) }); ok++; imgN += images.length;
       } catch (_e) { fail++; }
     }
     return { ok: true, done: ok, failed: fail, images: imgN, total: keys.length, next: off + lim < keys.length ? off + lim : null };
@@ -834,5 +853,5 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
     return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, wallet: w };
   }
-  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, listOrders, handleWebhook, cleanup, dashboard, _stats: stats };
+  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, listOrders, handleWebhook, cleanup, dashboard, _stats: stats };
 }
