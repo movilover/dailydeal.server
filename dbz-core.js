@@ -528,7 +528,13 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
       o.count++; total++; if (p.active !== false) { o.active++; active++; } if (isOut(p)) { o.out++; out++; }
       const t = N(p.createdAt) || Date.parse(p.timestamp) || 0; if (t > o.lastAt) o.lastAt = t;
     }
-    return { total, active, out, rows: Object.values(by).sort((a, b) => b.lastAt - a.lastAt) };
+    let visible = 0, inactive = 0, invalid = 0;
+    for (const p of Object.values(bd)) {
+      if (!p) continue; const okFlags = p.product_source === 'bangladesh_api' && p.reseller_only === true && !p.intl && p.name && N(p.price) > 0;
+      if (!okFlags) invalid++; else if (p.active === false) inactive++; else if (!isOut(p)) visible++;
+    }
+    const dr = (await store.get(E('dupReview'))) || {}; const dupPending = Object.values(dr).filter((x) => x && x.status === 'pending').length;
+    return { total, active, out, visible, inactive, invalid, dupPending, rows: Object.values(by).sort((a, b) => b.lastAt - a.lastAt) };
   }
   async function deleteImported({ pids, allOut } = {}, by) {
     const bd = (await store.get('bdProducts')) || {};
