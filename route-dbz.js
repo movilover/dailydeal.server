@@ -61,6 +61,7 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   A.get('/jobs', wrap(async (_q, res) => ok(res, await core.jobs())));
   A.get('/imported', wrap(async (req, res) => ok(res, await core.listImported({ page: req.query.page, size: req.query.size, q: req.query.q, filter: req.query.filter }))));
   A.get('/imported/summary', wrap(async (_q, res) => ok(res, await core.importedSummary())));
+  A.post('/imported/refresh-media', wrap(async (req, res) => ok(res, await core.refreshMedia(req.body || {}))));
   A.post('/imported/delete', wrap(async (req, res) => ok(res, await core.deleteImported(req.body || {}, by(req)))));
   A.post('/imported/active', wrap(async (req, res) => ok(res, await core.setActive(req.body && req.body.pids, !!(req.body && req.body.active)))));
 
