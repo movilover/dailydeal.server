@@ -355,20 +355,32 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const videos = [...new Set([r.videos, r.video, r.video_url, r.youtube, r.media && r.media.videos].flatMap((x) => vidsOf(x)).concat(deepVids(own)))].slice(0, 5);
     return { groupId: toInt(r.group_id || groupId), title: txt(r.title, 200), note: txt(r.note, 1000), description: txt(r.description, 8000), images, videos, products: (Array.isArray(r.products) ? r.products : []).map(normProduct).filter((p) => p.id) };
   }
+  /* পণ্যের নিজের রেসপন্সে group_id/গ্যালারি না থাকলে (যেমন gallery_images খালি) — সাপ্লায়ারের "পোস্ট" তালিকা থেকে এই পণ্যটি কোন পোস্টে আছে খুঁজে বের করা */
+  const postHit = new Map();
+  async function findPostFor(np) {
+    const hit = postHit.get(np.id); if (hit && now() - hit.at < 600e3) return hit.post;
+    let found = null; const cat = np.categories && np.categories[0] && np.categories[0].id;
+    const tryQ = async (query, pages) => { for (let page = 1; page <= pages && !found; page++) { let r; try { r = await listPosts({ page, perPage: 50, ...query }); } catch { return; } found = r.rows.find((x) => x.products.some((p) => p.id === np.id)) || null; if (!r.hasMore) return; } };
+    await tryQ({ search: np.title, categoryId: cat }, 1);
+    if (!found) await tryQ({ search: np.title }, 1);
+    if (!found && cat) await tryQ({ categoryId: cat }, 3);
+    postHit.set(np.id, { at: now(), post: found }); return found;
+  }
   /* পণ্যের সব মিডিয়া: পণ্যের নিজের + তার পোস্ট/গ্রুপের গ্যালারি + ডেসক্রিপশনের ভেতরের ছবি/ইউটিউব লিংক */
   async function mediaFor(np, groupId) {
-    const gid = groupId || np.groupId; let po = null;
+    let gid = groupId || np.groupId; let po = null;
+    if (!gid && np.images.length < 2) { try { const f = await findPostFor(np); if (f) gid = f.groupId; } catch { /* ignore */ } }
     if (gid) { try { po = await getPost(gid); } catch { po = null; } }
     const text = [np.description, np.note, po && po.description, po && po.note].filter(Boolean).join('\n');
     const images = [...new Set([np.images[0], ...(po ? po.images : []), ...np.images, ...(text.match(IMG_RE) || [])].filter(Boolean))].slice(0, 20);
     const videos = [...new Set([...np.videos, ...(po ? po.videos : []), ...(text.match(YT_RE) || [])])].slice(0, 5);
     const own = new Set(images);   // একই পোস্টের অন্য ডিজাইনের ছবি (আলাদা পণ্য) — আলাদা তালিকা, নিজে থেকে গ্যালারিতে যোগ হয় না
     const groupPhotos = [...new Set((po ? po.products : []).filter((p) => p.id !== np.id).flatMap((p) => [p.thumbnail, ...p.images]).filter((u) => u && !own.has(u)))].slice(0, 20);
-    return { images, videos, groupPhotos, description: np.description || (po && (po.description || po.note)) || np.note || '' };
+    return { groupId: gid || null, images, videos, groupPhotos, description: np.description || (po && (po.description || po.note)) || np.note || '' };
   }
   async function productMedia(pid) {
     const np = await getProduct(pid); const md = await mediaFor(np, np.groupId);
-    return { id: np.id, groupId: np.groupId, images: md.images, videos: md.videos, video: pickVideo(md.videos), groupPhotos: md.groupPhotos, description: txt(md.description, 300) };
+    return { id: np.id, groupId: md.groupId, images: md.images, videos: md.videos, video: pickVideo(md.videos), groupPhotos: md.groupPhotos, description: txt(md.description, 300) };
   }
   function shapeOf(o, path = '', out = [], d = 0) {
     if (out.length > 400 || d > 8) return out;
@@ -384,7 +396,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const out = []; const raw = unwrap(await api('GET', '/products/' + pid)); const np = normProduct(raw);
     out.push('=== /products/' + pid + ' ===', ...shapeOf(raw), '--- সার্ভার যা বের করল: ছবি=' + np.images.length + ', ভিডিও=' + np.videos.length + ', groupId=' + np.groupId);
     if (np.groupId) { try { const pr = unwrap(await api('GET', '/posts/' + np.groupId)); out.push('', '=== /posts/' + np.groupId + ' ===', ...shapeOf(pr)); const po = await getPost(np.groupId); out.push('--- পোস্ট থেকে: ছবি=' + po.images.length + ', ভিডিও=' + po.videos.length); } catch (e) { out.push('/posts error: ' + String(e.message).slice(0, 120)); } }
-    const md = await mediaFor(np, np.groupId); out.push('', '=== শেষ ফল (ইম্পোর্টে যা সেভ হবে) ===', 'ছবি: ' + md.images.length, ...md.images.slice(0, 20), 'ভিডিও: ' + (pickVideo(md.videos) || 'নেই'));
+    const md = await mediaFor(np, np.groupId); out.push('', '--- পোস্ট খোঁজা: ' + (md.groupId ? 'পাওয়া গেছে — group #' + md.groupId : 'এই পণ্যের কোনো পোস্ট পাওয়া যায়নি (সাপ্লায়ার শুধু ১টি ছবি দেয়)')); out.push('', '=== শেষ ফল (ইম্পোর্টে যা সেভ হবে) ===', 'ছবি: ' + md.images.length, ...md.images.slice(0, 20), 'ভিডিও: ' + (pickVideo(md.videos) || 'নেই'));
     return { text: out.join('\n') };
   }
 
@@ -473,8 +485,8 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     if (!claim.committed) return { pid, result: 'skipped', reason: 'already_linked' };
     const key = bdKeyOf(pid);
     try {
-      const groupId = raw.groupId ? toInt(raw.groupId) : (np.groupId || null);
-      const md = await mediaFor(np, groupId); if (Array.isArray(raw.extraImages)) md.images = [...new Set([...md.images, ...raw.extraImages.filter((u) => typeof u === 'string' && /^https:\/\//i.test(u))])].slice(0, 20); const npm = { ...np, images: md.images, videos: md.videos, description: np.description || md.description };
+      let groupId = raw.groupId ? toInt(raw.groupId) : (np.groupId || null);
+      const md = await mediaFor(np, groupId); groupId = groupId || md.groupId || null; if (Array.isArray(raw.extraImages)) md.images = [...new Set([...md.images, ...raw.extraImages.filter((u) => typeof u === 'string' && /^https:\/\//i.test(u))])].slice(0, 20); const npm = { ...np, images: md.images, videos: md.videos, description: np.description || md.description };
       const rec = buildRecord({ np: npm, cat: rc.cat, pct: eff, manualPrice: manual, title: raw.title, description: raw.description, images: Array.isArray(raw.dropImages) ? md.images.filter((u) => !raw.dropImages.includes(u)) : null, active: raw.active === true, settings, groupId });
       const meta = buildMeta({ np, pct, manualPrice: manual, groupId, cat: rc.cat });
       await store.set('bdProducts/' + key, rec); await store.set(E('meta/' + pid), meta); if (review) await store.remove(E('dupReview/' + pid)).catch(() => {});
