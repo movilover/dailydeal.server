@@ -148,12 +148,27 @@ function vidsOf(v, out = [], d = 0) {
   if (typeof v === 'object') { for (const k of ['url', 'src', 'link', 'video']) if (typeof v[k] === 'string') { vidsOf(v[k], out, d + 1); return out; } Object.values(v).forEach((x) => vidsOf(x, out, d + 1)); }
   return out;
 }
+const SKIP_KEYS = /^(categories|category|related|related_products|brand|seller|shop|supplier|vendor|user|logo|icon|avatar|banner|qr|landing_pages)$/i;
+function deepImgs(o, key = '', out = [], d = 0) {      // রেসপন্সের যেকোনো জায়গা থেকে পণ্যের ছবি খুঁজে আনে (ফিল্ডের নাম যা-ই হোক)
+  if (o == null || d > 5) return out;
+  if (typeof o === 'string') { const s = o.trim(); if (/^https:\/\//i.test(s) && (/\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i.test(s) || /(image|img|photo|picture|gallery)/i.test(key)) && !/(thumb|small|icon|logo|avatar|banner)/i.test(key)) out.push(s); return out; }
+  if (Array.isArray(o)) { o.forEach((x) => deepImgs(x, key, out, d + 1)); return out; }
+  if (typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (SKIP_KEYS.test(k)) continue; deepImgs(v, k, out, d + 1); }
+  return out;
+}
+function deepVids(o, key = '', out = [], d = 0) {
+  if (o == null || d > 5) return out;
+  if (typeof o === 'string') { if (/(video|youtube|vimeo|reel)/i.test(key)) vidsOf(o, out); return out; }
+  if (Array.isArray(o)) { o.forEach((x) => deepVids(x, key, out, d + 1)); return out; }
+  if (typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (SKIP_KEYS.test(k)) continue; deepVids(v, /(video|youtube|vimeo|reel)/i.test(k) ? k : key, out, d + 1); }
+  return out;
+}
 const ytIdOf = (s) => { s = String(s || '').trim(); if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s; const m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
 const pickVideo = (list) => { const a = Array.isArray(list) ? list : []; for (const s of a) { const id = ytIdOf(s); if (id) return 'https://www.youtube.com/watch?v=' + id; } return a.find((s) => /^https:\/\/\S+\.(mp4|webm|mov)(\?\S*)?$/i.test(s)) || ''; };
 function normProduct(r) {
   r = r || {};
   const media = r.media && typeof r.media === 'object' ? r.media : {};
-  const imgs = [r.images, r.gallery, r.photos, r.pictures, r.product_images, r.image_urls, r.additional_images, r.other_images, media.images, media.gallery, ...arr(r.variants).map((v) => v && (v.images || v.image || v.photo))].flatMap((x) => urlsOf(x));
+  const imgs = [r.images, r.gallery, r.photos, r.pictures, r.product_images, r.image_urls, r.additional_images, r.other_images, media.images, media.gallery, ...arr(r.variants).map((v) => v && (v.images || v.image || v.photo))].flatMap((x) => urlsOf(x)).concat(deepImgs(r));
   const thumb = urlsOf(r.thumbnail || r.default_image || r.image || media.default_image)[0] || '';
   return {
     id: toInt(r.id), title: txt(r.title, 200), thumbnail: thumb, images: [...new Set([thumb, ...imgs].filter(Boolean))].slice(0, 20),
@@ -161,7 +176,7 @@ function normProduct(r) {
     cost: toInt(r.price), suggested: toInt(r.suggested_price), stock: r.stock === undefined || r.stock === null ? null : !!r.stock,
     categories: arr(r.categories).map((c) => ({ id: toInt(c && c.id), name: txt(c && c.name, 120) })).filter((c) => c.id),
     variants: arr(r.variants).map(normVariant).filter((v) => v.vid), groupId: r.group_id != null ? toInt(r.group_id) : null,
-    videos: [...new Set([r.videos, r.video, r.video_url, r.video_link, r.youtube, r.youtube_url, media.videos, media.video].flatMap((x) => vidsOf(x)))].slice(0, 5),
+    videos: [...new Set([r.videos, r.video, r.video_url, r.video_link, r.youtube, r.youtube_url, media.videos, media.video].flatMap((x) => vidsOf(x)).concat(deepVids(r)))].slice(0, 5),
   };
 }
 function flattenCats(tree, parent = 0, out = []) {
@@ -568,15 +583,15 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
   }
   async function refreshMedia({ offset = 0, limit = 12 } = {}) {
     const bd = (await store.get('bdProducts')) || {}; const keys = Object.keys(bd).sort(); const off = Math.max(0, toInt(offset)), lim = Math.min(25, Math.max(1, toInt(limit) || 12));
-    let ok = 0, fail = 0;
+    let ok = 0, fail = 0, imgN = 0;
     for (const key of keys.slice(off, off + lim)) {
       const pid = toInt(String(key).slice(BD_PREFIX.length)); if (!pid) continue;
       try {
         const np = await getProduct(pid); const images = np.images.slice(0, 20); const vid = pickVideo(np.videos);
-        await store.update('bdProducts/' + key, { images, img: images[0] || (bd[key] && bd[key].img) || '', ...(vid ? { videoUrl: vid } : {}) }); ok++;
+        await store.update('bdProducts/' + key, { images, img: images[0] || (bd[key] && bd[key].img) || '', ...(vid ? { videoUrl: vid } : {}) }); ok++; imgN += images.length;
       } catch (_e) { fail++; }
     }
-    return { ok: true, done: ok, failed: fail, total: keys.length, next: off + lim < keys.length ? off + lim : null };
+    return { ok: true, done: ok, failed: fail, images: imgN, total: keys.length, next: off + lim < keys.length ? off + lim : null };
   }
   async function setActive(pids, active) { const b = {}; for (const pid of (pids || []).map(toInt).filter(Boolean).slice(0, 500)) b[`${bdKeyOf(pid)}/active`] = !!active; if (Object.keys(b).length) await store.update('bdProducts', b); return { ok: true, updated: Object.keys(b).length }; }
 
