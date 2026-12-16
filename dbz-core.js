@@ -616,18 +616,19 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const dr = (await store.get(E('dupReview'))) || {}; const dupPending = Object.values(dr).filter((x) => x && x.status === 'pending').length;
     return { total, active, out, visible, inactive, invalid, dupPending, rows: Object.values(by).sort((a, b) => b.lastAt - a.lastAt) };
   }
-  async function deleteImported({ pids, allOut } = {}, by) {
+  async function deleteImported({ pids, allOut, all } = {}, by) {
     const bd = (await store.get('bdProducts')) || {};
-    let ids = allOut ? Object.entries(bd).filter(([, p]) => isOut(p)).map(([k]) => toInt(String(k).slice(BD_PREFIX.length))) : (pids || []).map(toInt);
-    ids = [...new Set(ids.filter(Boolean))].slice(0, 1000); let n = 0;
+    let ids = all ? Object.keys(bd).map((k) => toInt(String(k).slice(BD_PREFIX.length))) : allOut ? Object.entries(bd).filter(([, p]) => isOut(p)).map(([k]) => toInt(String(k).slice(BD_PREFIX.length))) : (pids || []).map(toInt);
+    ids = [...new Set(ids.filter(Boolean))].slice(0, all ? 5000 : 1000); let n = 0;
     for (const pid of ids) {
-      const link = await store.get(E('links/' + pid)); if (!link || link.kind !== 'bd') continue;      // শুধু BD-ইম্পোর্ট করা পণ্য; সাধারণ সাইটের পণ্য কখনো নয়
+      const link = await store.get(E('links/' + pid)); if ((!all && !link) || (link && link.kind !== 'bd')) continue;      // শুধু BD-ইম্পোর্ট করা পণ্য; সাধারণ সাইটের পণ্য কখনো নয়
       const mt = await store.get(E('meta/' + pid));
       await store.remove('bdProducts/' + bdKeyOf(pid)).catch(() => {}); await store.remove(E('meta/' + pid)).catch(() => {}); await store.remove(E('links/' + pid)).catch(() => {});
       if (mt && mt.groupId) await store.remove(E('groups/' + mt.groupId + '/' + pid)).catch(() => {});
       n++;
     }
-    idxMem = null; await log({ type: 'imported-delete', count: n, allOut: !!allOut, by }); return { ok: true, deleted: n };
+    if (all) await store.remove(E('dupReview')).catch(() => {});
+    idxMem = null; await log({ type: 'imported-delete', count: n, allOut: !!allOut, all: !!all, by }); return { ok: true, deleted: n };
   }
   async function refreshMedia({ offset = 0, limit = 12 } = {}) {
     const bd = (await store.get('bdProducts')) || {}; const keys = Object.keys(bd).sort(); const off = Math.max(0, toInt(offset)), lim = Math.min(25, Math.max(1, toInt(limit) || 12));
