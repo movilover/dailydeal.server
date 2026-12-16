@@ -51,6 +51,7 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
     if (q.imported === 'yes') rows = rows.filter((r) => r.importStatus === 'imported' || r.importStatus === 'linked'); else if (q.imported === 'no') rows = rows.filter((r) => r.importStatus !== 'imported' && r.importStatus !== 'linked');
     ok(res, { ...pg, rows });
   }));
+  A.get('/products/:id/media', wrap(async (req, res) => ok(res, await core.productMedia(req.params.id))));
   A.get('/products/:id', wrap(async (req, res) => { const np = await core.getProduct(req.params.id); const [row] = await core.annotate([np]); ok(res, { product: row }); }));
   A.get('/posts', wrap(async (req, res) => { const q = req.query; ok(res, await core.listPosts({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id, boost: q.boost === '1', updatedSince: q.updated_since })); }));
   A.get('/posts/:groupId', wrap(async (req, res) => ok(res, { post: await core.getPost(req.params.groupId) })));
