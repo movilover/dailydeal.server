@@ -53,6 +53,8 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   }));
   A.get('/products/:id/media', wrap(async (req, res) => ok(res, await core.productMedia(req.params.id))));
   A.get('/products/:id', wrap(async (req, res) => { const np = await core.getProduct(req.params.id); const [row] = await core.annotate([np]); ok(res, { product: row }); }));
+  A.get('/feed', wrap(async (req, res) => { const q = req.query; ok(res, await core.listFeed({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id })); }));   // এক পোস্ট = এক কার্ড
+  A.post('/feed/replace', wrap(async (req, res) => ok(res, await core.replaceOnSite(req.body || {}, by(req)))));                  // সাইটের পুরনো পণ্য সরিয়ে সাপ্লায়ারেরটা বসানো
   A.get('/posts', wrap(async (req, res) => { const q = req.query; ok(res, await core.listPosts({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id, boost: q.boost === '1', updatedSince: q.updated_since })); }));
   A.get('/posts/:groupId', wrap(async (req, res) => ok(res, { post: await core.getPost(req.params.groupId) })));
 
