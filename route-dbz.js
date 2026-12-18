@@ -62,6 +62,8 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   A.get('/jobs', wrap(async (_q, res) => ok(res, await core.jobs())));
   A.get('/imported', wrap(async (req, res) => ok(res, await core.listImported({ page: req.query.page, size: req.query.size, q: req.query.q, filter: req.query.filter, cat: req.query.cat }))));
   A.get('/imported/duplicates', wrap(async (_q, res) => ok(res, { list: await core.importedDuplicates() })));
+  A.post('/imported/duplicates/clean', wrap(async (req, res) => ok(res, await core.cleanDuplicates(req.body || {}, by(req)))));   // mode: extras | group
+  A.post('/imported/backfill-groups', wrap(async (_q, res) => ok(res, await core.backfillGroupReps())));
   A.get('/imported/summary', wrap(async (_q, res) => ok(res, await core.importedSummary())));
   A.get('/inspect/:pid', wrap(async (req, res) => ok(res, await core.inspect(req.params.pid))));
   A.post('/imported/refresh-media', wrap(async (req, res) => ok(res, await core.refreshMedia(req.body || {}))));
@@ -95,6 +97,8 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   A.post('/orders/cancel', wrap(async (req, res) => ok(res, await core.cancelOrder(req.body && req.body.orderKey, by(req)))));
   A.post('/orders/poll', wrap(async (_q, res) => ok(res, await core.pollOrders())));
   A.post('/orders/refresh', wrap(async (req, res) => ok(res, await core.refreshOrder(req.body && req.body.orderKey))));
+  A.post('/orders/settle-preview', wrap(async (req, res) => ok(res, { pv: await core.settlePreview(req.body && req.body.orderKey) })));   // অনুমোদনের আগে ব্রেকডাউন + COD মিলানো
+  A.post('/orders/settled', wrap(async (req, res) => ok(res, await core.markSettled(req.body && req.body.orderKey, by(req)))));          // অনুমোদনের অডিট
   A.use(errHandler);
   app.use('/api/admin/dbz', A);
 
@@ -110,7 +114,7 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   // নির্ধারিত সিঙ্ক ও পরিষ্কার-পরিচ্ছন্নতা (প্রতি ১০ মিনিটে চেক; সময় না হলে কিছুই করে না)
   const t1 = setInterval(() => core.schedulerTick().catch(() => {}), 10 * 60e3); if (t1.unref) t1.unref();
   const t3 = setInterval(() => core.pollOrders().catch(() => {}), 10 * 60e3); if (t3.unref) t3.unref();
-  const t0 = setTimeout(() => core.backfillIds().catch(() => {}), 8000); if (t0.unref) t0.unref();   // সার্ভার চালু হলে একবার: পুরনো পণ্যে আইডি/SKU বসানো
+  const t0 = setTimeout(() => core.backfillIds().then(() => core.backfillGroupReps()).catch(() => {}), 8000); if (t0.unref) t0.unref();   // সার্ভার চালু হলে একবার: পুরনো পণ্যে আইডি/SKU বসানো
   const t2 = setInterval(() => core.cleanup().catch(() => {}), 6 * 3600e3); if (t2.unref) t2.unref();
   return core;
 }
