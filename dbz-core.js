@@ -65,7 +65,7 @@ function imageKey(u) {
 // BANA-র বিদ্যমান products + bdProducts থেকে সূচি। সাপ্লায়ার-লিংকড dbz পণ্য এখানে ধরা হয় না (ওগুলো exact-ID দিয়ে ধরা হয়)।
 function buildIndex(productsObj, bdObj) {
   const list = [];
-  const add = (src, obj) => { for (const [key, p] of Object.entries(obj || {})) { if (!p || typeof p.name !== 'string') continue; list.push({ key, src, name: p.name, n: normName(p.name), tk: tokens(p.name), imgs: new Set([p.img, ...(Array.isArray(p.images) ? p.images : [])].map(imageKey).filter(Boolean)) }); } };
+  const add = (src, obj) => { for (const [key, p] of Object.entries(obj || {})) { if (!p || typeof p.name !== 'string') continue; list.push({ key, src, name: p.name, img: p.img || (Array.isArray(p.images) ? p.images[0] : '') || '', price: N(p.resellerPrice) || N(p.price), active: p.active !== false, n: normName(p.name), tk: tokens(p.name), imgs: new Set([p.img, ...(Array.isArray(p.images) ? p.images : [])].map(imageKey).filter(Boolean)) }); } };
   add('bdProducts', bdObj); add('products', productsObj);       // ইম্পোর্ট করা BD পণ্য আগে — similar-name স্ক্যানে ছাঁটা না পড়ার জন্য
   const byName = new Map(), byImg = new Map();
   for (const e of list) { if (e.n) (byName.get(e.n) || byName.set(e.n, []).get(e.n)).push(e); for (const k of e.imgs) (byImg.get(k) || byImg.set(k, []).get(k)).push(e); }
@@ -77,7 +77,7 @@ function buildIndex(productsObj, bdObj) {
 function detectDuplicate(sp, idx) {
   const n = normName(sp.title), imgs = new Set([sp.thumbnail, ...(sp.images || [])].map(imageKey).filter(Boolean));
   const hit = new Map();
-  const mark = (e, why) => { const h = hit.get(e.key) || { key: e.key, src: e.src, name: e.name, why: [] }; if (!h.why.includes(why)) h.why.push(why); hit.set(e.key, h); };
+  const mark = (e, why) => { const h = hit.get(e.key) || { key: e.key, src: e.src, name: e.name, img: e.img || '', price: e.price || 0, active: e.active !== false, why: [] }; if (!h.why.includes(why)) h.why.push(why); hit.set(e.key, h); };
   if (n) for (const e of idx.byName.get(n) || []) mark(e, 'name');
   for (const k of imgs) for (const e of idx.byImg.get(k) || []) mark(e, 'image');
   const T = tokens(sp.title); if (n && T.size >= 3) for (const e of idx.list.slice(0, 12000)) { if (!hit.has(e.key) && e.n && e.n !== n && e.tk && jacSets(T, e.tk) >= 0.85) mark(e, 'similar_name'); }
@@ -402,6 +402,59 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const groupPhotos = [...new Set((po ? po.products : []).filter((p) => p.id !== np.id).flatMap((p) => [p.thumbnail, ...p.images]).filter((u) => u && !own.has(u)))].slice(0, 20);
     return { groupId: gid || null, images, videos, groupPhotos, description: np.description || (po && (po.description || po.note)) || np.note || '' };
   }
+
+  /* ───────── পোস্ট-ফিড: এক পোস্ট = এক কার্ড (সব ডিজাইন/রঙ একসাথে), সাইটের মিল পাশাপাশি ───────── */
+  async function listFeed({ page = 1, perPage = 20, search, categoryId } = {}) {
+    perPage = clamp(parseInt(perPage) || 20, 1, 40);
+    const pg = await listPosts({ page, perPage, search, categoryId });
+    const [st, links, gr, catMap, idx] = await Promise.all([loadSettings(), store.get(E('links')), store.get(E('groupRep')), loadCatMap(), getIndex()]);
+    const L = links || {}, G = gr || {}, pct = N(st.pricing.globalPct);
+    const rows = pg.rows.map((po) => {
+      const prods = po.products || [];
+      const rep = prods.find((p) => p.stock !== false) || prods[0] || null;
+      const costOf = (p) => p.cost || p.variants.map((v) => v.cost).filter((c) => c > 0).sort((a, b) => a - b)[0] || 0;
+      const costs = prods.map(costOf).filter((c) => c > 0), cost = rep ? costOf(rep) : toInt(po.cost);
+      const images = [...new Set([po.thumbnail, ...po.images, ...prods.flatMap((p) => [p.thumbnail, ...p.images])].filter((u) => typeof u === 'string' && /^https:\/\//i.test(u)))].slice(0, 40);
+      const gRep = G[po.groupId], linked = prods.find((p) => L[p.id]);
+      const importedKey = (gRep && gRep.key) || (linked && L[linked.id].key) || '', importedPid = (gRep && toInt(gRep.pid)) || (linked ? linked.id : 0);
+      const own = new Set(prods.map((p) => bdKeyOf(p.id)));
+      let matches = [], level = 'none';
+      if (!importedKey) { const d = detectDuplicate({ title: po.title || (rep && rep.title), thumbnail: images[0], images }, idx); matches = d.matches.filter((m) => !own.has(m.key)); level = matches.length ? d.level : 'none'; }
+      const sell = applyProfit(cost, pct);
+      matches = matches.map((m) => ({ ...m, ourPrice: m.price, cheaperAtSupplier: !!(m.price && sell && sell < m.price), saving: m.price && sell ? m.price - sell : 0, costBelowOurs: !!(m.price && cost && cost < m.price) }));
+      const mapped = rep && rep.categories.map((c) => catMap[String(c.id)]).find((x) => x && x.banaCat);
+      return {
+        groupId: po.groupId, title: po.title || (rep && rep.title) || '', note: po.note, stock: prods.length ? prods.some((p) => p.stock !== false) : po.stock,
+        repPid: rep ? rep.id : 0, designs: prods.map((p) => ({ id: p.id, title: p.title, cost: costOf(p), stock: p.stock, img: p.thumbnail || p.images[0] || '' })),
+        images, cost, costMin: costs.length ? Math.min(...costs) : cost, costMax: costs.length ? Math.max(...costs) : cost, suggested: toInt(po.suggested) || (rep ? rep.suggested : 0), sell,
+        categories: rep ? rep.categories : [], suggestedBanaCat: mapped ? mapped.banaCat : '',
+        status: importedKey ? 'imported' : (matches.length ? 'on_site' : 'new'), importedKey, importedPid, dupLevel: level, matches,
+        importable: !!rep && cost > 0,
+      };
+    });
+    return { rows, hasMore: pg.hasMore, total: pg.total, page: pg.page != null ? pg.page : page, perPage };
+  }
+  /* সাইটের পুরনো পণ্য সরিয়ে সাপ্লায়ারেরটা বসানো: আগে নতুনটা সফলভাবে ইম্পোর্ট, তারপরেই পুরনোটা মোছা (ব্যর্থ হলে কিছুই হারায় না); মোছার আগে ব্যাকআপ */
+  async function replaceOnSite({ items, targets } = {}, by) {
+    const t = (Array.isArray(targets) ? targets : []).map((x) => ({ src: x && x.src, key: x && String(x.key || '') })).filter((x) => ['products', 'bdProducts'].includes(x.src) && /^[\w\-]{1,120}$/.test(x.key)).slice(0, 5);
+    const it = Array.isArray(items) && items[0] ? items[0] : null;
+    if (!t.length) throw new HttpError(400, 'No site product selected'); if (!it || !toInt(it.pid)) throw new HttpError(400, 'Supplier product missing');
+    const old = []; for (const x of t) { const p = await store.get(x.src + '/' + x.key); if (p) old.push({ ...x, p }); }
+    if (!old.length) throw new HttpError(404, 'Site product not found (already removed?)');
+    const settings = await loadSettings(), names = new Set((await banaCategories()).map((c) => c.name)), catMap = await loadCatMap();
+    const raw = { ...it, dupOk: true, active: true, banaCat: it.banaCat || (old[0].p && old[0].p.cat) || undefined };      // পুরনোটা যাচ্ছে বলে নতুনটা সঙ্গে সঙ্গে অ্যাক্টিভ; ক্যাটাগরি না বাছলে পুরনোটারটাই
+    const r = await importOne(raw, { names, catMap, settings, by });
+    if (r.result !== 'imported') { await log({ type: 'replace-failed', by, pid: raw.pid, result: r.result, reason: r.reason }); return { replaced: false, result: r, removed: [] }; }
+    const removed = [];
+    for (const x of old) {
+      if (x.src === 'bdProducts' && x.key === r.key) continue;
+      await store.set(E('trash/' + now() + '_' + x.key), { src: x.src, key: x.key, at: now(), by, replacedBy: r.key, product: x.p }).catch(() => {});
+      if (x.src === 'bdProducts' && x.key.startsWith(BD_PREFIX)) await deleteImported({ pids: [toInt(x.key.slice(BD_PREFIX.length))] }, by);
+      else await store.remove(x.src + '/' + x.key);
+      removed.push({ src: x.src, key: x.key, name: x.p.name });
+    }
+    idxMem = null; await log({ type: 'replace', by, pid: raw.pid, newKey: r.key, removed }); return { replaced: true, result: r, removed };
+  }
   async function productMedia(pid) {
     const np = await getProduct(pid); const md = await mediaFor(np, np.groupId);
     return { id: np.id, groupId: md.groupId, images: md.images, videos: md.videos, video: pickVideo(md.videos), groupPhotos: md.groupPhotos, description: txt(md.description, 300) };
@@ -492,7 +545,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const sepOk = raw.separate === true || (review && review.status === 'separate');          // অ্যাডমিন স্পষ্টভাবে 'আলাদা পণ্য' বললে তবেই ডুপ্লিকেট-গার্ড বাইপাস
     const gid0 = raw.groupId ? toInt(raw.groupId) : (np.groupId || null);
     if (gid0 && !sepOk) { const rep0 = await store.get(E('groupRep/' + gid0)); if (rep0 && toInt(rep0.pid) !== pid) return { pid, result: 'skipped', reason: 'post_already_imported', groupId: gid0, repPid: toInt(rep0.pid), key: rep0.key, title: np.title }; }
-    if (!sepOk) {
+    if (!sepOk && raw.dupOk !== true) {
       const d = detectDuplicate(np, await getIndex());
       if (d.level !== 'none') {
         return { pid, result: 'duplicate', level: d.level, title: np.title, matches: d.matches };
@@ -1028,6 +1081,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
   }
   async function cleanup() {                                                    // পুরনো ওয়েবহুক/লগ পরিষ্কার
     const cut = now() - 14 * 86400e3; const w = (await store.get(E('webhooks'))) || {}; for (const [k, v] of Object.entries(w)) if (v && N(v.at) < cut) await store.remove(E('webhooks/' + k));
+    const tr = (await store.get(E('trash'))) || {}; for (const [k, v] of Object.entries(tr)) if (v && N(v.at) < now() - 30 * 86400e3) await store.remove(E('trash/' + k));
     const l = (await store.get(E('logs'))) || {}, ks = Object.keys(l); if (ks.length > 600) for (const k of ks.sort((a, b) => N(l[a].t) - N(l[b].t)).slice(0, ks.length - 400)) await store.remove(E('logs/' + k));
   }
 
@@ -1037,5 +1091,5 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
     return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, awaitingApproval: os.filter((o) => o.review).length, wallet: w };
   }
-  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
+  return { listFeed, replaceOnSite, loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
 }
