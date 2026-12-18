@@ -54,6 +54,10 @@ function jaccard(a, b) {
   let i = 0; for (const t of A) if (B.has(t)) i++;
   return i / (A.size + B.size - i);
 }
+function jacSets(A, B) {
+  if (!A.size || !B.size) return 0; const lo = Math.min(A.size, B.size), hi = Math.max(A.size, B.size); if (lo / hi < 0.7) return 0;
+  let i = 0; for (const t of A) if (B.has(t)) i++; return i / (A.size + B.size - i);
+}
 function imageKey(u) {
   const s = String(u || '').split('?')[0].split('#')[0]; if (!s) return '';
   const seg = s.split('/').filter(Boolean).pop() || ''; return seg.toLowerCase().length >= 6 ? seg.toLowerCase() : '';
@@ -61,8 +65,8 @@ function imageKey(u) {
 // BANA-র বিদ্যমান products + bdProducts থেকে সূচি। সাপ্লায়ার-লিংকড dbz পণ্য এখানে ধরা হয় না (ওগুলো exact-ID দিয়ে ধরা হয়)।
 function buildIndex(productsObj, bdObj) {
   const list = [];
-  const add = (src, obj) => { for (const [key, p] of Object.entries(obj || {})) { if (!p || typeof p.name !== 'string') continue; list.push({ key, src, name: p.name, n: normName(p.name), imgs: new Set([p.img, ...(Array.isArray(p.images) ? p.images : [])].map(imageKey).filter(Boolean)) }); } };
-  add('products', productsObj); add('bdProducts', bdObj);
+  const add = (src, obj) => { for (const [key, p] of Object.entries(obj || {})) { if (!p || typeof p.name !== 'string') continue; list.push({ key, src, name: p.name, n: normName(p.name), tk: tokens(p.name), imgs: new Set([p.img, ...(Array.isArray(p.images) ? p.images : [])].map(imageKey).filter(Boolean)) }); } };
+  add('bdProducts', bdObj); add('products', productsObj);       // ইম্পোর্ট করা BD পণ্য আগে — similar-name স্ক্যানে ছাঁটা না পড়ার জন্য
   const byName = new Map(), byImg = new Map();
   for (const e of list) { if (e.n) (byName.get(e.n) || byName.set(e.n, []).get(e.n)).push(e); for (const k of e.imgs) (byImg.get(k) || byImg.set(k, []).get(k)).push(e); }
   return { list, byName, byImg };
@@ -76,7 +80,7 @@ function detectDuplicate(sp, idx) {
   const mark = (e, why) => { const h = hit.get(e.key) || { key: e.key, src: e.src, name: e.name, why: [] }; if (!h.why.includes(why)) h.why.push(why); hit.set(e.key, h); };
   if (n) for (const e of idx.byName.get(n) || []) mark(e, 'name');
   for (const k of imgs) for (const e of idx.byImg.get(k) || []) mark(e, 'image');
-  if (n && tokens(sp.title).size >= 3) for (const e of idx.list.slice(0, 8000)) { if (!hit.has(e.key) && e.n && e.n !== n && jaccard(sp.title, e.name) >= 0.85) mark(e, 'similar_name'); }
+  const T = tokens(sp.title); if (n && T.size >= 3) for (const e of idx.list.slice(0, 12000)) { if (!hit.has(e.key) && e.n && e.n !== n && e.tk && jacSets(T, e.tk) >= 0.85) mark(e, 'similar_name'); }
   const matches = [...hit.values()];
   if (!matches.length) return { level: 'none', matches: [] };
   const confirmed = matches.some((m) => m.why.includes('name') && m.why.includes('image'));
@@ -86,14 +90,15 @@ function detectDuplicate(sp, idx) {
 /* ───────── স্ট্যাটাস ম্যাপিং (ডকুমেন্টেশনের টেবিল হুবহু) ───────── */
 const PROCESS_TO_PUBLIC = {
   pending: 'placed', accepted: 'processing', collected: 'processing', booked: 'processing', packed: 'processing',
-  courier_pending: 'shipped', delivered: 'delivered', courier_delivered: 'delivered', partial_delivered: 'delivered',
+  courier_pending: 'shipped', delivered: 'delivered', courier_delivered: 'delivered', partial_delivered: 'partial',
   courier_returned: 'returned', cancelled: 'cancelled', courier_cancelled: 'cancelled', refunded: 'refunded',
 };
 // BANA-র নিজস্ব স্ট্যাটাস। আর্থিক প্রভাব (কমিশন/পাওনা) আছে বলে এটি শুধু "প্রস্তাবিত" — অ্যাডমিন বিদ্যমান বোতামে প্রয়োগ করেন।
-const PUBLIC_TO_BANA = { placed: 'পেন্ডিং', processing: 'প্রসেসিং', shipped: 'পাঠানো হচ্ছে', delivered: 'ডেলিভার্ড', returned: 'রিটার্ন', cancelled: 'বাতিল', refunded: 'রিটার্ন' };
+const PUBLIC_TO_BANA = { placed: 'পেন্ডিং', processing: 'প্রসেসিং', shipped: 'পাঠানো হচ্ছে', delivered: 'ডেলিভার্ড', returned: 'রিটার্ন', cancelled: 'বাতিল', refunded: 'রিটার্ন', partial: '' };
+const MONEY_FINAL = new Set(['delivered', 'partial', 'returned', 'cancelled', 'refunded']);   // এগুলো কখনো নিজে থেকে প্রয়োগ হয় না — অ্যাডমিন অনুমোদন লাগে
 function mapStatus(status, orderProcess) {
   const pub = (status && Object.values(PROCESS_TO_PUBLIC).includes(String(status))) ? String(status) : (PROCESS_TO_PUBLIC[String(orderProcess || '')] || '');
-  return { public: pub, bana: pub ? PUBLIC_TO_BANA[pub] : '' };
+  return { public: pub, bana: pub ? PUBLIC_TO_BANA[pub] : '', review: MONEY_FINAL.has(pub) ? pub : '' };
 }
 
 
@@ -102,7 +107,7 @@ const TRACK_TEXT = { placed: 'আপনার অর্ডার বুকিং
 const PROC_TEXT = { accepted: 'অর্ডার গ্রহণ করা হয়েছে', collected: 'পণ্য সংগ্রহ করা হয়েছে', packed: 'প্যাকিং সম্পন্ন হয়েছে', booked: 'বুকিং সম্পন্ন হয়েছে' };
 function trackTextOf(pub, proc, courierName, note) {
   if (!pub) return ''; let t = (pub === 'processing' && PROC_TEXT[String(proc || '')]) || TRACK_TEXT[pub] || '';
-  if (!t) return ''; if (pub === 'shipped' && courierName) t += ' (' + courierName + ')'; if (note) t += ' — ' + note; return t;
+  if (!t) return ''; if (pub === 'shipped' && courierName) t += ' (' + courierName + ')'; return t;                                  // সাপ্লায়ারের note/reason কখনো রিসেলার/কাস্টমারকে দেখানো হয় না
 }
 function trackUrlOf(c, ord) {
   if (!c) return ''; const u = String(c.tracking_url || c.tracking_link || c.track_url || '').trim(); if (/^https:\/\/\S+$/i.test(u)) return u.slice(0, 300);
@@ -234,6 +239,9 @@ export const DEFAULT_SETTINGS = {
   sync: { autoIntervalHours: 2, syncContent: false, inStockQty: 100, maxPerRun: 3000 },
   webhook: { toleranceSec: 7200 },
 };
+const LOCK_MS = 180e3;                                                   // 'submitting' লক এর বেশি আটকে থাকলে নিজে থেকে ছাড়া হয়
+const firstNum = (...v) => { for (const x of v) if (x !== undefined && x !== null && x !== '' && Number.isFinite(Number(x))) return Number(x); return null; };
+const retry = async (fn, n = 4) => { let e; for (let i = 0; i < n; i++) { try { return await fn(); } catch (x) { e = x; await new Promise((r) => setTimeout(r, 300 * (i + 1))); } } throw e; };
 const LIMITS = { read: [50, 60e3], order: [16, 60e3], preview: [25, 60e3], cancel: [8, 60e3] };   // ডকুমেন্টের সীমা (৬০/২০/৩০/১০ প্রতি মিনিট) থেকে কিছু কম — নিরাপদ মার্জিন
 const deepMerge = (a, b) => { const o = { ...a }; for (const k of Object.keys(b || {})) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a && typeof a[k] === 'object' && !Array.isArray(a[k])) ? deepMerge(a[k], b[k]) : b[k]; return o; };
 
@@ -470,7 +478,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
   async function getIndex(force) {
     if (!force && idxMem && now() - idxMem.at < 60e3) return idxMem.idx;
     const [p, b] = await Promise.all([store.get('products'), store.get('bdProducts')]);
-    idxMem = { at: now(), idx: buildIndex(p, {}) }; return idxMem.idx;   // bdProducts বাদ: একই নামে আলাদা ডিজাইন ডুপ্লিকেট নয়
+    idxMem = { at: now(), idx: buildIndex(p, b) }; return idxMem.idx;   // bdProducts সহ: একই পণ্য/পোস্ট দ্বিতীয়বার ইনপুট হবে না (আলাদা ডিজাইন হলে অ্যাডমিন 'আলাদা পণ্য' বোতামে ওভাররাইড করবে)
   }
 
   /* ───────── ইম্পোর্ট ───────── */
@@ -481,7 +489,10 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const review = await store.get(E('dupReview/' + pid));
     if (review && ['skipped', 'confirmed', 'linked'].includes(review.status)) return { pid, result: 'skipped', reason: 'duplicate_' + review.status };
     let np; try { np = pre || await getProduct(pid); } catch (e) { return { pid, result: 'failed', reason: String(e.message).slice(0, 160) }; }
-    if (!(review && review.status === 'separate')) {
+    const sepOk = raw.separate === true || (review && review.status === 'separate');          // অ্যাডমিন স্পষ্টভাবে 'আলাদা পণ্য' বললে তবেই ডুপ্লিকেট-গার্ড বাইপাস
+    const gid0 = raw.groupId ? toInt(raw.groupId) : (np.groupId || null);
+    if (gid0 && !sepOk) { const rep0 = await store.get(E('groupRep/' + gid0)); if (rep0 && toInt(rep0.pid) !== pid) return { pid, result: 'skipped', reason: 'post_already_imported', groupId: gid0, repPid: toInt(rep0.pid), key: rep0.key, title: np.title }; }
+    if (!sepOk) {
       const d = detectDuplicate(np, await getIndex());
       if (d.level !== 'none') {
         return { pid, result: 'duplicate', level: d.level, title: np.title, matches: d.matches };
@@ -499,10 +510,17 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     if (manual && manual < base) return { pid, result: 'failed', reason: 'selling price (৳' + manual + ') is below supplier cost (৳' + base + ')' };
     const claim = await store.transaction(E('links/' + pid), (cur) => (cur ? undefined : { state: 'importing', at: now() }));   // একই supplier product একবারই
     if (!claim.committed) return { pid, result: 'skipped', reason: 'already_linked' };
-    const key = bdKeyOf(pid);
+    const key = bdKeyOf(pid); let claimedGroup = null;
     try {
       let groupId = raw.groupId ? toInt(raw.groupId) : (np.groupId || null);
-      const md = await mediaFor(np, groupId); groupId = groupId || md.groupId || null; if (Array.isArray(raw.extraImages)) md.images = [...new Set([...md.images, ...raw.extraImages.filter((u) => typeof u === 'string' && /^https:\/\//i.test(u))])].slice(0, 20); const npm = { ...np, images: md.images, videos: md.videos, description: np.description || md.description };
+      const md = await mediaFor(np, groupId); groupId = groupId || md.groupId || null;
+      if (groupId && !sepOk) {                                                                  // পোস্টের জন্য একটাই প্রতিনিধি পণ্য (ট্রানজাকশন — একসাথে ৫টা চাপলেও ১টাই ঢুকবে)
+        const gc = await store.transaction(E('groupRep/' + groupId), (cur) => (cur && toInt(cur.pid) !== pid ? undefined : { pid, key, at: now(), title: txt(np.title, 120) }));
+        if (!gc.committed) { await store.remove(E('links/' + pid)).catch(() => {}); const rep1 = (await store.get(E('groupRep/' + groupId))) || {}; return { pid, result: 'skipped', reason: 'post_already_imported', groupId, repPid: toInt(rep1.pid), key: rep1.key, title: np.title }; }
+        claimedGroup = groupId;
+      }
+      const extraImgs = Array.isArray(raw.extraImages) ? raw.extraImages : (md.groupPhotos || []);   // পোস্টের সব ডিজাইনের ছবি একটাই পণ্যের গ্যালারিতে
+      md.images = [...new Set([...md.images, ...extraImgs.filter((u) => typeof u === 'string' && /^https:\/\//i.test(u))])].slice(0, 20); const npm = { ...np, images: md.images, videos: md.videos, description: np.description || md.description };
       const rec = buildRecord({ np: npm, cat: rc.cat, pct: eff, manualPrice: manual, title: raw.title, description: raw.description, images: Array.isArray(raw.dropImages) ? md.images.filter((u) => !raw.dropImages.includes(u)) : null, active: raw.active === true, settings, groupId });
       const meta = buildMeta({ np, pct, manualPrice: manual, groupId, cat: rc.cat });
       await store.set('bdProducts/' + key, rec); await store.set(E('meta/' + pid), meta); if (review) await store.remove(E('dupReview/' + pid)).catch(() => {});
@@ -511,6 +529,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
       if (rc.via === 'selected' && raw.rememberCategory && np.categories[0]) await store.update(E('catMap'), { [String(np.categories[0].id)]: { banaCat: rc.cat, supplierName: np.categories[0].name, at: now() } });
       idxMem = null; return { pid, result: 'imported', key, title: rec.name, sellPrice: rec.resellerPrice };
     } catch (e) {
+      if (claimedGroup) await store.remove(E('groupRep/' + claimedGroup)).catch(() => {});
       await store.remove(E('links/' + pid)).catch(() => {}); await store.remove('bdProducts/' + key).catch(() => {}); await store.remove(E('meta/' + pid)).catch(() => {});
       return { pid, result: 'failed', reason: String(e.message).slice(0, 160) };
     }
@@ -559,11 +578,12 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     return { total: rows.length, page, size, rows: rows.slice((page - 1) * size, page * size) };
   }
   async function annotate(rows) {                                             // ক্যাটালগ সারিতে ইম্পোর্ট-স্ট্যাটাস, দাম প্রিভিউ ও ডুপ্লিকেট সতর্কতা
-    const st = await loadSettings(), links = (await store.get(E('links'))) || {}, rev = (await store.get(E('dupReview'))) || {}, catMap = await loadCatMap(), idx = await getIndex();
+    const st = await loadSettings(), links = (await store.get(E('links'))) || {}, rev = (await store.get(E('dupReview'))) || {}, catMap = await loadCatMap(), idx = await getIndex(), gr = (await store.get(E('groupRep'))) || {};
     return rows.map((np) => {
       const l = links[np.id], base = np.cost || np.variants.map((v) => v.cost).filter((c) => c > 0).sort((a, b) => a - b)[0] || 0, rv = rev[np.id];
-      const dup = (l || (rv && rv.status === 'separate')) ? null : detectDuplicate(np, idx), mapped = np.categories.map((c) => catMap[String(c.id)]).find((x) => x && x.banaCat);
-      return { ...np, importStatus: l ? (l.kind === 'bd' ? 'imported' : 'linked') : (dup && dup.level !== 'none' ? 'on_site' : 'not_imported'), bdKey: l && l.key || null, dupLevel: dup ? dup.level : 'none', dupMatches: dup ? dup.matches : [], suggestedBanaCat: mapped ? mapped.banaCat : '', pricing: { cost: base, globalPct: st.pricing.globalPct, sell: applyProfit(base, st.pricing.globalPct) } };
+      const rep = np.groupId && gr[np.groupId], postDup = !!(rep && toInt(rep.pid) !== np.id && !l && !(rv && rv.status === 'separate'));
+      const dup = postDup ? { level: 'confirmed', matches: [{ key: rep.key, src: 'bdProducts', name: rep.title || '', why: ['same_post'] }] } : ((l || (rv && rv.status === 'separate')) ? null : detectDuplicate(np, idx)), mapped = np.categories.map((c) => catMap[String(c.id)]).find((x) => x && x.banaCat);
+      return { ...np, importStatus: l ? (l.kind === 'bd' ? 'imported' : 'linked') : (dup && dup.level !== 'none' ? 'on_site' : 'not_imported'), bdKey: l && l.key || null, postImported: postDup, repPid: postDup ? toInt(rep.pid) : null, dupLevel: dup ? dup.level : 'none', dupMatches: dup ? dup.matches : [], suggestedBanaCat: mapped ? mapped.banaCat : '', pricing: { cost: base, globalPct: st.pricing.globalPct, sell: applyProfit(base, st.pricing.globalPct) } };
     });
   }
 
@@ -659,10 +679,10 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
       const link = await store.get(E('links/' + pid)); if (link && link.kind !== 'bd') continue; if (!link && !bd[bdKeyOf(pid)]) continue;   // লিংক-রেকর্ড হারিয়ে গেলেও bdProducts-এ থাকা BD পণ্য মোছা যাবে      // শুধু BD-ইম্পোর্ট করা পণ্য; সাধারণ সাইটের পণ্য কখনো নয়
       const mt = await store.get(E('meta/' + pid));
       await store.remove('bdProducts/' + bdKeyOf(pid)).catch(() => {}); await store.remove(E('meta/' + pid)).catch(() => {}); await store.remove(E('links/' + pid)).catch(() => {});
-      if (mt && mt.groupId) await store.remove(E('groups/' + mt.groupId + '/' + pid)).catch(() => {});
+      if (mt && mt.groupId) { await store.remove(E('groups/' + mt.groupId + '/' + pid)).catch(() => {}); const gr0 = await store.get(E('groupRep/' + mt.groupId)); if (gr0 && toInt(gr0.pid) === pid) await store.remove(E('groupRep/' + mt.groupId)).catch(() => {}); }
       n++;
     }
-    if (all) await store.remove(E('dupReview')).catch(() => {});
+    if (all) { await store.remove(E('dupReview')).catch(() => {}); await store.remove(E('groupRep')).catch(() => {}); }
     idxMem = null; await log({ type: 'imported-delete', count: n, allOut: !!allOut, all: !!all, by }); return { ok: true, deleted: n };
   }
   async function refreshMedia({ offset = 0, limit = 12 } = {}) {
@@ -768,16 +788,28 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
   /* ───────── অর্ডার ───────── */
   // হিসাব: সাপ্লায়ার কস্ট ৫০০ → আমাদের দাম ৫১৫ → কাস্টমার দাম ৫৫০ হলে: রিসেলার প্রফিট ৩৫ (৫৫০−৫১৫), আমাদের মার্জিন ১৫ (৫১৫−৫০০), সাপ্লায়ার আমাদের দেবে ৫০ (৫৫০−৫০০)
   function breakdownOf(lines) {
-    const t = { cost: 0, platform: 0, sell: 0, resellerProfit: 0, ourMargin: 0, supplierPays: 0 };
-    for (const l of lines || []) { t.cost += l.cost * l.qty; t.platform += (l.platform || l.cost) * l.qty; t.sell += l.sell * l.qty; t.resellerProfit += Math.max(0, l.sell - (l.platform || l.cost)) * l.qty; t.ourMargin += Math.max(0, (l.platform || l.cost) - l.cost) * l.qty; t.supplierPays += (l.sell - l.cost) * l.qty; }
+    const t = { cost: 0, platform: 0, sell: 0, resellerProfit: 0, resellerProfitClient: 0, ourMargin: 0, supplierPays: 0 };
+    for (const l of lines || []) {
+      const pf = l.platform || l.cost, pc = l.platformClient || pf;
+      t.cost += l.cost * l.qty; t.platform += pf * l.qty; t.sell += l.sell * l.qty;
+      t.resellerProfit += Math.max(0, l.sell - pf) * l.qty; t.resellerProfitClient += Math.max(0, l.sell - pc) * l.qty;
+      t.ourMargin += Math.max(0, pf - l.cost) * l.qty; t.supplierPays += (l.sell - l.cost) * l.qty;
+    }
     return { ...t, lines: lines || [] };
+  }
+  // অর্ডারের নিজস্ব হিসাব মেলানো: আইটেমের যোগফল = subtotal ? কালেক্ট = মোট − অগ্রিম ?
+  function reconcileOf(order, lines) {
+    const sellSum = (lines || []).reduce((s, l) => s + l.sell * l.qty, 0), prepaid = Math.max(N(order.prepaidAmount), N(order.advancePaid));
+    const expectedCollect = Math.max(0, Math.round(N(order.total) - prepaid));
+    const collect = order.collectAmount != null && order.collectAmount !== '' ? N(order.collectAmount) : expectedCollect;
+    return { sellSum, subtotal: N(order.subtotal), expectedCollect, collect, subtotalMismatch: order.subtotal != null && Math.abs(sellSum - N(order.subtotal)) > 1, collectMismatch: Math.abs(collect - expectedCollect) > 1 };
   }
   const extIdOf = (orderKey) => 'BANA-' + sk(orderKey);
   async function buildOrderPayload(orderKey, override = {}) {
     const order = await store.get('orders/' + sk(orderKey)); if (!order) throw new HttpError(404, 'BANA order not found');
     const items = Array.isArray(order.items) ? order.items : Object.values(order.items || {}); const errs = [];
     if (!items.length) errs.push('order has no items');
-    const cart = [], lines = []; let hasOther = false;
+    const cart = [], lines = [], warns = []; let hasOther = false;
     for (const it of items) {
       const id = String((it && (it.id || it.productKey)) || '');
       if (!id.startsWith(BD_PREFIX)) { hasOther = true; continue; }
@@ -791,9 +823,11 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
       const cost = mv.variant ? (toInt((meta.variantCosts || {})[String(mv.variant.vid)]) || toInt(meta.cost)) : toInt(meta.cost);
       const resellerPrice = toInt(it.resellerSellPrice || it.price);
       if (!(resellerPrice >= cost && cost > 0)) { errs.push(`${rec.name}: selling price (৳${resellerPrice}) is below supplier cost (৳${cost})`); continue; }
-      const platform = toInt(it.resellerPrice) || toInt(rec.resellerPrice);          // আমাদের সাইটে রিসেলারের কেনা দাম (যেমন ৫১৫)
-      if (platform > 0 && resellerPrice < platform) { errs.push(`${rec.name}: customer price (৳${resellerPrice}) is below the platform price (৳${platform}) — reseller would lose money`); continue; }
-      lines.push({ name: rec.name, qty, cost, platform, sell: resellerPrice });
+      const platformClient = toInt(it.resellerPrice), platformSrv = toInt(rec.resellerPrice), platform = platformSrv || platformClient;   // সার্ভারের (bdProducts) দামই আসল; অর্ডারে লেখা দাম শুধু তুলনার জন্য
+      const floor = Math.min(platformClient || platformSrv, platformSrv || platformClient);
+      if (floor > 0 && resellerPrice < floor) { errs.push(`${rec.name}: customer price (৳${resellerPrice}) is below the platform price (৳${floor}) — reseller would lose money`); continue; }
+      if (platformClient && platformSrv && platformClient !== platformSrv) warns.push(`${rec.name}: প্ল্যাটফর্ম দাম অর্ডারে ৳${platformClient}, এখন ৳${platformSrv} (দাম বদলেছে বা অর্ডারে হাত পড়েছে)`);
+      lines.push({ name: rec.name, qty, cost, platform, platformClient: platformClient || platform, sell: resellerPrice });
       cart.push({ product_id: pid, quantity: qty, reseller_price: resellerPrice, ...(mv.obj && Object.keys(mv.obj).length ? { variant: mv.obj } : {}), _cost: cost });
     }
     if (hasOther) errs.push('this order mixes Bangladesh-API items with other items — it must be split first');
@@ -802,32 +836,55 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     if (name.length < 2) errs.push('customer name is missing'); if (!phone) errs.push('customer phone is not a valid Bangladeshi mobile number'); if (addr.length < 10) errs.push('shipping address is too short — নিচের ঘরে সম্পূর্ণ ঠিকানা (গ্রাম/রোড/এলাকা) লিখে "আবার দেখুন" চাপুন');
     let loc = {}; try { loc = await resolveLocation(order, override); } catch (e) { errs.push(String(e.message)); loc = { error: true }; }
     const payload = { external_order_id: extIdOf(orderKey), shipping_name: name, shipping_phone: phone || '', shipping_address: addr, ...(loc.districtId ? { district_id: loc.districtId, thana_id: loc.thanaId } : {}), shipping_charge: toInt(order.shipping), adv_charge: order.deliveryAdvance === true ? 1 : 0, discount_amount: toInt(order.promoDiscount), ...(order.note || order.resellerNote ? { reseller_note: txt(order.note || order.resellerNote, 300) } : {}), cart_items: cart.map(({ _cost, ...c }) => c) };
-    return { order, payload, errs, loc, hash: sha(payload), lines };
+    const recon = reconcileOf(order, lines);
+    return { order, payload, errs, warns, loc, hash: sha(payload), lines, recon };
   }
   async function prepareOrder(orderKey, override, by) {
-    const b = await buildOrderPayload(orderKey, override); const rec = await store.get(E('orders/' + sk(orderKey)));
-    const out = { orderKey, breakdown: breakdownOf(b.lines), address: b.payload.shipping_address, errors: b.errs, hash: b.hash, payload: b.payload, state: rec ? rec.state : 'not_submitted', needDistrict: !!b.loc.needDistrict, needThana: !!b.loc.needThana, districts: b.loc.needDistrict ? b.loc.districts : undefined, thanas: b.loc.needThana ? b.loc.thanas : undefined, districtId: b.loc.districtId || b.loc.districtId };
+    const b = await buildOrderPayload(orderKey, override); const okey = sk(orderKey), rec = await store.get(E('orders/' + okey));
+    const warnings = [...b.warns];
+    if (b.recon.subtotalMismatch) warnings.push(`subtotal ৳${b.recon.subtotal}, আইটেমের যোগফল ৳${b.recon.sellSum} — মিলছে না`);
+    if (b.recon.collectMismatch) warnings.push(`কালেক্ট অ্যামাউন্ট ৳${b.recon.collect}, হওয়ার কথা ৳${b.recon.expectedCollect} (মোট − অগ্রিম)`);
+    const out = { orderKey, breakdown: { ...breakdownOf(b.lines), recon: b.recon }, address: b.payload.shipping_address, errors: b.errs, warnings, hash: b.hash, payload: b.payload, state: rec ? rec.state : 'not_submitted', needDistrict: !!b.loc.needDistrict, needThana: !!b.loc.needThana, districts: b.loc.needDistrict ? b.loc.districts : undefined, thanas: b.loc.needThana ? b.loc.thanas : undefined, districtId: b.loc.districtId };
+    out.needsAck = b.recon.subtotalMismatch || b.recon.collectMismatch;
     if (b.errs.length || b.loc.needDistrict || b.loc.needThana) { out.ok = false; return out; }
-    try { out.preview = unwrap(await api('POST', '/orders/preview', { body: b.payload, bucket: 'preview' })); out.ok = true; } catch (e) { out.ok = false; out.errors = [String(e.message)]; }
+    try {
+      out.preview = unwrap(await api('POST', '/orders/preview', { body: b.payload, bucket: 'preview' })); out.ok = true;
+      const pv = out.preview || {}, cod = firstNum(pv.cod_amount, pv.cod, pv.total_cod, pv.order && pv.order.cod_amount);
+      if (cod === null) out.codChecked = false;
+      else { out.supplierCod = cod; if (Math.abs(cod - b.recon.collect) > 1) { out.codMismatch = true; out.needsAck = true; warnings.push(`COD গরমিল: সাপ্লায়ার ৳${cod} আদায় করবে, আপনার কালেক্ট ৳${b.recon.collect}`); } }
+    } catch (e) { out.ok = false; out.errors = [String(e.message)]; }
+    await store.set(E('prepWarn/' + okey), { hash: b.hash, needsAck: !!out.needsAck, at: now() }).catch(() => {});
     return out;
   }
-  async function submitOrder(orderKey, { hash, district_id, thana_id, remember, address } = {}, by) {
+  async function submitOrder(orderKey, { hash, district_id, thana_id, remember, address, ack } = {}, by) {
     const okey = sk(orderKey); if (!hash) throw new HttpError(400, 'Confirmation hash required — preview the order first');
     const b = await buildOrderPayload(okey, { district_id, thana_id, address }); if (b.errs.length) throw new HttpError(422, b.errs.join('; ')); if (b.loc.needDistrict || b.loc.needThana) throw new HttpError(422, 'District/thana mapping required');
     if (b.hash !== hash) throw new HttpError(409, 'Order changed since the preview — preview again before confirming');
-    const claim = await store.transaction(E('orders/' + okey), (cur) => (cur && ['submitting', 'placed'].includes(cur.state) ? undefined : { ...(cur || {}), orderKey: okey, state: 'submitting', externalId: b.payload.external_order_id, attemptAt: now(), by }));
+    const pw = await store.get(E('prepWarn/' + okey)); if (pw && pw.hash === hash && pw.needsAck && !ack) throw new HttpError(409, 'COD/হিসাবে গরমিল আছে — সতর্কতা দেখে নিশ্চিত করে আবার সাবমিট করুন');
+    // লক: 'placed' হলে সবসময় বন্ধ; 'submitting' শুধু LOCK_MS পর্যন্ত — এরপর আটকে থাকা লক ছেড়ে আবার চেষ্টা করা যায় (external_order_id + Idempotency-Key থাকায় ডুপ্লিকেট হয় না)
+    const claim = await store.transaction(E('orders/' + okey), (cur) => (cur && (cur.state === 'placed' || (cur.state === 'submitting' && now() - N(cur.attemptAt) < LOCK_MS)) ? undefined : { ...(cur || {}), orderKey: okey, state: 'submitting', externalId: b.payload.external_order_id, attemptAt: now(), by }));
     if (!claim.committed) throw new HttpError(409, 'This order is already submitted or being submitted to DropBazarBD');
     let j; try { j = await api('POST', '/orders', { body: b.payload, bucket: 'order', headers: { 'Idempotency-Key': `${b.payload.external_order_id}-${b.hash.slice(0, 12)}` } }); }
     catch (e) {
-      const definite = e.upstream && e.upstream >= 400 && e.upstream < 500 && e.upstream !== 429;          // স্পষ্ট প্রত্যাখ্যান = তৈরি হয়নি; টাইমআউট/নেটওয়ার্ক = অজানা (external_order_id ইডেম্পোটেন্ট, তাই নিরাপদে আবার চেষ্টা করা যায়)
+      const definite = e.upstream && e.upstream >= 400 && e.upstream < 500 && e.upstream !== 429;          // স্পষ্ট প্রত্যাখ্যান = তৈরি হয়নি; টাইমআউট/নেটওয়ার্ক = অজানা (আবার চেষ্টা নিরাপদ)
       await store.update(E('orders/' + okey), { state: definite ? 'failed' : 'unknown', error: String(e.message).slice(0, 200), failedAt: now() }); await log({ type: 'order-fail', by, orderKey: okey, err: String(e.message).slice(0, 160) }); throw e;
     }
-    const d = unwrap(j) || {}; const rec = { state: 'placed', bdOrderId: toInt(d.id), orderNumber: txt(d.order_number, 40), externalId: b.payload.external_order_id, status: txt(d.status, 30), orderProcess: txt(d.order_process, 40), paymentStatus: txt(d.payment_status, 30), codAmount: toInt(d.cod_amount), duplicate: d.duplicate === true, placedAt: now(), by };
-    await store.update(E('orders/' + okey), rec); if (rec.bdOrderId) { await store.set(E('orderByExt/' + sk(rec.externalId)), okey); await store.set(E('orderById/' + rec.bdOrderId), okey); }
-    await store.update('orders/' + okey, { dbz: { orderId: rec.bdOrderId, orderNumber: rec.orderNumber, status: rec.status, orderProcess: rec.orderProcess, paymentStatus: rec.paymentStatus, codAmount: rec.codAmount, submittedAt: rec.placedAt } });
+    const d = unwrap(j) || {}, recon = b.recon, supplierCod = toInt(d.cod_amount);
+    const rec = clean({ state: 'placed', bdOrderId: toInt(d.id), orderNumber: txt(d.order_number, 40), externalId: b.payload.external_order_id, status: txt(d.status, 30), orderProcess: txt(d.order_process, 40), paymentStatus: txt(d.payment_status, 30), codAmount: supplierCod, duplicate: d.duplicate === true, placedAt: now(), by, review: null,
+      breakdown: { ...breakdownOf(b.lines), recon, snapshotAt: now() },                       // স্থায়ী হিসাব — শুধু সার্ভার-রেকর্ডে (রিসেলার-পাঠযোগ্য orders নোডে নয়)
+      expectedCollect: recon.collect, codMismatch: d.cod_amount != null && Math.abs(supplierCod - recon.collect) > 1, ack: !!ack });
+    try {
+      await retry(async () => {
+        await store.update(E('orders/' + okey), rec); if (rec.bdOrderId) { await store.set(E('orderByExt/' + sk(rec.externalId)), okey); await store.set(E('orderById/' + rec.bdOrderId), okey); }
+        await store.update('orders/' + okey, { dbz: { orderId: rec.bdOrderId, orderNumber: rec.orderNumber, status: rec.status, orderProcess: rec.orderProcess, paymentStatus: rec.paymentStatus, codAmount: rec.codAmount, submittedAt: rec.placedAt } });
+      });
+    } catch (e) {
+      await log({ type: 'order-placed-local-save-failed', by, orderKey: okey, bdOrderId: rec.bdOrderId, orderNumber: rec.orderNumber, err: String(e.message).slice(0, 160) }); slog('error', 'dbz-submit-localsave', { orderKey: okey, bdOrderId: rec.bdOrderId });
+      throw new HttpError(500, `সাপ্লায়ারে অর্ডার হয়ে গেছে (#${rec.orderNumber || rec.bdOrderId}) কিন্তু এখানে সেভ হয়নি — আবার সাবমিট চাপুন (ডুপ্লিকেট হবে না)`);
+    }
     if (remember && b.loc.districtId) { await saveLoc('district', b.order.district || '', b.loc.districtId); if (b.order.upazila) await saveLoc('thana', b.loc.districtId + '_' + (b.order.upazila || ''), b.loc.thanaId); }
     try { const o2 = (await store.get('orders/' + okey)) || {}, old = Array.isArray(o2.trackLog) ? o2.trackLog : Object.values(o2.trackLog || {}); if (!old.length) await store.update('orders/' + okey, { trackLog: [{ t: now(), text: TRACK_TEXT.placed }], trackNote: TRACK_TEXT.placed, trackUpdatedAt: now() }); } catch {}
-    await log({ type: 'order-placed', by, orderKey: okey, bdOrderId: rec.bdOrderId, duplicate: rec.duplicate }); return { ok: true, ...rec };
+    await log({ type: 'order-placed', by, orderKey: okey, bdOrderId: rec.bdOrderId, duplicate: rec.duplicate, codMismatch: rec.codMismatch }); return { ok: true, ...rec, breakdown: undefined };
   }
   async function cancelOrder(orderKey, by) {
     const okey = sk(orderKey), rec = await store.get(E('orders/' + okey)); if (!rec || !rec.bdOrderId) throw new HttpError(404, 'This order was not submitted to DropBazarBD');
@@ -843,16 +900,51 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
     const m = mapStatus(d.status, d.order_process), c = d.courier && typeof d.courier === 'object' ? d.courier : null;
     const cur = await store.get(E('orders/' + okey)) || {}; const t = occurredAt ? Date.parse(occurredAt) || 0 : 0;
     if (t && N(cur.lastEventAt) > t) return { stale: true };
-    const rec = clean({ status: m.public || txt(d.status, 30), orderProcess: txt(d.order_process, 40), paymentStatus: txt(d.payment_status, 30), ...(d.cod_amount != null ? { codAmount: toInt(d.cod_amount) } : {}), ...(c ? { courier: { name: txt(c.name, 60), consignmentId: txt(c.consignment_id, 80), trackingCode: txt(c.tracking_code, 80), collectedAmount: toInt(c.collected_amount) } } : {}), suggestedBanaStatus: m.bana, lastEventAt: t || now(), updatedAt: now(), lastSource: source });
+    const ord0 = (await store.get('orders/' + okey)) || {}, bdone = ['ডেলিভার্ড', 'রিটার্ন', 'বাতিল'].includes(ord0.status);
+    const review = m.review && !(bdone && m.review !== 'partial') ? m.review : null;          // ডেলিভার্ড/আংশিক/রিটার্ন/বাতিল/রিফান্ড → অ্যাডমিন অনুমোদনের তালিকায়; BANA স্ট্যাটাস বা ওয়ালেট ছোঁয়া হয় না
+    const note = txt(d.note || d.status_note || d.reason || d.cancel_reason || d.return_reason || d.hold_reason || '', 200);   // শুধু সার্ভার-অনলি
+    const cod = d.cod_amount != null ? toInt(d.cod_amount) : null;
+    const rec = clean({ status: m.public || txt(d.status, 30), orderProcess: txt(d.order_process, 40), paymentStatus: txt(d.payment_status, 30), ...(cod !== null ? { codAmount: cod } : {}), ...(cod !== null && cur.expectedCollect != null ? { codMismatch: Math.abs(cod - N(cur.expectedCollect)) > 1 } : {}), ...(c ? { courier: { name: txt(c.name, 60), consignmentId: txt(c.consignment_id, 80), trackingCode: txt(c.tracking_code, 80), collectedAmount: toInt(c.collected_amount) } } : {}), suggestedBanaStatus: m.bana, review, ...(note ? { supplierNote: note } : {}), lastEventAt: t || now(), updatedAt: now(), lastSource: source });
     await store.update(E('orders/' + okey), rec);
-    const upd = clean({ dbz: { orderId: cur.bdOrderId || null, orderNumber: cur.orderNumber || '', status: rec.status, orderProcess: rec.orderProcess, paymentStatus: rec.paymentStatus, codAmount: rec.codAmount ?? cur.codAmount ?? null, suggestedBanaStatus: m.bana, updatedAt: rec.updatedAt, ...(c ? { courier: rec.courier } : {}) }, ...(c && c.name ? { courier: txt(c.name, 60) } : {}), ...(c && c.tracking_code ? { trackId: txt(c.tracking_code, 80) } : {}) });
+    const upd = clean({ dbz: { orderId: cur.bdOrderId || null, orderNumber: cur.orderNumber || '', status: rec.status, orderProcess: rec.orderProcess, paymentStatus: rec.paymentStatus, codAmount: rec.codAmount ?? cur.codAmount ?? null, suggestedBanaStatus: m.bana, review, updatedAt: rec.updatedAt, ...(c ? { courier: rec.courier } : {}) }, ...(c && c.name ? { courier: txt(c.name, 60) } : {}), ...(c && c.tracking_code ? { trackId: txt(c.tracking_code, 80) } : {}) });
     await store.update('orders/' + okey, upd);
-    const ord = (await store.get('orders/' + okey)) || {}, note = txt(d.note || d.status_note || d.reason || d.cancel_reason || d.return_reason || d.hold_reason || '', 120);
-    const text = trackTextOf(m.public, d.order_process, c && c.name ? txt(c.name, 40) : '', note), link = trackUrlOf(c, ord), patch = {};
+    const ord = (await store.get('orders/' + okey)) || {}, link = trackUrlOf(c, ord), patch = {};
+    const text = review ? '' : trackTextOf(m.public, d.order_process, c && c.name ? txt(c.name, 40) : '', '');   // ফাইনাল স্ট্যাটাসের টেক্সট অ্যাডমিন কনফার্ম করলে বিদ্যমান ফ্লো নিজেই বসায়
     if (text) { const old = Array.isArray(ord.trackLog) ? ord.trackLog : Object.values(ord.trackLog || {}); if (!old.length || old[old.length - 1].text !== text) { patch.trackLog = [...old, { t: now(), text }].slice(-40); patch.trackNote = text; patch.trackUpdatedAt = now(); } }
     if (link && ord.trackingLink !== link) patch.trackingLink = link;
     if (Object.keys(patch).length) await store.update('orders/' + okey, patch);
-    return { ok: true, mapped: m };
+    return { ok: true, mapped: m, review };
+  }
+  /* ───────── অ্যাডমিন অনুমোদনের আগে প্রিভিউ + অনুমোদনের অডিট ───────── */
+  async function settlePreview(orderKey) {
+    const okey = sk(orderKey), [order, rec] = [await store.get('orders/' + okey), await store.get(E('orders/' + okey))];
+    if (!order) throw new HttpError(404, 'BANA order not found'); if (!rec || !rec.bdOrderId) throw new HttpError(404, 'This order was not submitted to DropBazarBD');
+    const items = (Array.isArray(order.items) ? order.items : Object.values(order.items || {})).filter((it) => it && String(it.id || it.productKey || '').startsWith(BD_PREFIX));
+    const snapshot = !!(rec.breakdown && Array.isArray(rec.breakdown.lines) && rec.breakdown.lines.length);
+    let lines = snapshot ? rec.breakdown.lines : []; if (!snapshot) { try { lines = (await buildOrderPayload(okey)).lines; } catch { lines = []; } }
+    const bd = breakdownOf(lines), recon = reconcileOf(order, lines);
+    const clientProfit = items.reduce((s, it) => s + Math.max(0, (N(it.resellerSellPrice) || N(it.price)) - N(it.resellerPrice)) * (N(it.qty) || 1), 0);   // অ্যাডমিন প্যানেল আসলে যা জমা দেবে
+    const supplierCod = rec.codAmount != null ? N(rec.codAmount) : null, cod = { supplier: supplierCod, collect: recon.collect, mismatch: supplierCod != null && Math.abs(supplierCod - recon.collect) > 1 };
+    const inflated = clientProfit - bd.resellerProfit > 1, profitMismatch = Math.abs(clientProfit - bd.resellerProfit) > 1, warnings = [];
+    if (!snapshot) warnings.push('এই অর্ডারের বুকিং-সময়ের হিসাব সংরক্ষিত নেই — বর্তমান দাম থেকে হিসাব করা হয়েছে');
+    if (inflated) warnings.push(`⛔ অর্ডারের প্রফিট (৳${clientProfit}) সার্ভারের হিসাব (৳${bd.resellerProfit}) থেকে বেশি — অনুমোদন বন্ধ। অর্ডারের দাম যাচাই করুন`);
+    else if (profitMismatch) warnings.push(`অর্ডারের প্রফিট ৳${clientProfit}, সার্ভারের হিসাব ৳${bd.resellerProfit}`);
+    if (cod.mismatch) warnings.push(`COD গরমিল: সাপ্লায়ার ৳${supplierCod}, আমাদের কালেক্ট ৳${recon.collect}`);
+    if (recon.subtotalMismatch) warnings.push(`subtotal ৳${recon.subtotal} ≠ আইটেমের যোগফল ৳${recon.sellSum}`);
+    if (recon.collectMismatch) warnings.push(`কালেক্ট ৳${recon.collect} ≠ মোট − অগ্রিম ৳${recon.expectedCollect}`);
+    return { orderKey: okey, id: order.id, customerName: order.customerName, bdStatus: rec.status, review: rec.review || null, mode: { delivered: 'deliver', returned: 'return', refunded: 'return', cancelled: 'cancel', partial: 'partial' }[rec.review] || '', snapshot,
+      breakdown: { cost: bd.cost, platform: bd.platform, sell: bd.sell, ourMargin: bd.ourMargin, resellerProfit: bd.resellerProfit, supplierPays: bd.supplierPays }, clientProfit, inflated, profitMismatch, cod, subtotalMismatch: recon.subtotalMismatch, collectMismatch: recon.collectMismatch, warnings, supplierNote: rec.supplierNote || '', courier: rec.courier || null };
+  }
+  async function markSettled(orderKey, by) {                                    // অ্যাডমিন যে পথেই ফাইনাল করুক, BANA স্ট্যাটাস সত্যিই ফাইনাল হলে তবেই রিভিউ বন্ধ + অডিট
+    const okey = sk(orderKey), rec = await store.get(E('orders/' + okey)); if (!rec) throw new HttpError(404, 'Order record not found');
+    const ord = (await store.get('orders/' + okey)) || {}; if (!['ডেলিভার্ড', 'রিটার্ন', 'বাতিল'].includes(ord.status)) throw new HttpError(409, 'BANA অর্ডার এখনও ফাইনাল হয়নি — আগে ডেলিভার্ড/রিটার্ন সম্পন্ন করুন');
+    await store.update(E('orders/' + okey), { settle: { by, at: now(), status: ord.status, review: rec.review || null }, review: null }); await store.update('orders/' + okey, { 'dbz/review': null });
+    const b = rec.breakdown || {}; await log({ type: 'order-settled', by, orderKey: okey, status: ord.status, resellerProfit: b.resellerProfit, ourMargin: b.ourMargin, supplierPays: b.supplierPays }); return { ok: true };
+  }
+  async function sweepStuck() {                                                 // 'submitting' লকে আটকে থাকা অর্ডার → 'unknown' (আবার চেষ্টা নিরাপদ)
+    const all = (await store.get(E('orders'))) || {}; let n = 0;
+    for (const [k, r] of Object.entries(all)) if (r && r.state === 'submitting' && now() - N(r.attemptAt) >= LOCK_MS) { await store.update(E('orders/' + k), { state: 'unknown', error: 'submit interrupted/timeout — retry is safe (idempotent)', failedAt: now() }); n++; }
+    return n;
   }
   async function backfillIds() {                                                 // আগে ইম্পোর্ট হওয়া পণ্যে productId/sku বসানো (সার্চে আইডি দিয়ে খোঁজার জন্য)
     const bd = (await store.get('bdProducts')) || {}; let n = 0;
@@ -866,20 +958,54 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
   }
   async function pollOrders() {                                                  // webhook মিস হলেও আপডেট আনার ব্যাকআপ
     const st = await loadSettings(); if (!st.enabled) return { skipped: true };
-    const fin = ['delivered', 'returned', 'cancelled', 'refunded'];
+    const fin = ['delivered', 'partial', 'returned', 'cancelled', 'refunded']; await sweepStuck().catch(() => {});
     const all = Object.values((await store.get(E('orders'))) || {}).filter((r) => r && r.state === 'placed' && r.bdOrderId && !fin.includes(String(r.status || ''))).sort((a, b) => N(a.updatedAt || a.placedAt) - N(b.updatedAt || b.placedAt));
     let n = 0; for (const r of all.slice(0, 20)) { try { await refreshOrder(r.orderKey); n++; } catch { /* পরের বার */ } await sleep(400); } return { polled: n, pending: all.length };
   }
-  async function importedDuplicates() {                                          // একই পণ্য একাধিকবার ইম্পোর্ট হয়েছে কিনা
-    const bd = (await store.get('bdProducts')) || {}, byName = new Map(), byImg = new Map();
-    for (const [key, p] of Object.entries(bd)) { if (!p || p.product_source !== 'bangladesh_api') continue; const row = { key, pid: toInt(String(key).slice(BD_PREFIX.length)), name: p.name, img: p.img || (p.images || [])[0] || '', cat: p.cat, price: p.price, resellerPrice: p.resellerPrice, active: p.active !== false, at: N(Date.parse(p.createdAt || p.importedAt || '')) };
-      const nk = normName(p.name); if (nk.length >= 8) { if (!byName.has(nk)) byName.set(nk, []); byName.get(nk).push(row); }
-      if (row.img) { if (!byImg.has(row.img)) byImg.set(row.img, []); byImg.get(row.img).push(row); } }
-    const seen = new Set(), out = [];
-    for (const [k, g] of [...byName.entries(), ...byImg.entries()]) { if (g.length < 2) continue; const sig = g.map((r) => r.pid).sort((a, b) => a - b).join(','); if (seen.has(sig)) continue; seen.add(sig); out.push({ id: sig, reason: byName.has(k) ? 'একই নাম' : 'একই ছবি', name: g[0].name, items: g.sort((a, b) => (a.at || a.pid) - (b.at || b.pid)) }); }
-    return out.slice(0, 100);
+  async function openOrderPids() {                                               // চলমান অর্ডারে থাকা BD পণ্য — এগুলো ডুপ্লিকেট-পরিষ্কারে মোছা হয় না
+    const ord = (await store.get('orders')) || {}, s = new Set(), open = new Set(['রিসেলার অ্যাপ্রুভাল', 'পেন্ডিং', 'প্রসেসিং', 'ডেলিভারিতে', 'পাঠানো হচ্ছে', 'কনফার্মড']);
+    for (const o of Object.values(ord)) { if (!o || !open.has(o.status)) continue; for (const it of (Array.isArray(o.items) ? o.items : Object.values(o.items || {}))) { const id = String((it && (it.id || it.productKey)) || ''); if (id.startsWith(BD_PREFIX)) s.add(toInt(id.slice(BD_PREFIX.length))); } }
+    return s;
   }
-  const listOrders = async () => Object.values((await store.get(E('orders'))) || {}).filter(Boolean).sort((a, b) => N(b.placedAt || b.attemptAt) - N(a.placedAt || a.attemptAt)).slice(0, 300);
+  async function dupClusters() {                                                 // একই পোস্ট / একই নাম / একই মূল ছবি — যেকোনো একটা মিললেই এক গ্রুপ
+    const [bd, metas, busy] = await Promise.all([store.get('bdProducts'), store.get(E('meta')), openOrderPids()]); const m = metas || {}, rows = [];
+    for (const [key, p] of Object.entries(bd || {})) {
+      if (!p || p.product_source !== 'bangladesh_api') continue; const pid = toInt(String(key).slice(BD_PREFIX.length)); if (!pid) continue; const mt = m[pid] || {};
+      rows.push({ key, pid, name: p.name, img: p.img || (p.images || [])[0] || '', imgCount: (p.images || []).length, cat: p.cat, price: p.price, resellerPrice: p.resellerPrice, active: p.active !== false, gid: mt.groupId || (p.source && p.source.groupId ? toInt(p.source.groupId) : null), at: N(p.createdAt) || N(mt.importedAt) || pid, nk: normName(p.name), ik: imageKey(p.img || (p.images || [])[0]), protect: busy.has(pid) });
+    }
+    const par = rows.map((_, i) => i), find = (i) => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }, uni = (a, b) => { a = find(a); b = find(b); if (a !== b) par[b] = a; };
+    const seen = new Map(), sig = (i, k, v) => { const id = k + ':' + v; if (seen.has(id)) uni(seen.get(id), i); else seen.set(id, i); };
+    rows.forEach((r, i) => { if (r.gid) sig(i, 'g', r.gid); if (r.nk.length >= 6) sig(i, 'n', r.nk); if (r.ik) sig(i, 'i', r.ik); });
+    const groups = new Map(); rows.forEach((r, i) => { const f = find(i); (groups.get(f) || groups.set(f, []).get(f)).push(r); });
+    const out = [];
+    for (const g of groups.values()) {
+      if (g.length < 2) continue;
+      const why = []; const cnt = (f) => { const c = new Map(); for (const r of g) { const v = f(r); if (v) c.set(v, (c.get(v) || 0) + 1); } return [...c.values()].some((x) => x > 1); };
+      if (cnt((r) => r.gid)) why.push('একই পোস্ট'); if (cnt((r) => r.nk.length >= 6 && r.nk)) why.push('একই নাম'); if (cnt((r) => r.ik)) why.push('একই ছবি');
+      g.sort((a, b) => (b.protect - a.protect) || (b.active - a.active) || (b.imgCount - a.imgCount) || (a.at - b.at));   // রাখা হবে: চলমান অর্ডারওয়ালা → অ্যাক্টিভ → বেশি ছবি → পুরনো
+      g.forEach((r, i) => { r.keep = i === 0; });
+      out.push({ id: g.map((r) => r.pid).sort((a, b) => a - b).join(','), reason: why.join(' + ') || 'একই পণ্য', name: g[0].name, keep: g[0].pid, items: g.map(({ nk, ik, gid, ...r }) => ({ ...r, groupId: gid })) });
+    }
+    return out.sort((a, b) => b.items.length - a.items.length);
+  }
+  const importedDuplicates = async () => (await dupClusters()).slice(0, 300);
+  async function cleanDuplicates({ mode = 'extras', id } = {}, by) {            // extras = প্রতি গ্রুপে ১টি রেখে বাকি সব; group = নির্দিষ্ট গ্রুপের সবগুলো (চলমান অর্ডারেরগুলো বাদে)
+    const cl = await dupClusters(); let targets = [], protectedN = 0;
+    if (mode === 'group') { const c = cl.find((x) => x.id === String(id)); if (!c) throw new HttpError(404, 'Duplicate group not found (list changed — search again)'); targets = c.items; }
+    else if (mode === 'extras') targets = cl.flatMap((c) => c.items.filter((r) => !r.keep));
+    else throw new HttpError(400, 'Bad mode');
+    const pids = targets.filter((r) => { if (r.protect) { protectedN++; return false; } return true; }).map((r) => r.pid);
+    let deleted = 0; for (let i = 0; i < pids.length; i += 200) deleted += (await deleteImported({ pids: pids.slice(i, i + 200) }, by)).deleted;
+    await log({ type: 'dup-clean', by, mode, deleted, protected: protectedN }); return { ok: true, deleted, protected: protectedN };
+  }
+  async function backfillGroupReps() {                                           // আগে ইম্পোর্ট হওয়া পণ্যে পোস্ট-ক্লেইম বসানো (পুরনোটি প্রতিনিধি) — যাতে ওই পোস্টের বাকি ডিজাইন আর ঢুকতে না পারে
+    const [bd, metas, reps] = await Promise.all([store.get('bdProducts'), store.get(E('meta')), store.get(E('groupRep'))]); const have = reps || {}, B = bd || {}, byG = {};
+    for (const [pid, mt] of Object.entries(metas || {})) { if (!mt || !mt.groupId || !B[bdKeyOf(pid)]) continue; (byG[mt.groupId] = byG[mt.groupId] || []).push({ pid: toInt(pid), at: N(mt.importedAt) || toInt(pid), key: bdKeyOf(pid) }); }
+    let n = 0; for (const [g, l] of Object.entries(byG)) { if (have[g] && B[have[g].key]) continue; l.sort((a, b) => a.at - b.at); const r = l[0]; await store.set(E('groupRep/' + g), { pid: r.pid, key: r.key, at: now(), title: txt(B[r.key].name, 120), backfilled: true }); n++; }
+    return { ok: true, set: n };
+  }
+  const listOrders = async () => { await sweepStuck().catch(() => {}); return listOrders0(); };
+  const listOrders0 = async () => Object.values((await store.get(E('orders'))) || {}).filter(Boolean).sort((a, b) => N(b.placedAt || b.attemptAt) - N(a.placedAt || a.attemptAt)).slice(0, 300);
 
   /* ───────── ওয়েবহুক ───────── */
   async function handleWebhook({ raw, headers }) {
@@ -909,7 +1035,7 @@ export function createDbz({ store, newKey, encKey, env = process.env, fetchImpl 
   async function dashboard() {
     const [links, rev, metas, bd, orders, cache] = await Promise.all([store.get(E('links')), store.get(E('dupReview')), store.get(E('meta')), store.get('bdProducts'), store.get(E('orders')), store.get(E('cache'))]);
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
-    return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, wallet: w };
+    return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, awaitingApproval: os.filter((o) => o.review).length, wallet: w };
   }
-  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
+  return { loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
 }
