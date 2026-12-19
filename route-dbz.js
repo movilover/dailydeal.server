@@ -54,6 +54,7 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   A.get('/products/:id/media', wrap(async (req, res) => ok(res, await core.productMedia(req.params.id))));
   A.get('/products/:id', wrap(async (req, res) => { const np = await core.getProduct(req.params.id); const [row] = await core.annotate([np]); ok(res, { product: row }); }));
   A.get('/feed', wrap(async (req, res) => { const q = req.query; ok(res, await core.listFeed({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id })); }));   // এক পোস্ট = এক কার্ড
+  A.post('/feed/remove', wrap(async (req, res) => ok(res, await core.removeSiteProduct(req.body || {}, by(req)))));                    // সাইটের পণ্য শুধু মুছে ফেলা (ব্যাকআপসহ)
   A.post('/feed/replace', wrap(async (req, res) => ok(res, await core.replaceOnSite(req.body || {}, by(req)))));                  // সাইটের পুরনো পণ্য সরিয়ে সাপ্লায়ারেরটা বসানো
   A.get('/posts', wrap(async (req, res) => { const q = req.query; ok(res, await core.listPosts({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id, boost: q.boost === '1', updatedSince: q.updated_since })); }));
   A.get('/posts/:groupId', wrap(async (req, res) => ok(res, { post: await core.getPost(req.params.groupId) })));
@@ -65,6 +66,7 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   A.get('/imported', wrap(async (req, res) => ok(res, await core.listImported({ page: req.query.page, size: req.query.size, q: req.query.q, filter: req.query.filter, cat: req.query.cat }))));
   A.get('/imported/duplicates', wrap(async (_q, res) => ok(res, { list: await core.importedDuplicates() })));
   A.post('/imported/duplicates/clean', wrap(async (req, res) => ok(res, await core.cleanDuplicates(req.body || {}, by(req)))));   // mode: extras | group
+  A.post('/imported/reconcile', wrap(async (_q, res) => ok(res, await core.reconcileStale())));                              // মৃত লিংক/ক্লেইম পরিষ্কার
   A.post('/imported/backfill-groups', wrap(async (_q, res) => ok(res, await core.backfillGroupReps())));
   A.get('/imported/summary', wrap(async (_q, res) => ok(res, await core.importedSummary())));
   A.get('/inspect/:pid', wrap(async (req, res) => ok(res, await core.inspect(req.params.pid))));
@@ -116,7 +118,7 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   // নির্ধারিত সিঙ্ক ও পরিষ্কার-পরিচ্ছন্নতা (প্রতি ১০ মিনিটে চেক; সময় না হলে কিছুই করে না)
   const t1 = setInterval(() => core.schedulerTick().catch(() => {}), 10 * 60e3); if (t1.unref) t1.unref();
   const t3 = setInterval(() => core.pollOrders().catch(() => {}), 10 * 60e3); if (t3.unref) t3.unref();
-  const t0 = setTimeout(() => core.backfillIds().then(() => core.backfillGroupReps()).catch(() => {}), 8000); if (t0.unref) t0.unref();   // সার্ভার চালু হলে একবার: পুরনো পণ্যে আইডি/SKU বসানো
+  const t0 = setTimeout(() => core.reconcileStale().then(() => core.backfillIds()).then(() => core.backfillGroupReps()).catch(() => {}), 8000); if (t0.unref) t0.unref();   // সার্ভার চালু হলে একবার: পুরনো পণ্যে আইডি/SKU বসানো
   const t2 = setInterval(() => core.cleanup().catch(() => {}), 6 * 3600e3); if (t2.unref) t2.unref();
   return core;
 }
