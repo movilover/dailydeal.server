@@ -53,7 +53,7 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   }));
   A.get('/products/:id/media', wrap(async (req, res) => ok(res, await core.productMedia(req.params.id))));
   A.get('/products/:id', wrap(async (req, res) => { const np = await core.getProduct(req.params.id); const [row] = await core.annotate([np]); ok(res, { product: row }); }));
-  A.get('/feed', wrap(async (req, res) => { const q = req.query; ok(res, await core.listFeed({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id })); }));   // এক পোস্ট = এক কার্ড
+  A.get('/feed', wrap(async (req, res) => { const q = req.query; ok(res, await core.listFeed({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id, skipImported: q.skip_imported === '1' })); }));   // এক পোস্ট = এক কার্ড
   A.post('/feed/remove', wrap(async (req, res) => ok(res, await core.removeSiteProduct(req.body || {}, by(req)))));                    // সাইটের পণ্য শুধু মুছে ফেলা (ব্যাকআপসহ)
   A.post('/feed/replace', wrap(async (req, res) => ok(res, await core.replaceOnSite(req.body || {}, by(req)))));                  // সাইটের পুরনো পণ্য সরিয়ে সাপ্লায়ারেরটা বসানো
   A.get('/posts', wrap(async (req, res) => { const q = req.query; ok(res, await core.listPosts({ page: q.page, perPage: q.per_page, search: q.search, categoryId: q.category_id, boost: q.boost === '1', updatedSince: q.updated_since })); }));
@@ -65,6 +65,8 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   A.get('/jobs', wrap(async (_q, res) => ok(res, await core.jobs())));
   A.get('/imported', wrap(async (req, res) => ok(res, await core.listImported({ page: req.query.page, size: req.query.size, q: req.query.q, filter: req.query.filter, cat: req.query.cat }))));
   A.get('/imported/duplicates', wrap(async (_q, res) => ok(res, { list: await core.importedDuplicates() })));
+  A.post('/imported/duplicates/ack', wrap(async (req, res) => ok(res, await core.ackDuplicates(req.body || {}, by(req)))));          // "সমস্যা নেই"
+  A.post('/imported/duplicates/ack-reset', wrap(async (req, res) => ok(res, await core.resetDupAck(by(req)))));
   A.post('/imported/duplicates/clean', wrap(async (req, res) => ok(res, await core.cleanDuplicates(req.body || {}, by(req)))));   // mode: extras | group
   A.post('/imported/reconcile', wrap(async (_q, res) => ok(res, await core.reconcileStale())));                              // মৃত লিংক/ক্লেইম পরিষ্কার
   A.post('/imported/backfill-groups', wrap(async (_q, res) => ok(res, await core.backfillGroupReps())));
