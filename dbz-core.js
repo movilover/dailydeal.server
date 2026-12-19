@@ -412,7 +412,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
   }
 
   /* ───────── পোস্ট-ফিড: এক পোস্ট = এক কার্ড (সব ডিজাইন/রঙ একসাথে), সাইটের মিল পাশাপাশি ───────── */
-  async function listFeed({ page = 1, perPage = 20, search, categoryId } = {}) {
+  async function feedPage({ page = 1, perPage = 20, search, categoryId } = {}) {
     perPage = clamp(parseInt(perPage) || 20, 1, 40);
     const pg = await listPosts({ page, perPage, search, categoryId });
     const [st, links, gr, catMap, idx] = await Promise.all([loadSettings(), store.get(E('links')), store.get(E('groupRep')), loadCatMap(), getIndex()]);
@@ -449,6 +449,13 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     await store.set(E('trash/' + now() + '_' + key), { src, key, at: now(), by, removed: true, product: p });
     if (src === 'bdProducts' && key.startsWith(BD_PREFIX)) await deleteImported({ pids: [toInt(key.slice(BD_PREFIX.length))] }, by); else await store.remove(src + '/' + key);
     idxMem = null; await log({ type: 'site-remove', by, src, key, name: p.name }); return { removed: true, name: p.name };
+  }
+  async function listFeed(a = {}) {
+    const per = clamp(parseInt(a.perPage) || 20, 1, 40); let page = Math.max(1, parseInt(a.page) || 1);
+    if (!a.skipImported) return feedPage({ ...a, page, perPage: per });
+    const rows = []; let hasMore = true, total, hidden = 0, scanned = 0;                          // ইনপুট হয়ে যাওয়া পোস্ট বাদ দিয়ে পাতা পূর্ণ করা (সর্বোচ্চ ৬ পাতা স্ক্যান)
+    while (rows.length < per && hasMore && scanned < 6) { const r = await feedPage({ ...a, page, perPage: per }); scanned++; total = r.total; hasMore = r.hasMore; for (const x of r.rows) { if (x.status === 'imported') hidden++; else rows.push(x); } page++; }
+    return { rows, hasMore, total, hidden, nextPage: page, perPage: per };
   }
   /* সাইটের পুরনো পণ্য সরিয়ে সাপ্লায়ারেরটা বসানো: আগে নতুনটা সফলভাবে ইম্পোর্ট, তারপরেই পুরনোটা মোছা (ব্যর্থ হলে কিছুই হারায় না); মোছার আগে ব্যাকআপ */
   async function replaceOnSite({ items, targets } = {}, by) {
@@ -768,6 +775,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     for (const [gid, rp] of Object.entries(gr || {})) if (!repOk(rp, live)) { await store.remove(E('groupRep/' + gid)).catch(() => {}); out.groupRep++; }
     for (const [gid, mem] of Object.entries(groups || {})) for (const pid of Object.keys(mem || {})) if (!live.has(bdKeyOf(pid))) { await store.remove(E('groups/' + gid + '/' + pid)).catch(() => {}); out.groups++; }
     for (const [pid, r] of Object.entries(rv || {})) if (r && r.status === 'pending' && live.size === 0) { await store.remove(E('dupReview/' + pid)).catch(() => {}); out.dupReview++; }
+    const okm = (await store.get(E('dupOk'))) || {}; out.dupOk = 0; for (const pid of Object.keys(okm)) if (!live.has(bdKeyOf(pid))) { await store.remove(E('dupOk/' + pid)).catch(() => {}); out.dupOk++; }
     idxMem = null; dirty(); const total = Object.values(out).reduce((a, b) => a + b, 0); if (total) await log({ type: 'reconcile', ...out }); return { ok: true, ...out, total };
   }
   async function refreshMedia({ offset = 0, limit = 12 } = {}) {
@@ -1053,7 +1061,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     return s;
   }
   async function dupClusters() {                                                 // একই পোস্ট / একই নাম / একই মূল ছবি — যেকোনো একটা মিললেই এক গ্রুপ
-    const [bd, metas, busy] = await Promise.all([store.get('bdProducts'), store.get(E('meta')), openOrderPids()]); const m = metas || {}, rows = [];
+    const [bd, metas, busy, okMap] = await Promise.all([store.get('bdProducts'), store.get(E('meta')), openOrderPids(), store.get(E('dupOk'))]); const m = metas || {}, ack = okMap || {}, rows = [];
     for (const [key, p] of Object.entries(bd || {})) {
       if (!p || p.product_source !== 'bangladesh_api') continue; const pid = toInt(String(key).slice(BD_PREFIX.length)); if (!pid) continue; const mt = m[pid] || {};
       rows.push({ key, pid, name: p.name, img: p.img || (p.images || [])[0] || '', imgCount: (p.images || []).length, cat: p.cat, price: p.price, resellerPrice: p.resellerPrice, active: p.active !== false, gid: mt.groupId || (p.source && p.source.groupId ? toInt(p.source.groupId) : null), at: N(p.createdAt) || N(mt.importedAt) || pid, nk: normName(p.name), ik: imageKey(p.img || (p.images || [])[0]), protect: busy.has(pid) });
@@ -1068,16 +1076,25 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
       const why = []; const cnt = (f) => { const c = new Map(); for (const r of g) { const v = f(r); if (v) c.set(v, (c.get(v) || 0) + 1); } return [...c.values()].some((x) => x > 1); };
       if (cnt((r) => r.gid)) why.push('একই পোস্ট'); if (cnt((r) => r.nk.length >= 6 && r.nk)) why.push('একই নাম'); if (cnt((r) => r.ik)) why.push('একই ছবি');
       g.sort((a, b) => (b.protect - a.protect) || (b.active - a.active) || (b.imgCount - a.imgCount) || (a.at - b.at));   // রাখা হবে: চলমান অর্ডারওয়ালা → অ্যাক্টিভ → বেশি ছবি → পুরনো
+      if (g.every((r) => ack[r.pid])) continue;                                                        // অ্যাডমিন "সমস্যা নেই" বলে দিয়েছে — আর দেখানো হবে না (নতুন কোনো সদস্য ঢুকলে আবার আসবে)
       g.forEach((r, i) => { r.keep = i === 0; });
-      out.push({ id: g.map((r) => r.pid).sort((a, b) => a - b).join(','), reason: why.join(' + ') || 'একই পণ্য', name: g[0].name, keep: g[0].pid, items: g.map(({ nk, ik, gid, ...r }) => ({ ...r, groupId: gid })) });
+      out.push({ id: g.map((r) => r.pid).sort((a, b) => a - b).join(','), reason: why.join(' + ') || 'একই পণ্য', strong: why.some((w) => w !== 'একই নাম'), name: g[0].name, keep: g[0].pid, items: g.map(({ nk, ik, gid, ...r }) => ({ ...r, groupId: gid, acked: !!ack[r.pid] })) });
     }
     return out.sort((a, b) => b.items.length - a.items.length);
   }
   const importedDuplicates = async () => (await dupClusters()).slice(0, 300);
+  async function ackDuplicates({ id, weakOnly, all } = {}, by) {                    // "সমস্যা নেই — আলাদা ডিজাইন": গ্রুপটি আর ডুপ্লিকেট তালিকায় আসবে না
+    const cl = await dupClusters(); let pick = [];
+    if (id) { const c = cl.find((x) => x.id === String(id)); if (!c) throw new HttpError(404, 'Duplicate group not found (list changed — search again)'); pick = [c]; }
+    else if (weakOnly) pick = cl.filter((c) => !c.strong); else if (all) pick = cl; else throw new HttpError(400, 'Nothing selected');
+    const upd = {}; for (const c of pick) for (const it of c.items) upd[it.pid] = now();
+    const n = Object.keys(upd).length; if (n) await store.update(E('dupOk'), upd); await log({ type: 'dup-ack', by, groups: pick.length, products: n }); return { ok: true, groups: pick.length, products: n };
+  }
+  async function resetDupAck(by) { await store.remove(E('dupOk')); await log({ type: 'dup-ack-reset', by }); return { ok: true }; }
   async function cleanDuplicates({ mode = 'extras', id } = {}, by) {            // extras = প্রতি গ্রুপে ১টি রেখে বাকি সব; group = নির্দিষ্ট গ্রুপের সবগুলো (চলমান অর্ডারেরগুলো বাদে)
     const cl = await dupClusters(); let targets = [], protectedN = 0;
     if (mode === 'group') { const c = cl.find((x) => x.id === String(id)); if (!c) throw new HttpError(404, 'Duplicate group not found (list changed — search again)'); targets = c.items; }
-    else if (mode === 'extras') targets = cl.flatMap((c) => c.items.filter((r) => !r.keep));
+    else if (mode === 'extras') targets = cl.filter((c) => c.strong).flatMap((c) => c.items.filter((r) => !r.keep));      // শুধু নিশ্চিত ডুপ্লিকেট (একই পোস্ট/একই ছবি) — শুধু নামের মিল হলে ডিজাইন আলাদা হতে পারে, তাই বাদ
     else throw new HttpError(400, 'Bad mode');
     const pids = targets.filter((r) => { if (r.protect) { protectedN++; return false; } return true; }).map((r) => r.pid);
     let deleted = 0; for (let i = 0; i < pids.length; i += 200) deleted += (await deleteImported({ pids: pids.slice(i, i + 200) }, by)).deleted;
@@ -1123,5 +1140,5 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
     return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, awaitingApproval: os.filter((o) => o.review).length, wallet: w };
   }
-  return { removeSiteProduct, reconcileStale, listFeed, replaceOnSite, loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
+  return { ackDuplicates, resetDupAck, removeSiteProduct, reconcileStale, listFeed, replaceOnSite, loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
 }
