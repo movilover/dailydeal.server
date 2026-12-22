@@ -644,6 +644,68 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
   }
   const jobs = async () => ({ import: (await store.get(E('jobs/import'))) || null });
 
+  /* ───────── ইম্পোর্ট করা পণ্যের ছবি: বদলানো ও ভাঙা লিংক শনাক্ত ───────── */
+  // শুধু সর্বজনীন https ঠিকানা: লোকাল/প্রাইভেট ঠিকানায় সার্ভার থেকে অনুরোধ যেতে দেয় না (SSRF ঠেকানো)
+  function safeImgUrl(u) {
+    const s = String(u == null ? '' : u).trim();
+    if (!s || s.length > 1000 || /\s/.test(s) || !/^https:\/\//i.test(s)) return false;
+    let x; try { x = new URL(s); } catch { return false; }
+    const h = x.hostname.toLowerCase();
+    if (!h || h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || h.includes(':') || /^[\d.]+$/.test(h)) return false;
+    return true;
+  }
+  // ছবির লিংক কাজ করছে কিনা: আগে HEAD, সার্ভার HEAD না নিলে GET; content-type ছবি না হলে ভাঙা ধরা হয়
+  async function probeImg(url) {
+    if (!safeImgUrl(url)) return { ok: false, status: 0 };
+    const hit = (method) => fetchImpl(url, { method, redirect: 'follow', signal: AbortSignal.timeout(7000), headers: { 'User-Agent': 'DailyDealImageCheck/1.0' } });
+    const drop = (r) => { try { if (r && r.body && r.body.cancel) r.body.cancel(); } catch { /* ignore */ } };
+    try {
+      let r = await hit('HEAD');
+      if ([403, 405, 501].includes(r.status)) { drop(r); r = await hit('GET'); }
+      const type = (r.headers && r.headers.get && r.headers.get('content-type')) || '';
+      drop(r);
+      return { ok: r.status >= 200 && r.status < 300 && (!type || /^image\//i.test(type)), status: r.status };
+    } catch { return { ok: false, status: 0 }; }
+  }
+  // একটি ইম্পোর্ট করা পণ্যের ছবি বদলানো (নতুন লিংক; একাধিক হলে প্রথমটি মূল ছবি)
+  async function setImportedImages(pid, { images, img } = {}, by) {
+    pid = toInt(pid);
+    const key = bdKeyOf(pid);
+    const rec = await store.get('bdProducts/' + key);
+    if (!rec) throw new HttpError(404, 'Imported product not found');
+    const raw = Array.isArray(images) ? images : (img ? [img] : []);
+    const list = [...new Set(raw.map((u) => String(u == null ? '' : u).trim()).filter(Boolean))];
+    if (!list.length) throw new HttpError(400, 'কমপক্ষে একটি ছবির লিংক দিন');
+    if (list.length > 20) throw new HttpError(400, 'সর্বোচ্চ ২০টি ছবি দেওয়া যাবে');
+    if (!list.every(safeImgUrl)) throw new HttpError(400, 'ছবির লিংক অবশ্যই সর্বজনীন https ঠিকানা হতে হবে');
+    await store.update('bdProducts/' + key, { images: list, img: list[0], imgUpdatedAt: new Date(now()).toISOString() });
+    await store.remove(E('imgCheck/' + pid)).catch(() => {});
+    dirty(); idxMem = null;
+    await log({ type: 'imported-image', by, pid, count: list.length });
+    return { pid, images: list, img: list[0] };
+  }
+  // ভাঙা ছবি শনাক্ত: একবারে সর্বোচ্চ limit টি, ৬টি করে সমান্তরাল; ফল serverState/dbz/imgCheck/<pid>-এ
+  async function checkImages({ pids = null, limit = 60 } = {}, by) {
+    const lim = clamp(parseInt(limit, 10) || 60, 1, 150);
+    const bd = (await readBd()) || {};
+    const want = Array.isArray(pids) && pids.length ? new Set(pids.map((p) => toInt(p))) : null;
+    const keys = Object.keys(bd).filter((k) => bd[k] && typeof bd[k].img === 'string' && bd[k].img && (!want || want.has(toInt(String(k).slice(BD_PREFIX.length)))));
+    const batch = keys.slice(0, lim);
+    const results = {};
+    let ok = 0, broken = 0;
+    for (let i = 0; i < batch.length; i += 6) {
+      await Promise.all(batch.slice(i, i + 6).map(async (k) => {
+        const pid = toInt(String(k).slice(BD_PREFIX.length));
+        const r = await probeImg(bd[k].img);
+        results[pid] = { ok: r.ok, status: r.status, at: now() };
+        if (r.ok) ok++; else broken++;
+      }));
+    }
+    if (Object.keys(results).length) await store.update(E('imgCheck'), results);
+    await log({ type: 'img-check', by, checked: batch.length, broken });
+    return { checked: batch.length, ok, broken, left: Math.max(0, keys.length - batch.length) };
+  }
+
   /* ───────── ইম্পোর্ট করা পণ্য ───────── */
   async function listImported({ page = 1, size = 30, q = '', filter = '', cat = '' } = {}) {
     const [bd, m] = await Promise.all([readBd(), readMeta()]);
@@ -652,9 +714,13 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     const cats = {}; for (const r of all) { const c = String(r.cat || '').trim() || NONE; cats[c] = (cats[c] || 0) + 1; }            // ক্যাটাগরি-ভিত্তিক গণনা (ড্রপডাউনে দেখানোর জন্য)
     let rows = all; const s = normName(q); if (s) rows = rows.filter((r) => normName(r.name).includes(s) || String(r.pid) === s);
     if (cat) rows = cat === NONE ? rows.filter((r) => !String(r.cat || '').trim()) : rows.filter((r) => cn(r.cat) === cn(cat));
+    const imgChk = (await store.get(E('imgCheck'))) || {};
+    const noImg = (r) => !r.img && !r.imgCount;
+    const isBroken = (r) => !!imgChk[r.pid] && imgChk[r.pid].ok === false;
     const isOutR = (r) => r.supplierInStock === false || !r.supplierAvailable;
-    const counts = { all: rows.length, new: rows.filter((r) => !r.active).length, active: rows.filter((r) => r.active).length, out: rows.filter(isOutR).length, override: rows.filter((r) => r.pctOverride !== null).length };   // ট্যাব-সংখ্যা: বর্তমান সার্চ/ক্যাটাগরির ভেতরে
+    const counts = { all: rows.length, new: rows.filter((r) => !r.active).length, active: rows.filter((r) => r.active).length, out: rows.filter(isOutR).length, override: rows.filter((r) => r.pctOverride !== null).length, noimg: rows.filter(noImg).length, broken: rows.filter(isBroken).length };   // ট্যাব-সংখ্যা: বর্তমান সার্চ/ক্যাটাগরির ভেতরে
     if (filter === 'out') rows = rows.filter(isOutR); else if (filter === 'override') rows = rows.filter((r) => r.pctOverride !== null); else if (filter === 'new') rows = rows.filter((r) => !r.active); else if (filter === 'active') rows = rows.filter((r) => r.active);
+    if (filter === 'noimg') rows = rows.filter(noImg); else if (filter === 'broken') rows = rows.filter(isBroken);
     rows.sort((a, b) => N(b.pid) - N(a.pid)); size = clamp(parseInt(size) || 30, 1, 500); page = clamp(parseInt(page) || 1, 1, 10000);
     return { total: rows.length, page, size, counts, cats, rows: rows.slice((page - 1) * size, page * size) };
   }
@@ -1140,5 +1206,5 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
     return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, awaitingApproval: os.filter((o) => o.review).length, wallet: w };
   }
-  return { ackDuplicates, resetDupAck, removeSiteProduct, reconcileStale, listFeed, replaceOnSite, loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
+  return { setImportedImages, checkImages, ackDuplicates, resetDupAck, removeSiteProduct, reconcileStale, listFeed, replaceOnSite, loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
 }
