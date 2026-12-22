@@ -20,6 +20,11 @@ try {
 for (const k of ['project_id', 'client_email', 'private_key']) {
   if (typeof sa[k] !== 'string' || !sa[k]) { console.error(`সার্ভিস-অ্যাকাউন্টে "${k}" নেই। Firebase Console থেকে নেওয়া আসল JSON ফাইলটি দিন`); process.exit(1); }
 }
+// Firebase সার্ভিস-অ্যাকাউন্ট আর ডাটাবেস URL একই প্রজেক্টের কি না (প্রজেক্ট বদলানোর সময় ভুল মিশে গেলে ডেটা অন্য প্রজেক্টে লেখা হবে)
+{
+  const dbProject = (/^https:\/\/(.+?)-default-rtdb\./i.exec(cfg.dbUrl) || [])[1] || '';
+  if (dbProject && dbProject !== sa.project_id) { console.error('FIREBASE_DATABASE_URL (প্রজেক্ট "' + dbProject + '") আর সার্ভিস-অ্যাকাউন্টের project_id ("' + sa.project_id + '") মিলছে না। দুটোই একই প্রজেক্টের হতে হবে।'); process.exit(1); }
+}
 try { admin.initializeApp({ credential: admin.credential.cert(sa), databaseURL: cfg.dbUrl }); }
 catch (e) { console.error('Firebase চালু করা যায়নি: ' + String(e.message).slice(0, 200)); process.exit(1); }
 
