@@ -4152,6 +4152,8 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <p class="font-display text-2xl mb-3" :style="r.kind==='deposit'?'color:#15803D':'color:#C2410C'" x-text="(r.kind==='deposit'?'+':'−')+'৳'+(r.amount||0).toLocaleString()"></p>
           <div class="text-xs space-y-1.5 mb-3" style="color:var(--fg2)">
             <div class="flex justify-between gap-2"><span style="color:var(--fg3)">মাধ্যম</span><b x-text="r.method||'—'"></b></div>
+            <div x-show="r.kind!=='deposit'" class="flex justify-between gap-2"><span style="color:var(--fg3)">চার্জ</span><b x-text="'৳'+(Number(r.fee)||0)"></b></div>
+            <div x-show="r.kind!=='deposit'" class="flex justify-between gap-2"><span style="color:var(--fg3)">পাঠাতে হবে (নেট)</span><b style="color:#15803D" x-text="'৳'+(r.netAmount!=null?Number(r.netAmount):(Number(r.amount)||0))"></b></div>
             <div class="flex justify-between items-center gap-2"><span style="color:var(--fg3)" x-text="r.kind==='deposit'?'ট্রানজেকশন আইডি':'পাঠানোর নম্বর'"></span><span class="flex items-center gap-1.5"><b class="font-mono" x-text="(r.kind==='deposit'?r.trxId:r.account)||'—'"></b><button type="button" @click="copyTxt(r.kind==='deposit'?r.trxId:r.account)" class="w-7 h-7 rounded-lg btn-ghost !p-0 justify-center" aria-label="কপি"><i class="fa-regular fa-copy text-xs"></i></button></span></div>
             <div class="flex justify-between gap-2"><span style="color:var(--fg3)">সময়</span><span x-text="r.requestedAt?new Date(r.requestedAt).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''"></span></div>
           </div>
@@ -6747,7 +6749,7 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
   copyTxt(t){t=String(t||'').trim();if(!t)return;const done=()=>this.showToast('কপি হয়েছে 📋','success');try{navigator.clipboard.writeText(t).then(done).catch(()=>{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove();done()})}catch(e){this.showToast(t,'success')}},
   async approveCust(r){
     if(r.status!=='pending')return;
-    if(!confirm(r.kind==='deposit'?('৳'+r.amount+' ব্যালেন্সে যোগ করে কনফার্ম করবেন?'):('৳'+r.amount+' পাঠানো হয়েছে — পরিশোধ হিসেবে মার্ক করবেন?')))return;
+    if(!confirm(r.kind==='deposit'?('৳'+r.amount+' ব্যালেন্সে যোগ করে কনফার্ম করবেন?'):('৳'+(r.netAmount!=null?r.netAmount:r.amount)+' পাঠানো হয়েছে — পরিশোধ হিসেবে মার্ক করবেন?')))return;
     try{
       if(r.kind==='deposit')await window.$db.custCredit(r.uid,Number(r.amount)||0);
       if(r.txKey)await window.$db.updateCustTx(r.uid,r.txKey,{status:'done'});

@@ -31,3 +31,5 @@ services:
       - { key: CUST_WD_MIN, value: "100" }                 # গ্রাহক উইথড্র: সর্বনিম্ন (৳)
       - { key: CUST_WD_MAX, value: "50000" }               # গ্রাহক উইথড্র: সর্বোচ্চ (৳)
       - { key: CUST_WD_MAX_PENDING, value: "3" }           # একসাথে সর্বোচ্চ pending উইথড্র
+      - { key: CUST_WD_FEE, value: "5" }                   # মোবাইল মাধ্যমে (bkash/nagad/rocket/upay) চার্জ (৳); 0 = ফি বন্ধ
+      - { key: CUST_WD_BANK_MIN, value: "5000" }           # bank উইথড্রের সর্বনিম্ন (৳)

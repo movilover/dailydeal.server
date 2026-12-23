@@ -8,6 +8,7 @@
 //   1) reqId দাবি (transaction): একই reqId দুবার এলে দ্বিতীয়বার কিছু কাটা হয় না (idempotent)
 //   2) ব্যালেন্স থেকে কাটা (transaction, ঋণাত্মক হতে দেয় না)
 //   3) customerWalletTx + customerWithdrawals একসাথে (একটি multi-path update)
+//   ফি/ব্যাংক সীমা: amount = ব্যালেন্স থেকে কাটা অঙ্ক; fee = চার্জ; netAmount = হাতে পৌঁছানোর অঙ্ক (amount − fee)।
 //   ধাপ ৩ ব্যর্থ হলে: লেখাটি আসলে ঘটেছে কিনা আগে দেখা হয়; না ঘটে থাকলে ব্যালেন্স ফেরত ও দাবি মুছে দেওয়া হয়।
 // অ্যাডমিন বাতিল/প্রত্যাখ্যান করলে ফেরত দেয় (admin.html → rejectCust, এখানে বদল নেই)।
 
@@ -19,14 +20,25 @@ const REQ_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const UID_OK = /^[A-Za-z0-9_\-:.]{1,128}$/;
 const r2 = (n) => Math.round(n * 100) / 100;
 
+// ফি ও ব্যাংক সীমা (সার্ভার-সাইড, ক্লায়েন্টের কথায় নির্ভর নয়):
+//   মোবাইল মাধ্যম (bkash/nagad/rocket/upay): CUST_WD_FEE (ডিফল্ট ৳5; 0 দিলে ফি বন্ধ)
+//   bank: ফি নেই, কিন্তু সর্বনিম্ন CUST_WD_BANK_MIN (ডিফল্ট ৳5000) না হলে BANK_MIN
+// ব্যালেন্স থেকে পুরো অনুরোধের অঙ্ক কাটা হয়; ফি বাদ দিয়ে netAmount পরিশোধ করতে হয়।
+const MOBILE = new Set(['bkash', 'nagad', 'rocket', 'upay']);
+const envNum = (v, d) => (v === undefined || v === null || String(v).trim() === '' ? d : Math.max(0, Number(v) || 0));
+
 export function policyFrom(env = process.env) {
   return {
     min: N(env.CUST_WD_MIN) || 100,
     max: N(env.CUST_WD_MAX) || 50000,
     maxPending: N(env.CUST_WD_MAX_PENDING) || 3,
     methods: METHODS,
+    fee: { mobile: envNum(env.CUST_WD_FEE, 5), bank: 0 },
+    bankMin: envNum(env.CUST_WD_BANK_MIN, 5000),
   };
 }
+
+const feeFor = (method, pol) => (MOBILE.has(method) ? pol.fee.mobile : pol.fee.bank);
 
 export function mountCustomerWithdraw(app, { auth, store, newKey, now = () => Date.now(), env = process.env }) {
   const pol = policyFrom(env);
@@ -43,6 +55,10 @@ export function mountCustomerWithdraw(app, { auth, store, newKey, now = () => Da
     if (!Number.isFinite(amt) || amt < pol.min || amt > pol.max) return fail(res, 400, 'AMOUNT_RANGE');
     const method = String(b.method || '');
     if (!METHOD_SET.has(method)) return fail(res, 400, 'BAD_METHOD');
+    if (method === 'bank' && amt < pol.bankMin) return fail(res, 400, 'BANK_MIN');
+    const fee = r2(feeFor(method, pol));
+    const net = r2(amt - fee);
+    if (!(net > 0)) return fail(res, 400, 'AMOUNT_RANGE');
 
     // Firebase Auth uid → গ্রাহকের uid (rules-এর মতোই uidMap দিয়ে)
     const cuid = await store.get('uidMap/' + req.user.uid);
@@ -84,8 +100,8 @@ export function mountCustomerWithdraw(app, { auth, store, newKey, now = () => Da
       const txKey = newKey('customerWalletTx/' + cuid);
       const at = now();
       await store.update('', {
-        ['customerWalletTx/' + cuid + '/' + txKey]: { amount: -amt, type: 'withdraw', status: 'pending', at, note: 'উইথড্র অনুরোধ — ' + method, reqId },
-        [claimPath]: { amount: amt, method, number, ...(holder ? { holder } : {}), ...(branch ? { branch } : {}), status: 'pending', requestedAt: at, txKey, reqId },
+        ['customerWalletTx/' + cuid + '/' + txKey]: { amount: -amt, type: 'withdraw', status: 'pending', at, note: 'উইথড্র অনুরোধ — ' + method + (fee ? ' · ফি ৳' + fee + ' · হাতে ৳' + net : ''), reqId },
+        [claimPath]: { amount: amt, fee, netAmount: net, method, number, ...(holder ? { holder } : {}), ...(branch ? { branch } : {}), status: 'pending', requestedAt: at, txKey, reqId },
       });
       written = true;
       return res.json({ ok: true, reqId, status: 'pending', balance: bal.value });
