@@ -1,0 +1,1191 @@
+{
+  "rules": {
+    "referralConfig": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "referralProfiles": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "customerRefCodes": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "referralPhones": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "referralWallets": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "referralTx": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "referralTeam": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "referralPayouts": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "referralMyPayouts": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "referralLocks": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "settings": {
+      ".read": true,
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$k": {
+        ".validate": "!($k.matches(/^otp/)||$k==='emailService'||$k.matches(/[Ss]ecret|[Tt]oken|[Pp]assword/)||$k.matches(/[Kk]ey$/))"
+      },
+      "settings": {
+        "$k": {
+          ".validate": "!($k.matches(/^otp/)||$k==='emailService'||$k.matches(/[Ss]ecret|[Tt]oken|[Pp]assword/)||$k.matches(/[Kk]ey$/))"
+        },
+        "resellDelPct": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=50"
+        },
+        "normalDelPct": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=50"
+        },
+        "profitDefaultN": {
+          ".validate": "newData.isNumber()&&newData.val()>=-90&&newData.val()<=500"
+        },
+        "profitDefaultR": {
+          ".validate": "newData.isNumber()&&newData.val()>=-90&&newData.val()<=500"
+        },
+        "shipping": {
+          "dhaka": {
+            ".validate": "!newData.exists()||newData.isNumber()||newData.val()===''"
+          },
+          "outside": {
+            ".validate": "!newData.exists()||newData.isNumber()||newData.val()===''"
+          }
+        },
+        "linkDurations": {
+          "$i": {
+            ".validate": "newData.isNumber()&&newData.val()>=1&&newData.val()<=1440"
+          }
+        }
+      }
+    },
+    "categories": {
+      ".read": true,
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('catalog').val()===true)"
+    },
+    "sections": {
+      ".read": true,
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('catalog').val()===true)",
+      "$id": {
+        ".validate": "(!newData.child('img').exists()||(newData.child('img').isString()&&newData.child('img').val().length<=1000))"
+      }
+    },
+    "customButtons": {
+      ".read": true,
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "hangerProducts": {
+      ".read": true,
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('catalog').val()===true)",
+      "$pk": {
+        ".validate": "newData.child('n').isNumber()&&newData.child('n').val()>=0&&newData.child('n').val()<=100"
+      }
+    },
+    "pinnedProducts": {
+      ".read": true,
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('catalog').val()===true)"
+    },
+    "userNotifs": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$uid": {
+        ".read": "auth!=null&&($uid===root.child('uidMap').child(auth.uid).val()||auth.token.email==='omor.faruk.sojol.2@gmail.com')",
+        ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+        "$nid": {
+          ".write": "auth!=null&&((auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true))||($uid===root.child('uidMap').child(auth.uid).val()&&(!newData.exists()||(!data.exists()&&$nid.matches(/^placed_[A-Za-z0-9_-]{1,40}$/)&&newData.child('kind').val()==='placed'))))",
+          ".validate": "!newData.exists()||(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||(newData.child('title').isString()&&newData.child('title').val().length<=150&&newData.child('body').isString()&&newData.child('body').val().length<=1500&&newData.child('createdAt').isNumber()&&newData.child('createdAt').val()<=now+60000&&(!newData.child('orderId').exists()||(newData.child('orderId').isString()&&newData.child('orderId').val().length<=40)))"
+        }
+      }
+    },
+    "notifications": {
+      ".read": true,
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "referralCodes": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$code": {
+        ".read": true,
+        ".write": "auth!=null&&!data.exists()&&newData.child('resellerPhone').isString()&&auth.token.email===newData.child('resellerPhone').val() + '@r.dailydeal.world'&&root.child('resellers').child(newData.child('resellerPhone').val()).child('myReferralCode').val()===$code&&root.child('resellers').child(newData.child('resellerPhone').val()).child('status').val()==='approved'",
+        ".validate": "newData.hasChildren(['resellerPhone'])&&newData.child('resellerPhone').isString()&&newData.child('resellerPhone').val().length<=20"
+      }
+    },
+    "intlCategories": {
+      ".read": true,
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('intl').val()===true)",
+      "$id": {
+        ".write": "auth!=null&&auth.token.email==='bdearnff@gmail.com'&&((!data.exists()&&newData.child('createdBy').val()===auth.token.email)||(data.exists()&&data.child('createdBy').val()===auth.token.email&&(!newData.exists()||newData.child('createdBy').val()===auth.token.email)))",
+        ".validate": "newData.hasChildren(['name'])&&newData.child('name').isString()&&newData.child('name').val().length<=60&&(!newData.child('img').exists()||(newData.child('img').isString()&&newData.child('img').val().length<=1000))&&(!newData.child('parent').exists()||(newData.child('parent').isString()&&newData.child('parent').val().length<=64))&&(!newData.child('delivery').exists()||(newData.child('delivery').isNumber()&&newData.child('delivery').val()>=0&&newData.child('delivery').val()<=1000000))"
+      }
+    },
+    "products": {
+      ".read": true,
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$pid": {
+        ".write": "(auth!=null&&auth.token.email==='bdearnff@gmail.com'&&((!data.exists()&&newData.child('uploadedBy').val()===auth.token.email)||(data.exists()&&data.child('uploadedBy').val()===auth.token.email&&(!newData.exists()||newData.child('uploadedBy').val()===auth.token.email))))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('catalog').val()===true)||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('approve').val()===true&&!data.exists())||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('importer').val()===true&&(!data.exists()||data.child('source').exists()))",
+        "videoUrl": {
+          ".validate": "newData.isString()&&newData.val().length<=500"
+        },
+        "delivery": {
+          ".validate": "!newData.exists()||(newData.child('mode').isString()&&(newData.child('mode').val()==='default'||newData.child('mode').val()==='fixed'||newData.child('mode').val()==='free'||newData.child('mode').val()==='confirm')&&(!newData.child('fee').exists()||(newData.child('fee').isNumber()&&newData.child('fee').val()>=0&&newData.child('fee').val()<=10000)))"
+        },
+        "resellOnly": {
+          ".validate": "newData.isBoolean()"
+        },
+        ".validate": "!newData.exists()||newData.child('resellOnly').val()!==true||newData.child('resellEnabled').val()===true"
+      },
+      ".indexOn": [
+        "createdAt",
+        "cat",
+        "section",
+        "sectionId",
+        "resellEnabled",
+        "isEidCollection",
+        "gender",
+        "source/supplierProductId",
+        "source/supplierId"
+      ]
+    },
+    "bdProducts": {
+      ".read": "auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth.token.email.endsWith('@r.dailydeal.world')&&root.child('resellers').child(auth.token.email.replace('@r.dailydeal.world', '')).child('status').val()==='approved'))",
+      ".write": false
+    },
+    "supplierKeys": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "supplierQueue": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('importer').val()===true)",
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('importer').val()===true)"
+    },
+    "productCosts": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('importer').val()===true)",
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('importer').val()===true)"
+    },
+    "vendors": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      "$id": {
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+        ".validate": "newData.hasChildren(['name','wholesalePrice'])&&newData.child('wholesalePrice').isNumber()&&newData.child('wholesalePrice').val()>=0&&newData.child('wholesalePrice').val()<=10000000",
+        "name": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "status": {
+          ".validate": "newData.val()==='active'||newData.val()==='inactive'"
+        }
+      }
+    },
+    "uidMap": {
+      "$a": {
+        ".read": "auth!=null&&(auth.uid===$a||auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')",
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.uid===$a&&!data.exists()&&newData.isString()&&newData.val().length<=64)"
+      }
+    },
+    "users": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$id": {
+        ".read": "auth!=null&&(data.child('ownerUid').val()===auth.uid||(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'))",
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&newData.child('ownerUid').val()===auth.uid&&((!data.exists()&&((root.child('settings').child('settings').child('phoneVerify').val()!==true||root.child('settings').child('settings').child('verifyAtSignup').val()!==true)||!$id.matches(/^01[0-9]{9}$/)||auth.token.vph===$id))||data.child('ownerUid').val()===auth.uid||auth.token.vph===$id))",
+        "name": {
+          ".validate": "newData.isString()&&newData.val().length<=100&&(!data.parent().child('nameLockedAt').exists()||newData.val()===data.val())"
+        },
+        "phone": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "address": {
+          ".validate": "newData.isString()&&newData.val().length<=500"
+        },
+        "division": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "district": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "lastOrderAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "uid": {
+          ".validate": "newData.isString()&&newData.val().length<=64"
+        },
+        "lastSeen": {
+          ".validate": "newData.isString()&&newData.val().length<=40"
+        },
+        "email": {
+          ".validate": "newData.isString()&&newData.val().length<=120"
+        },
+        "passwordHash": {
+          ".validate": false
+        },
+        "nameLockedAt": {
+          ".validate": "newData.isNumber()&&(!data.exists()||newData.val()>=data.val())"
+        },
+        "numberSetAt": {
+          ".validate": "newData.isNumber()&&(!data.exists()||newData.val()>=data.val())"
+        },
+        "ownerUid": {
+          ".validate": "newData.isString()&&newData.val().length<=64"
+        },
+        ".validate": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(newData.child('ownerUid').isString()&&(!newData.child('name').exists()||(newData.child('name').isString()&&newData.child('name').val().length<=100))&&(!newData.child('address').exists()||(newData.child('address').isString()&&newData.child('address').val().length<=500))&&(!newData.child('email').exists()||(newData.child('email').isString()&&newData.child('email').val().length<=120)))"
+      }
+    },
+    "orders": {
+      ".read": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||(auth!=null&&query.orderByChild==='uid'&&query.equalTo===root.child('uidMap').child(auth.uid).val())||(auth!=null&&query.orderByChild==='resellerPhone'&&query.equalTo + '@r.dailydeal.world'===auth.token.email)||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true)",
+      "$id": {
+        ".read": "auth!=null&&((auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true))||data.child('uid').val()===''||data.child('uid').val()===auth.uid||(root.child('uidMap').child(auth.uid).exists()&&data.child('uid').val()===root.child('uidMap').child(auth.uid).val())||(data.child('resellerPhone').exists()&&auth.token.email===data.child('resellerPhone').val()+'@r.dailydeal.world'))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true)",
+        ".write": "(auth!=null&&data.exists()&&data.child('resellerPhone').exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true)||(((auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||(auth!=null&&!data.exists()&&newData.child('status').val()==='পেন্ডিং')||(auth!=null&&data.exists()&&data.child('status').val()==='পেন্ডিং'&&newData.child('status').val()==='বাতিল'&&newData.child('total').val()===data.child('total').val()&&newData.child('phone').val()===data.child('phone').val()&&(data.child('uid').val()===''||data.child('uid').val()===null||data.child('uid').val()===root.child('uidMap').child(auth.uid).val()||(data.child('resellerPhone').exists()&&auth.token.email===data.child('resellerPhone').val() + '@r.dailydeal.world')))||(auth!=null&&data.exists()&&newData.exists()&&(data.child('status').val()==='বাতিল'||data.child('status').val()==='ডেলিভার্ড')&&newData.child('userHidden').val()===true&&newData.child('status').val()===data.child('status').val()&&newData.child('total').val()===data.child('total').val()&&newData.child('phone').val()===data.child('phone').val()&&newData.child('uid').val()===data.child('uid').val()&&newData.child('resellerPhone').val()===data.child('resellerPhone').val()&&newData.child('customerName').val()===data.child('customerName').val()&&newData.child('address').val()===data.child('address').val()&&newData.child('trxId').val()===data.child('trxId').val()&&(data.child('uid').val()===''||data.child('uid').val()===null||data.child('uid').val()===root.child('uidMap').child(auth.uid).val()||(data.child('resellerPhone').exists()&&auth.token.email===data.child('resellerPhone').val() + '@r.dailydeal.world')))||(auth!=null&&!data.exists()&&newData.child('status').val()==='রিসেলার অ্যাপ্রুভাল'&&newData.child('linkOrder').val()===true&&root.child('sharedLinks').child(newData.child('linkId').val()).exists()&&(!root.child('sharedLinks').child(newData.child('linkId').val()).child('expiresAt').exists()||root.child('sharedLinks').child(newData.child('linkId').val()).child('expiresAt').val()>now - 120000)&&root.child('sharedLinks').child(newData.child('linkId').val()).child('resellerPhone').val()===newData.child('resellerPhone').val()&&root.child('resellers').child(newData.child('resellerPhone').val()).child('status').val()==='approved'&&newData.child('items').child('0').child('resellerSellPrice').val()===root.child('sharedLinks').child(newData.child('linkId').val()).child('price').val()&&newData.child('items').child('0').child('qty').isNumber()&&newData.child('items').child('0').child('qty').val()>=1&&newData.child('items').child('0').child('qty').val()<=100&&newData.child('subtotal').val()===newData.child('items').child('0').child('resellerSellPrice').val() * newData.child('items').child('0').child('qty').val()&&(newData.child('shipping').val()===(root.child('settings').child('settings').child('shipping').child('dhaka').isNumber() ? root.child('settings').child('settings').child('shipping').child('dhaka').val() : 80)||newData.child('shipping').val()===(root.child('settings').child('settings').child('shipping').child('outside').isNumber() ? root.child('settings').child('settings').child('shipping').child('outside').val() : 150)||newData.child('shipping').val()===80||newData.child('shipping').val()===120)&&newData.child('total').val()===newData.child('subtotal').val() + newData.child('shipping').val()&&newData.child('collectAmount').val()>=newData.child('subtotal').val()&&newData.child('collectAmount').val()<=newData.child('total').val())||(auth!=null&&data.exists()&&data.child('status').val()==='রিসেলার অ্যাপ্রুভাল'&&data.child('linkOrder').val()===true&&auth.token.email===data.child('resellerPhone').val() + '@r.dailydeal.world'&&(newData.child('status').val()==='পেন্ডিং'||newData.child('status').val()==='বাতিল')&&newData.child('total').val()===data.child('total').val()&&newData.child('subtotal').val()===data.child('subtotal').val()&&newData.child('phone').val()===data.child('phone').val()&&newData.child('resellerPhone').val()===data.child('resellerPhone').val())||(auth!=null&&data.exists()&&newData.exists()&&data.child('intlDest').child('chargeStatus').val()==='due'&&newData.child('intlDest').child('chargeStatus').val()==='submitted'&&newData.child('status').val()===data.child('status').val()&&newData.child('total').val()===data.child('total').val()&&newData.child('subtotal').val()===data.child('subtotal').val()&&newData.child('shipping').val()===data.child('shipping').val()&&newData.child('phone').val()===data.child('phone').val()&&newData.child('uid').val()===data.child('uid').val()&&newData.child('advancePaid').val()===data.child('advancePaid').val()&&newData.child('dueOnDelivery').val()===data.child('dueOnDelivery').val()&&newData.child('intlDest').child('charge').val()===data.child('intlDest').child('charge').val()&&newData.child('intlDest').child('country').val()===data.child('intlDest').child('country').val()&&newData.child('intlDest').child('address').val()===data.child('intlDest').child('address').val()&&(data.child('uid').val()===''||data.child('uid').val()===null||data.child('uid').val()===root.child('uidMap').child(auth.uid).val())))&&((auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||data.exists()||(root.child('settings').child('settings').child('phoneVerify').val()!==true||root.child('settings').child('settings').child('verifyAtOrder').val()!==true)||auth.token.vph===newData.child('phone').val()||(newData.child('orderType').val()==='reseller'&&newData.child('linkOrder').val()!==true&&auth.token.email===newData.child('resellerPhone').val() + '@r.dailydeal.world')))&&((auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||data.exists()||root.child('settings').child('settings').child('verifyPrices').val()!==true||((!newData.child('orderType').exists()||newData.child('orderType').val()==='referral')&&(!newData.child('items/12').exists()&&(!newData.child('items/0').exists()||(root.child('products').child(newData.child('items/0/id').val()).child('price').isNumber()&&newData.child('items/0/price').val()===root.child('products').child(newData.child('items/0/id').val()).child('price').val()&&newData.child('items/0/name').val()===root.child('products').child(newData.child('items/0/id').val()).child('name').val()))&&(!newData.child('items/1').exists()||(root.child('products').child(newData.child('items/1/id').val()).child('price').isNumber()&&newData.child('items/1/price').val()===root.child('products').child(newData.child('items/1/id').val()).child('price').val()&&newData.child('items/1/name').val()===root.child('products').child(newData.child('items/1/id').val()).child('name').val()))&&(!newData.child('items/2').exists()||(root.child('products').child(newData.child('items/2/id').val()).child('price').isNumber()&&newData.child('items/2/price').val()===root.child('products').child(newData.child('items/2/id').val()).child('price').val()&&newData.child('items/2/name').val()===root.child('products').child(newData.child('items/2/id').val()).child('name').val()))&&(!newData.child('items/3').exists()||(root.child('products').child(newData.child('items/3/id').val()).child('price').isNumber()&&newData.child('items/3/price').val()===root.child('products').child(newData.child('items/3/id').val()).child('price').val()&&newData.child('items/3/name').val()===root.child('products').child(newData.child('items/3/id').val()).child('name').val()))&&(!newData.child('items/4').exists()||(root.child('products').child(newData.child('items/4/id').val()).child('price').isNumber()&&newData.child('items/4/price').val()===root.child('products').child(newData.child('items/4/id').val()).child('price').val()&&newData.child('items/4/name').val()===root.child('products').child(newData.child('items/4/id').val()).child('name').val()))&&(!newData.child('items/5').exists()||(root.child('products').child(newData.child('items/5/id').val()).child('price').isNumber()&&newData.child('items/5/price').val()===root.child('products').child(newData.child('items/5/id').val()).child('price').val()&&newData.child('items/5/name').val()===root.child('products').child(newData.child('items/5/id').val()).child('name').val()))&&(!newData.child('items/6').exists()||(root.child('products').child(newData.child('items/6/id').val()).child('price').isNumber()&&newData.child('items/6/price').val()===root.child('products').child(newData.child('items/6/id').val()).child('price').val()&&newData.child('items/6/name').val()===root.child('products').child(newData.child('items/6/id').val()).child('name').val()))&&(!newData.child('items/7').exists()||(root.child('products').child(newData.child('items/7/id').val()).child('price').isNumber()&&newData.child('items/7/price').val()===root.child('products').child(newData.child('items/7/id').val()).child('price').val()&&newData.child('items/7/name').val()===root.child('products').child(newData.child('items/7/id').val()).child('name').val()))&&(!newData.child('items/8').exists()||(root.child('products').child(newData.child('items/8/id').val()).child('price').isNumber()&&newData.child('items/8/price').val()===root.child('products').child(newData.child('items/8/id').val()).child('price').val()&&newData.child('items/8/name').val()===root.child('products').child(newData.child('items/8/id').val()).child('name').val()))&&(!newData.child('items/9').exists()||(root.child('products').child(newData.child('items/9/id').val()).child('price').isNumber()&&newData.child('items/9/price').val()===root.child('products').child(newData.child('items/9/id').val()).child('price').val()&&newData.child('items/9/name').val()===root.child('products').child(newData.child('items/9/id').val()).child('name').val()))&&(!newData.child('items/10').exists()||(root.child('products').child(newData.child('items/10/id').val()).child('price').isNumber()&&newData.child('items/10/price').val()===root.child('products').child(newData.child('items/10/id').val()).child('price').val()&&newData.child('items/10/name').val()===root.child('products').child(newData.child('items/10/id').val()).child('name').val()))&&(!newData.child('items/11').exists()||(root.child('products').child(newData.child('items/11/id').val()).child('price').isNumber()&&newData.child('items/11/price').val()===root.child('products').child(newData.child('items/11/id').val()).child('price').val()&&newData.child('items/11/name').val()===root.child('products').child(newData.child('items/11/id').val()).child('name').val()))&&newData.child('subtotal').isNumber()&&newData.child('subtotal').val()>=((newData.child('items/0').exists()?newData.child('items/0/price').val()*newData.child('items/0/qty').val():0)+(newData.child('items/1').exists()?newData.child('items/1/price').val()*newData.child('items/1/qty').val():0)+(newData.child('items/2').exists()?newData.child('items/2/price').val()*newData.child('items/2/qty').val():0)+(newData.child('items/3').exists()?newData.child('items/3/price').val()*newData.child('items/3/qty').val():0)+(newData.child('items/4').exists()?newData.child('items/4/price').val()*newData.child('items/4/qty').val():0)+(newData.child('items/5').exists()?newData.child('items/5/price').val()*newData.child('items/5/qty').val():0)+(newData.child('items/6').exists()?newData.child('items/6/price').val()*newData.child('items/6/qty').val():0)+(newData.child('items/7').exists()?newData.child('items/7/price').val()*newData.child('items/7/qty').val():0)+(newData.child('items/8').exists()?newData.child('items/8/price').val()*newData.child('items/8/qty').val():0)+(newData.child('items/9').exists()?newData.child('items/9/price').val()*newData.child('items/9/qty').val():0)+(newData.child('items/10').exists()?newData.child('items/10/price').val()*newData.child('items/10/qty').val():0)+(newData.child('items/11').exists()?newData.child('items/11/price').val()*newData.child('items/11/qty').val():0))-1&&newData.child('subtotal').val()<=((newData.child('items/0').exists()?newData.child('items/0/price').val()*newData.child('items/0/qty').val():0)+(newData.child('items/1').exists()?newData.child('items/1/price').val()*newData.child('items/1/qty').val():0)+(newData.child('items/2').exists()?newData.child('items/2/price').val()*newData.child('items/2/qty').val():0)+(newData.child('items/3').exists()?newData.child('items/3/price').val()*newData.child('items/3/qty').val():0)+(newData.child('items/4').exists()?newData.child('items/4/price').val()*newData.child('items/4/qty').val():0)+(newData.child('items/5').exists()?newData.child('items/5/price').val()*newData.child('items/5/qty').val():0)+(newData.child('items/6').exists()?newData.child('items/6/price').val()*newData.child('items/6/qty').val():0)+(newData.child('items/7').exists()?newData.child('items/7/price').val()*newData.child('items/7/qty').val():0)+(newData.child('items/8').exists()?newData.child('items/8/price').val()*newData.child('items/8/qty').val():0)+(newData.child('items/9').exists()?newData.child('items/9/price').val()*newData.child('items/9/qty').val():0)+(newData.child('items/10').exists()?newData.child('items/10/price').val()*newData.child('items/10/qty').val():0)+(newData.child('items/11').exists()?newData.child('items/11/price').val()*newData.child('items/11/qty').val():0))+1&&(!newData.child('codExtraCharge').exists()||(newData.child('codExtraCharge').isNumber()&&newData.child('codExtraCharge').val()>=0&&newData.child('codExtraCharge').val()<=10000))&&(!newData.child('prepaidDiscount').exists()||(newData.child('prepaidDiscount').isNumber()&&newData.child('prepaidDiscount').val()>=0))&&(!newData.child('promoDiscount').exists()||(newData.child('promoDiscount').isNumber()&&newData.child('promoDiscount').val()>=0))&&(!newData.child('advanceShipDiscount').exists()||(newData.child('advanceShipDiscount').isNumber()&&newData.child('advanceShipDiscount').val()>=0&&newData.child('advanceShipDiscount').val()<=newData.child('shipping').val()))&&((newData.child('prepaidDiscount').exists()?newData.child('prepaidDiscount').val():0)+(newData.child('promoDiscount').exists()?newData.child('promoDiscount').val():0))<=newData.child('subtotal').val()*(root.child('settings').child('settings').child('maxDiscountPct').isNumber()?root.child('settings').child('settings').child('maxDiscountPct').val():100)/100+1))||(newData.child('orderType').val()==='reseller'&&(auth.token.email===newData.child('resellerPhone').val()+'@r.dailydeal.world'||(newData.child('linkOrder').val()===true&&newData.child('status').val()==='রিসেলার অ্যাপ্রুভাল'))))",
+        ".validate": "(newData.hasChildren(['id','status','total','items'])&&newData.child('total').isNumber()&&newData.child('total').val()>=0&&newData.child('total').val()<=10000000&&((auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||data.exists()||(newData.child('subtotal').isNumber()&&newData.child('shipping').isNumber()&&((newData.child('shipping').val()===(root.child('settings').child('settings').child('shipping').child('dhaka').isNumber() ? root.child('settings').child('settings').child('shipping').child('dhaka').val() : 80)||newData.child('shipping').val()===(root.child('settings').child('settings').child('shipping').child('outside').isNumber() ? root.child('settings').child('settings').child('shipping').child('outside').val() : 150)||(newData.child('orderType').val()==='reseller'&&(newData.child('shipping').val()===80||newData.child('shipping').val()===120))||(newData.child('orderType').val()!=='reseller'&&newData.child('shipping').val()>=0&&newData.child('shipping').val()<=10000))||(newData.child('intlDest').child('country').isString()&&root.child('intlConfig').child('fees').child(newData.child('intlDest').child('country').val()).isNumber()&&newData.child('shipping').val()===root.child('intlConfig').child('fees').child(newData.child('intlDest').child('country').val()).val())||(newData.child('intlDest').child('country').isString()&&newData.child('intlDest').child('chargePending').val()===true&&newData.child('shipping').val()===0)||(newData.child('globalOrder').val()===true&&newData.child('orderType').val()==='reseller'&&newData.child('globalDest').child('country').isString()&&newData.child('shipping').val()>=0&&newData.child('shipping').val()<=1000000))&&((newData.child('total').val()>=(newData.child('subtotal').val() + newData.child('shipping').val() + (newData.child('codExtraCharge').exists() ? newData.child('codExtraCharge').val() : 0) - (newData.child('prepaidDiscount').exists() ? newData.child('prepaidDiscount').val() : 0) - (newData.child('advanceShipDiscount').exists() ? newData.child('advanceShipDiscount').val() : 0) - (newData.child('promoDiscount').exists() ? newData.child('promoDiscount').val() : 0)) - 1&&newData.child('total').val()<=(newData.child('subtotal').val() + newData.child('shipping').val() + (newData.child('codExtraCharge').exists() ? newData.child('codExtraCharge').val() : 0) - (newData.child('prepaidDiscount').exists() ? newData.child('prepaidDiscount').val() : 0) - (newData.child('advanceShipDiscount').exists() ? newData.child('advanceShipDiscount').val() : 0) - (newData.child('promoDiscount').exists() ? newData.child('promoDiscount').val() : 0)) + 1)||((newData.child('subtotal').val() + newData.child('shipping').val() + (newData.child('codExtraCharge').exists() ? newData.child('codExtraCharge').val() : 0) - (newData.child('prepaidDiscount').exists() ? newData.child('prepaidDiscount').val() : 0) - (newData.child('advanceShipDiscount').exists() ? newData.child('advanceShipDiscount').val() : 0) - (newData.child('promoDiscount').exists() ? newData.child('promoDiscount').val() : 0))<0&&newData.child('total').val()===0)))))&&((auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||data.exists()||((newData.child('orderType').val()!=='reseller'||newData.child('linkOrder').val()===true||(auth!=null&&auth.token.email===newData.child('resellerPhone').val() + '@r.dailydeal.world'&&root.child('resellers').child(newData.child('resellerPhone').val()).child('status').val()==='approved'&&newData.child('subtotal').isNumber()&&newData.child('collectAmount').isNumber()&&newData.child('collectAmount').val()>=newData.child('subtotal').val()&&newData.child('collectAmount').val()<=newData.child('total').val()))&&newData.child('phone').isString()&&(newData.child('phone').val().matches(/^01[0-9]{9}$/)||(newData.child('globalOrder').val()===true&&newData.child('orderType').val()==='reseller'&&newData.child('phone').val().matches(/^[0-9]{7,15}$/)))&&newData.child('customerName').isString()&&newData.child('customerName').val().length<=100&&newData.child('address').isString()&&newData.child('address').val().length<=500&&(!newData.child('trxId').exists()||(newData.child('trxId').isString()&&newData.child('trxId').val().length<=64))&&newData.child('items').hasChildren()&&(!newData.child('uid').exists()||newData.child('uid').val()===''||newData.child('uid').val()===root.child('uidMap').child(auth.uid).val())&&(newData.child('payType').val()!=='prepaid'||(newData.child('trxId').isString()&&newData.child('trxId').val().matches(/^[A-Z0-9]{6,32}$/)&&root.child('usedTrx').child(newData.child('trxId').val()).child('refKey').val()===$id&&root.child('usedTrx').child(newData.child('trxId').val()).child('uid').val()===auth.uid))&&(root.child('settings').child('settings').child('orderRateLimit').val()!==true||(newData.child('orderType').exists()&&newData.child('orderType').val()!=='referral')||root.child('orderRate').child(auth.uid).child('refKey').val()===$id)))",
+        "status": {
+          ".validate": "newData.val()==='রিসেলার অ্যাপ্রুভাল'||newData.val()==='পেন্ডিং'||newData.val()==='প্রসেসিং'||newData.val()==='ডেলিভারিতে'||newData.val()==='পাঠানো হচ্ছে'||newData.val()==='ডেলিভার্ড'||newData.val()==='বাতিল'||newData.val()==='রিটার্ন'||newData.val()==='কনফার্মড'"
+        },
+        "customerName": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "phone": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "address": {
+          ".validate": "newData.isString()&&newData.val().length<=500"
+        },
+        "trxId": {
+          ".validate": "newData.isString()&&newData.val().length<=60"
+        },
+        "division": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "district": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "payType": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "payMethod": {
+          ".validate": "newData.isString()&&newData.val().length<=90"
+        },
+        "subtotal": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=10000000"
+        },
+        "shipping": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=10000000"
+        },
+        "codExtraCharge": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=10000000"
+        },
+        "prepaidDiscount": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=10000000"
+        },
+        "advanceShipDiscount": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=10000000"
+        },
+        "advancePaid": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=10000000"
+        },
+        "dueOnDelivery": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=10000000"
+        },
+        "trackingLink": {
+          ".validate": "newData.isString()&&newData.val().length<=300&&(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))&&!newData.val().matches(/^ *([Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Dd][Aa][Tt][Aa]|[Vv][Bb][Ss][Cc][Rr][Ii][Pp][Tt]|[Ff][Ii][Ll][Ee]|[Bb][Ll][Oo][Bb]) *:/)"
+        },
+        "deliveryAdvance": {
+          ".validate": "newData.isBoolean()"
+        },
+        "advanceClaimedByCustomer": {
+          ".validate": "newData.isBoolean()"
+        },
+        "collectAmount": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=10000000"
+        },
+        "promoDiscount": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=10000000"
+        },
+        "items": {
+          "$i": {
+            "qty": {
+              ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||data.exists()||(newData.isNumber()&&newData.val()>=1&&newData.val()<=1000)"
+            },
+            "resellerPrice": {
+              ".validate": "!newData.exists()||(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||(data.exists()?newData.val()===data.val():(!(newData.parent().child('id').isString()&&newData.parent().child('id').val().beginsWith('dbz_'))||(newData.isNumber()&&root.child('bdProducts').child(newData.parent().child('id').val()).child('resellerPrice').isNumber()&&newData.val()>=root.child('bdProducts').child(newData.parent().child('id').val()).child('resellerPrice').val())))"
+            },
+            "resellerSellPrice": {
+              ".validate": "!newData.exists()||(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||!(newData.parent().child('id').isString()&&newData.parent().child('id').val().beginsWith('dbz_'))||(data.exists()?newData.val()===data.val():(newData.isNumber()&&newData.parent().child('resellerPrice').isNumber()&&newData.val()>=newData.parent().child('resellerPrice').val()))"
+            },
+            "genCommission1": {
+              ".validate": "!newData.exists()||(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||!(newData.parent().child('id').isString()&&newData.parent().child('id').val().beginsWith('dbz_'))||newData.val()===0"
+            },
+            "genCommission2": {
+              ".validate": "!newData.exists()||(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||!(newData.parent().child('id').isString()&&newData.parent().child('id').val().beginsWith('dbz_'))||newData.val()===0"
+            },
+            "genCommission3": {
+              ".validate": "!newData.exists()||(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))||!(newData.parent().child('id').isString()&&newData.parent().child('id').val().beginsWith('dbz_'))||newData.val()===0"
+            }
+          }
+        },
+        "upazila": {
+          ".validate": "newData.isString()&&newData.val().length<=80"
+        },
+        "location": {
+          "lat": {
+            ".validate": "newData.isNumber()&&newData.val()>=-90&&newData.val()<=90"
+          },
+          "lng": {
+            ".validate": "newData.isNumber()&&newData.val()>=-180&&newData.val()<=180"
+          },
+          "acc": {
+            ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=1000000"
+          },
+          "address": {
+            ".validate": "newData.isString()&&newData.val().length<=300"
+          },
+          "url": {
+            ".validate": "newData.isString()&&newData.val().length<=200"
+          }
+        },
+        "userHidden": {
+          ".validate": "(newData.isBoolean())&&(((auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))||data.parent().exists()))"
+        },
+        "userHiddenAt": {
+          ".validate": "(newData.isNumber())&&(((auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))||data.parent().exists()))"
+        },
+        "statusHistory": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "deliveredAt": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "adjustments": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "adjProduct": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "adjDelivery": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "trackLog": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "trackNote": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "courier": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "trackId": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "trackUpdatedAt": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "cancelReason": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "rejectReason": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "cancelNote": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "adminNote": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "cancelledBy": {
+          ".validate": "(newData.isString()&&newData.val().length<=30)&&((auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))||data.parent().exists())"
+        },
+        "cancelledAt": {
+          ".validate": "(newData.isNumber())&&((auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))||data.parent().exists())"
+        },
+        "commissionCredited": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||(root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true&&newData.parent().child('resellerPhone').exists())))))"
+        },
+        "routed": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))"
+        },
+        "supplierOrders": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(auth!=null&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))"
+        },
+        "senderNo": {
+          ".validate": "newData.isString()&&newData.val().length<=40"
+        },
+        "paymentProof": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^https:\\/\\//))"
+        },
+        "dbz": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))"
+        },
+        "settle": {
+          ".validate": "(auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true)))"
+        }
+      },
+      ".indexOn": [
+        "createdAt",
+        "id",
+        "phone",
+        "resellerPhone",
+        "status",
+        "timestamp",
+        "trxId",
+        "uid"
+      ]
+    },
+    "resellers": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      "$phone": {
+        ".read": "((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.token.email===$phone + '@r.dailydeal.world'&&data.child('authMigrated').val()===true))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+        ".write": "(((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.token.email===$phone + '@r.dailydeal.world'&&$phone.matches(/^01[0-9]{9}$/)&&((data.child('authMigrated').val()===true&&data.child('status').val()==='approved'&&newData.child('status').val()==='approved'&&newData.child('referralBalance').isNumber()&&newData.child('walletBalance').isNumber()&&data.child('referralBalance').val()>=500&&newData.child('referralBalance').val()>=0&&data.child('referralBalance').val()-newData.child('referralBalance').val()>=500&&newData.child('walletBalance').val()-data.child('walletBalance').val()-(data.child('referralBalance').val()-newData.child('referralBalance').val())<0.01&&newData.child('walletBalance').val()-data.child('walletBalance').val()-(data.child('referralBalance').val()-newData.child('referralBalance').val())>-0.01&&newData.child('myReferralCode').val()===data.child('myReferralCode').val()&&newData.child('referredBy').val()===data.child('referredBy').val()&&newData.child('referralCodeUsed').val()===data.child('referralCodeUsed').val()&&newData.child('bonusCredited').val()===data.child('bonusCredited').val()&&newData.child('approvedAt').val()===data.child('approvedAt').val()&&newData.child('createdAt').val()===data.child('createdAt').val()&&newData.child('authMigrated').val()===data.child('authMigrated').val())||(!data.exists()&&newData.child('status').val()==='pending'&&newData.child('authMigrated').val()===true&&newData.child('referralCodeUsed').val()===true&&newData.child('referredBy').isString()&&newData.child('referredBy').val()!==$phone&&root.child('resellers').child(newData.child('referredBy').val()).child('name').exists()&&(!newData.child('walletBalance').exists()||newData.child('walletBalance').val()===0)&&(!newData.child('referralBalance').exists()||newData.child('referralBalance').val()===0))||(data.exists()&&data.child('authMigrated').val()!==true&&newData.child('authMigrated').val()===true&&newData.child('migrateProof').val()===data.child('pin').val()&&newData.child('walletBalance').val()===data.child('walletBalance').val()&&newData.child('referralBalance').val()===data.child('referralBalance').val()&&newData.child('status').val()===data.child('status').val())||(data.child('authMigrated').val()===true&&newData.child('walletBalance').val()===data.child('walletBalance').val()&&newData.child('referralBalance').val()===data.child('referralBalance').val()&&newData.child('myReferralCode').val()===data.child('myReferralCode').val()&&newData.child('referredBy').val()===data.child('referredBy').val()&&newData.child('referralCodeUsed').val()===data.child('referralCodeUsed').val()&&newData.child('bonusCredited').val()===data.child('bonusCredited').val()&&newData.child('approvedAt').val()===data.child('approvedAt').val()&&newData.child('createdAt').val()===data.child('createdAt').val()&&newData.child('authMigrated').val()===data.child('authMigrated').val()&&(newData.child('status').val()===data.child('status').val()||(newData.child('status').val()==='pending'&&data.child('status').val()==='rejected'))))))&&((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||data.exists()||(root.child('settings').child('settings').child('phoneVerify').val()!==true||root.child('settings').child('settings').child('verifyResellerSignup').val()!==true)||auth.token.vph===$phone))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+        ".validate": "newData.hasChildren(['name','status'])&&((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)||(newData.child('deliveryDue').val()===data.child('deliveryDue').val()&&newData.child('freeFirstOrder').val()===data.child('freeFirstOrder').val()))",
+        "pin": {
+          ".validate": "newData.isString()&&newData.val().length<=128"
+        },
+        "name": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "shopName": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "email": {
+          ".validate": "newData.isString()&&newData.val().length<=120"
+        },
+        "migrateProof": {
+          ".validate": "newData.isString()&&newData.val().length<=128"
+        },
+        "authMigrated": {
+          ".read": "auth!=null&&auth.token.email===$phone + '@r.dailydeal.world'"
+        },
+        "referralBalance": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=100000000"
+        },
+        "refTransfers": {
+          "$tid": {
+            ".validate": "newData.hasChildren(['amount','at'])&&newData.child('amount').isNumber()&&newData.child('amount').val()>=500&&newData.child('at').isNumber()"
+          }
+        },
+        "deliveryDue": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=100000000"
+        },
+        "walletBalance": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=100000000"
+        }
+      }
+    },
+    "migrationCheck": {
+      "$uid": {
+        ".write": "(auth!=null&&auth.uid===$uid)&&root.child('settings').child('settings').child('legacyMigrationOpen').val()!==false",
+        ".validate": "newData.hasChildren(['phone','proof'])&&newData.child('phone').isString()&&newData.child('phone').val().matches(/^01[0-9]{9}$/)&&newData.child('proof').isString()&&newData.child('proof').val().length<=128&&root.child('resellers').child(newData.child('phone').val()).child('pin').val()===newData.child('proof').val()&&root.child('resellers').child(newData.child('phone').val()).child('authMigrated').val()!==true",
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": "$other==='phone'||$other==='proof'||$other==='at'"
+        }
+      }
+    },
+    "customerStats": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$hash": {
+        ".read": "auth!=null&&((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(root.child('settings').child('settings').child('serverStatsOnly').val()!==true&&auth.token.email.endsWith('@r.dailydeal.world')&&root.child('resellers').child(auth.token.email.replace('@r.dailydeal.world', '')).child('status').val()==='approved'))",
+        ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+        ".validate": "newData.hasChildren(['delivered','cancelled','total','lastOrderAt'])&&newData.child('delivered').isNumber()&&newData.child('delivered').val()>=0&&newData.child('cancelled').isNumber()&&newData.child('cancelled').val()>=0&&newData.child('total').isNumber()&&newData.child('total').val()>=0&&newData.child('lastOrderAt').isNumber()&&newData.child('lastOrderAt').val()>=0",
+        "$other": {
+          ".validate": "$other==='delivered'||$other==='cancelled'||$other==='total'||$other==='lastOrderAt'||$other==='updatedAt'"
+        }
+      }
+    },
+    "withdrawals": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&query.orderByChild==='resellerPhone'&&query.equalTo + '@r.dailydeal.world'===auth.token.email)",
+      ".indexOn": [
+        "requestedAt",
+        "resellerPhone",
+        "status"
+      ],
+      "$id": {
+        ".write": "(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)||((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(!data.exists()&&newData.child('status').val()==='pending'&&auth!=null&&auth.token.email===newData.child('resellerPhone').val() + '@r.dailydeal.world'&&root.child('resellers').child(newData.child('resellerPhone').val()).child('status').val()==='approved'&&newData.child('amount').val()<=root.child('resellers').child(newData.child('resellerPhone').val()).child('walletBalance').val()&&root.child('resellerConfig').child('features').child('withdraw').val()!==false&&root.child('pendingDebit').child(newData.child('resellerPhone').val()).child('reqId').val()===$id&&root.child('resellerPayouts').child(newData.child('resellerPhone').val()).child(newData.child('method').val()).child('locked').val()===true&&root.child('resellerPayouts').child(newData.child('resellerPhone').val()).child(newData.child('method').val()).child('number').val()===newData.child('number').val()))&&((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(root.child('settings').child('settings').child('phoneVerify').val()!==true||root.child('settings').child('settings').child('verifyWithdraw').val()!==true)||(auth.token.vph===newData.child('resellerPhone').val()&&auth.token.vat * 1000>now - 600000))",
+        ".validate": "newData.hasChildren(['resellerPhone','amount','status'])&&newData.child('amount').isNumber()&&newData.child('amount').val()>0&&newData.child('amount').val()<=1000000"
+      }
+    },
+    "deposits": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&query.orderByChild==='resellerPhone'&&query.equalTo + '@r.dailydeal.world'===auth.token.email)",
+      ".indexOn": [
+        "requestedAt",
+        "resellerPhone",
+        "status",
+        "trxId"
+      ],
+      "$id": {
+        ".write": "(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)||(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(!data.exists()&&newData.child('status').val()==='pending'&&auth!=null&&auth.token.email===newData.child('resellerPhone').val() + '@r.dailydeal.world'&&root.child('resellers').child(newData.child('resellerPhone').val()).child('status').val()==='approved'&&root.child('resellerConfig').child('features').child('deposit').val()!==false&&(newData.child('trxId').isString()&&newData.child('trxId').val().matches(/^[A-Z0-9]{6,32}$/)&&root.child('usedTrx').child(newData.child('trxId').val()).child('refKey').val()===$id&&root.child('usedTrx').child(newData.child('trxId').val()).child('uid').val()===auth.uid))",
+        ".validate": "newData.hasChildren(['resellerPhone','amount','status'])&&newData.child('amount').isNumber()&&newData.child('amount').val()>0&&newData.child('amount').val()<=1000000"
+      }
+    },
+    "supportTickets": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&query.orderByChild==='resellerPhone'&&query.equalTo + '@r.dailydeal.world'===auth.token.email)",
+      ".indexOn": [
+        "resellerPhone"
+      ],
+      "$id": {
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(!data.exists()&&newData.child('status').val()==='pending'&&auth!=null&&auth.token.email===newData.child('resellerPhone').val() + '@r.dailydeal.world')",
+        ".validate": "newData.hasChildren(['resellerPhone','message','status'])",
+        "message": {
+          ".validate": "newData.isString()&&newData.val().length<=1000"
+        }
+      }
+    },
+    "walletTx": {
+      ".read": "((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&query.orderByChild==='resellerPhone'&&query.equalTo + '@r.dailydeal.world'===auth.token.email))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      ".indexOn": [
+        "resellerPhone"
+      ],
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)"
+    },
+    "resellerMessages": {
+      ".read": "((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&query.orderByChild==='resellerPhone'&&query.equalTo + '@r.dailydeal.world'===auth.token.email))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      ".indexOn": [
+        "resellerPhone"
+      ],
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      "$id": {
+        ".write": "auth!=null&&((!data.exists()&&newData.child('kind').val()==='booking'&&newData.child('resellerPhone').isString()&&auth.token.email===newData.child('resellerPhone').val()+'@r.dailydeal.world')||(data.exists()&&!newData.exists()&&data.child('timestamp').isNumber()&&data.child('timestamp').val()<now-604800000&&auth.token.email===data.child('resellerPhone').val()+'@r.dailydeal.world')||(!data.exists()&&newData.exists()&&root.child('staff').child(auth.uid).child('active').val()!==false&&(root.child('staff').child(auth.uid).child('perms').child('orders').val()===true||root.child('staff').child(auth.uid).child('perms').child('rsorders').val()===true)))",
+        ".validate": "!newData.exists()||(newData.child('resellerPhone').isString()&&newData.child('timestamp').isNumber()&&newData.child('text').isString()&&newData.child('text').val().length<=2000&&(!newData.child('title').exists()||(newData.child('title').isString()&&newData.child('title').val().length<=200)))"
+      }
+    },
+    "reviews": {
+      ".read": true,
+      "$id": {
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&!data.exists()&&newData.child('uid').val()===auth.uid)",
+        ".validate": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(newData.hasChildren(['productId','rating','text','createdAt','uid'])&&newData.child('rating').isNumber()&&newData.child('rating').val()>=1&&newData.child('rating').val()<=5&&newData.child('text').isString()&&newData.child('text').val().length<=500&&(!newData.child('name').exists()||(newData.child('name').isString()&&newData.child('name').val().length<=80)))",
+        "productId": {
+          ".validate": "newData.isString()&&newData.val().length<=120"
+        },
+        "name": {
+          ".validate": "newData.isString()&&newData.val().length<=80"
+        },
+        "text": {
+          ".validate": "newData.isString()&&newData.val().length<=500"
+        }
+      }
+    },
+    "customerWallets": {
+      "$uid": {
+        ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid)",
+        ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+        "balance": {
+          ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid&&data.exists()&&newData.isNumber()&&newData.val()>=0&&newData.val()<=data.val())",
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=100000000"
+        }
+      }
+    },
+    "customerWalletTx": {
+      "$uid": {
+        ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid)",
+        "$key": {
+          ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid&&!data.exists()&&newData.hasChildren(['amount','type','status'])&&((newData.child('type').val()==='deposit'&&newData.child('status').val()==='pending')||newData.child('type').val()==='emi'))",
+          ".validate": "newData.child('amount').isNumber()&&newData.child('amount').val()>=-10000000&&newData.child('amount').val()<=10000000"
+        }
+      }
+    },
+    "customerWithdrawals": {
+      "$uid": {
+        ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid)",
+        "$key": {
+          ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+          ".validate": "newData.child('amount').isNumber()&&newData.child('amount').val()>0&&newData.child('amount').val()<=1000000"
+        }
+      }
+    },
+    "customerDeposits": {
+      "$uid": {
+        ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid)",
+        "$key": {
+          ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid&&!data.exists()&&newData.child('status').val()==='pending'&&(newData.child('trxId').isString()&&newData.child('trxId').val().matches(/^[A-Z0-9]{6,32}$/)&&root.child('usedTrx').child(newData.child('trxId').val()).child('refKey').val()===$key&&root.child('usedTrx').child(newData.child('trxId').val()).child('uid').val()===auth.uid))",
+          ".validate": "newData.child('amount').isNumber()&&newData.child('amount').val()>0&&newData.child('amount').val()<=1000000"
+        }
+      }
+    },
+    "savingsWallets": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&query.orderByChild==='uid'&&query.equalTo===root.child('uidMap').child(auth.uid).val())",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".indexOn": [
+        "uid"
+      ]
+    },
+    "installmentOrders": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&query.orderByChild==='uid'&&query.equalTo===root.child('uidMap').child(auth.uid).val())",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".indexOn": [
+        "uid"
+      ]
+    },
+    "sharedLinks": {
+      "$id": {
+        ".read": true,
+        ".write": "((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(!data.exists()&&auth!=null&&auth.token.email===newData.child('resellerPhone').val() + '@r.dailydeal.world'&&root.child('resellers').child(newData.child('resellerPhone').val()).child('status').val()==='approved')||(data.exists()&&!newData.exists()&&auth!=null&&auth.token.email===data.child('resellerPhone').val() + '@r.dailydeal.world')||(data.exists()&&!newData.exists()&&auth!=null&&data.child('expiresAt').isNumber()&&data.child('expiresAt').val() + 86400000<now))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+        ".validate": "newData.hasChildren(['resellerPhone','productKey','price','resellerPrice','createdAt'])&&newData.child('price').isNumber()&&newData.child('price').val()>0&&newData.child('price').val()<=10000000&&newData.child('resellerPrice').isNumber()&&newData.child('price').val()>=newData.child('resellerPrice').val()&&(!root.child('products').child(newData.child('productKey').val()).child('resellerPrice').isNumber()||newData.child('price').val()>=root.child('products').child(newData.child('productKey').val()).child('resellerPrice').val())",
+        "resellerPhone": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "productKey": {
+          ".validate": "newData.isString()&&newData.val().length<=120"
+        },
+        "shopName": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": "$other==='resellerPhone'||$other==='productKey'||$other==='productId'||$other==='price'||$other==='resellerPrice'||$other==='shopName'||$other==='createdAt'||$other==='expiresAt'||$other==='durationMin'"
+        },
+        "expiresAt": {
+          ".validate": "newData.isNumber()&&newData.val()>now - 60000&&newData.val()<=now + 90000000"
+        },
+        "durationMin": {
+          ".validate": "newData.isNumber()&&newData.val()>=1&&newData.val()<=1440"
+        }
+      },
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)"
+    },
+    "rechargeRequests": {
+      ".read": "((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&query.orderByChild==='resellerPhone'&&query.equalTo + '@r.dailydeal.world'===auth.token.email))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      ".indexOn": [
+        "resellerPhone"
+      ],
+      "$id": {
+        ".write": "(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)||(((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(!data.exists()&&newData.child('status').val()==='pending'&&auth!=null&&auth.token.email===newData.child('resellerPhone').val() + '@r.dailydeal.world'&&root.child('resellers').child(newData.child('resellerPhone').val()).child('status').val()==='approved'&&newData.child('amount').val()<=root.child('resellers').child(newData.child('resellerPhone').val()).child('walletBalance').val()&&root.child('resellerConfig').child('features').child('recharge').val()!==false&&root.child('resellerConfig').child('rechargeEnabled').val()!==false&&root.child('pendingDebit').child(newData.child('resellerPhone').val()).child('reqId').val()===$id))&&((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(root.child('settings').child('settings').child('phoneVerify').val()!==true||root.child('settings').child('settings').child('verifyWithdraw').val()!==true)||(auth.token.vph===newData.child('resellerPhone').val()&&auth.token.vat * 1000>now - 600000)))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+        ".validate": "newData.hasChildren(['resellerPhone','number','amount','status'])&&newData.child('amount').isNumber()&&newData.child('amount').val()>0&&newData.child('amount').val()<=100000",
+        "number": {
+          ".validate": "newData.isString()&&newData.val().matches(/^01[3-9][0-9]{8}$/)"
+        },
+        "operator": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "operatorLabel": {
+          ".validate": "newData.isString()&&newData.val().length<=40"
+        },
+        "type": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "status": {
+          ".validate": "newData.val()==='pending'||((newData.val()==='done'||newData.val()==='rejected')&&auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')"
+        },
+        "note": {
+          ".validate": "newData.isString()&&newData.val().length<=300"
+        }
+      }
+    },
+    "serviceOrders": {
+      ".read": "((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&query.orderByChild==='resellerPhone'&&query.equalTo + '@r.dailydeal.world'===auth.token.email))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      ".indexOn": [
+        "resellerPhone"
+      ],
+      "$id": {
+        ".write": "(((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(!data.exists()&&newData.child('status').val()==='pending'&&auth!=null&&auth.token.email===newData.child('resellerPhone').val() + '@r.dailydeal.world'&&root.child('resellers').child(newData.child('resellerPhone').val()).child('status').val()==='approved'&&newData.child('total').val()<=root.child('resellers').child(newData.child('resellerPhone').val()).child('walletBalance').val()&&root.child('resellerConfig').child('features').child('freelance').val()!==false))&&((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(root.child('settings').child('settings').child('phoneVerify').val()!==true||root.child('settings').child('settings').child('verifyWithdraw').val()!==true)||(auth.token.vph===newData.child('resellerPhone').val()&&auth.token.vat * 1000>now - 600000)))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+        ".validate": "newData.hasChildren(['resellerPhone','title','qty','total','status'])&&newData.child('total').isNumber()&&newData.child('total').val()>0&&newData.child('total').val()<=10000000&&newData.child('qty').isNumber()&&newData.child('qty').val()>0",
+        "title": {
+          ".validate": "newData.isString()&&newData.val().length<=200"
+        },
+        "contact": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "status": {
+          ".validate": "newData.val()==='pending'||((newData.val()==='processing'||newData.val()==='completed'||newData.val()==='rejected')&&auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')"
+        },
+        "note": {
+          ".validate": "newData.isString()&&newData.val().length<=300"
+        }
+      }
+    },
+    "freelanceServices": {
+      ".read": true,
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)"
+    },
+    "resellerConfig": {
+      ".read": true,
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      "youtubeLink": {
+        ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+      },
+      "telegramGroup": {
+        ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+      },
+      "supportTelegram": {
+        ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+      },
+      "contact": {
+        "facebookGroup": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+        },
+        "facebookPage": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+        },
+        "messenger": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+        },
+        "instagram": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+        },
+        "tiktok": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+        },
+        "website": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+        },
+        "appLink": {
+          ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+        },
+        "hours": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "offlineMsg": {
+          ".validate": "newData.isString()&&newData.val().length<=500"
+        },
+        "email": {
+          ".validate": "newData.isString()&&newData.val().length<=120"
+        },
+        "helplines": {
+          "$i": {
+            ".validate": "$i.matches(/^([0-9]|1[0-9])$/)",
+            "label": {
+              ".validate": "newData.isString()&&newData.val().length<=60"
+            },
+            "number": {
+              ".validate": "newData.isString()&&newData.val().length<=20"
+            },
+            "whatsapp": {
+              ".validate": "newData.isString()&&newData.val().length<=20"
+            }
+          }
+        }
+      },
+      "buttons": {
+        "$i": {
+          ".validate": "$i.matches(/^([0-9]|[1-4][0-9])$/)",
+          "label": {
+            ".validate": "newData.isString()&&newData.val().length<=60"
+          },
+          "target": {
+            ".validate": "newData.isString()&&newData.val().length<=500"
+          },
+          "zone": {
+            ".validate": "newData.val()==='home'||newData.val()==='sidebar'||newData.val()==='quick'"
+          },
+          "type": {
+            ".validate": "newData.val()==='link'||newData.val()==='tel'||newData.val()==='whatsapp'||newData.val()==='page'||newData.val()==='builtin'||newData.val()==='soon'"
+          }
+        }
+      },
+      "announce": {
+        "marquee": {
+          ".validate": "newData.isString()&&newData.val().length<=300"
+        },
+        "popup": {
+          "btnLink": {
+            ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+          },
+          "image": {
+            ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+          },
+          "title": {
+            ".validate": "newData.isString()&&newData.val().length<=120"
+          },
+          "body": {
+            ".validate": "newData.isString()&&newData.val().length<=2000"
+          }
+        }
+      },
+      "pages": {
+        "$p": {
+          "btnLink": {
+            ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+          },
+          "title": {
+            ".validate": "newData.isString()&&newData.val().length<=200"
+          },
+          "body": {
+            ".validate": "newData.isString()&&newData.val().length<=8000"
+          }
+        }
+      },
+      "learning": {
+        "$i": {
+          "url": {
+            ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^(https?:\\/\\/|tel:)/)||newData.val().matches(/^[0-9+]+$/))"
+          },
+          "title": {
+            ".validate": "newData.isString()&&newData.val().length<=200"
+          }
+        }
+      },
+      "features": {
+        "$f": {
+          ".validate": "newData.isBoolean()||($f==='maintenanceMsg'&&newData.isString()&&newData.val().length<=300)"
+        }
+      },
+      "withdraw": {
+        "notice": {
+          ".validate": "newData.isString()&&newData.val().length<=500"
+        }
+      },
+      "deposit": {
+        "notice": {
+          ".validate": "newData.isString()&&newData.val().length<=500"
+        }
+      },
+      "referral": {
+        "text": {
+          ".validate": "newData.isString()&&newData.val().length<=3000"
+        }
+      }
+    },
+    "resellerActiveLink": {
+      "$phone": {
+        ".read": "((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.token.email===$phone + '@r.dailydeal.world'))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+        ".write": "((auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.token.email===$phone + '@r.dailydeal.world'))||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+        ".validate": "newData.hasChildren(['id','exp'])&&newData.child('exp').isNumber()"
+      }
+    },
+    "blocklist": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$phone": {
+        ".read": true,
+        ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+        ".validate": "newData.hasChildren(['at'])"
+      }
+    },
+    "usedTrx": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$k": {
+        ".read": "auth!=null&&data.child('uid').val()===auth.uid",
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&!data.exists()&&newData.child('uid').val()===auth.uid)",
+        ".validate": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||($k.matches(/^[A-Z0-9]{6,32}$/)&&newData.hasChildren(['uid','refKey','kind','at'])&&newData.child('uid').val()===auth.uid&&newData.child('refKey').isString()&&newData.child('refKey').val().length<=64&&newData.child('at').isNumber()&&newData.child('at').val()<=now + 60000&&(newData.child('kind').val()==='order'||newData.child('kind').val()==='deposit'||newData.child('kind').val()==='customerDeposit'||newData.child('kind').val()==='wallet'))",
+        "$other": {
+          ".validate": "$other==='uid'||$other==='refKey'||$other==='kind'||$other==='at'"
+        }
+      }
+    },
+    "pendingDebit": {
+      "$phone": {
+        ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.token.email===$phone + '@r.dailydeal.world')",
+        ".write": "(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)||(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.token.email===$phone + '@r.dailydeal.world'&&(!data.exists()||data.child('at').val()<now - 86400000||data.child('reqId').val()===newData.child('reqId').val()||(!newData.exists()&&root.child('withdrawals').child(data.child('reqId').val()).child('status').val()!=='pending'&&root.child('rechargeRequests').child(data.child('reqId').val()).child('status').val()!=='pending')))",
+        ".validate": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(newData.hasChildren(['reqId','kind','at'])&&newData.child('reqId').isString()&&newData.child('reqId').val().length<=64&&(newData.child('kind').val()==='withdraw'||newData.child('kind').val()==='recharge')&&newData.child('at').isNumber()&&newData.child('at').val()<=now + 60000)"
+      }
+    },
+    "orderRate": {
+      "$uid": {
+        ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.uid===$uid)",
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.uid===$uid&&(!data.exists()||data.child('at').val()<now - 20000))",
+        ".validate": "newData.hasChildren(['at','refKey'])&&newData.child('at').isNumber()&&newData.child('at').val()<=now + 60000&&newData.child('refKey').isString()&&newData.child('refKey').val().length<=64",
+        "$o": {
+          ".validate": "$o==='at'||$o==='refKey'"
+        }
+      }
+    },
+    "intlConfig": {
+      ".read": true,
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('intl').val()===true)",
+      "countries": {
+        "$c": {
+          ".validate": "newData.hasChildren(['name'])&&newData.child('name').isString()&&newData.child('name').val().length<=90"
+        }
+      },
+      "fees": {
+        "$c": {
+          ".validate": "newData.isNumber()&&newData.val()>=0&&newData.val()<=1000000"
+        }
+      },
+      "notice": {
+        ".validate": "newData.isString()&&newData.val().length<=400"
+      }
+    },
+    "orderArchive": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".indexOn": [
+        "id",
+        "phone",
+        "resellerPhone"
+      ]
+    },
+    "resellerArchive": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      ".indexOn": [
+        "id",
+        "phone",
+        "resellerPhone"
+      ]
+    },
+    "teamIndex": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+      "$phone": {
+        ".read": "auth!=null&&auth.token.email===$phone + '@r.dailydeal.world'&&root.child('resellers').child($phone).child('status').val()==='approved'",
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
+        ".validate": "newData.hasChildren(['updatedAt','members'])&&newData.child('updatedAt').isNumber()"
+      }
+    },
+    "serverState": {
+      ".read": false,
+      ".write": false
+    },
+    "serverConfig": {
+      ".read": false,
+      ".write": false
+    },
+    "backups": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "staff": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$uid": {
+        ".read": "auth!=null&&$uid===auth.uid",
+        ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+        "name": {
+          ".validate": "newData.isString()&&newData.val().length<=100"
+        },
+        "email": {
+          ".validate": "newData.isString()&&newData.val().length<=120"
+        }
+      }
+    },
+    "productSubmissions": {
+      ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('approve').val()===true)||(auth!=null&&query.orderByChild==='submitterUid'&&query.equalTo===auth.uid)",
+      ".indexOn": [
+        "submitterUid",
+        "status"
+      ],
+      "$id": {
+        ".read": "auth!=null&&data.child('submitterUid').val()===auth.uid",
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('approve').val()===true)||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('submit').val()===true&&((!data.exists()&&newData.child('submitterUid').val()===auth.uid&&newData.child('status').val()==='pending')||(data.exists()&&data.child('submitterUid').val()===auth.uid&&data.child('status').val()==='pending'&&(!newData.exists()||(newData.child('submitterUid').val()===auth.uid&&newData.child('status').val()==='pending')))))",
+        ".validate": "newData.hasChildren(['name','price','status'])&&newData.child('name').isString()&&newData.child('name').val().length<=200&&newData.child('price').isNumber()&&(newData.child('status').val()==='pending'||newData.child('status').val()==='approved'||newData.child('status').val()==='rejected')"
+      }
+    },
+    "appConfig": {
+      ".read": true,
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "apkUrl": {
+        ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().beginsWith('https://'))"
+      },
+      "latestBuild": {
+        ".validate": "newData.isNumber()"
+      },
+      "versionName": {
+        ".validate": "newData.isString()&&newData.val().length<=20"
+      },
+      "updateTitle": {
+        ".validate": "newData.isString()&&newData.val().length<=80"
+      },
+      "updateMsg": {
+        ".validate": "newData.isString()&&newData.val().length<=400"
+      },
+      "btnText": {
+        ".validate": "newData.isString()&&newData.val().length<=30"
+      },
+      "enabled": {
+        ".validate": "newData.isBoolean()"
+      },
+      "forceUpdate": {
+        ".validate": "newData.isBoolean()"
+      },
+      "updatedAt": {
+        ".validate": "newData.isNumber()"
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "appInstalls": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$id": {
+        ".write": "auth!=null&&$id.matches(/^[A-Za-z0-9_-]{8,64}$/)",
+        ".validate": "newData.hasChildren(['deviceId','firstSeen','lastSeen','build'])",
+        "deviceId": {
+          ".validate": "newData.isString()&&newData.val()===$id"
+        },
+        "firstSeen": {
+          ".validate": "newData.isNumber()"
+        },
+        "lastSeen": {
+          ".validate": "newData.isNumber()"
+        },
+        "build": {
+          ".validate": "newData.isNumber()"
+        },
+        "versionName": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "model": {
+          ".validate": "newData.isString()&&newData.val().length<=60"
+        },
+        "android": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "phone": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "shopName": {
+          ".validate": "newData.isString()&&newData.val().length<=80"
+        },
+        "name": {
+          ".validate": "newData.isString()&&newData.val().length<=80"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "appClicks": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$id": {
+        ".write": "auth!=null&&$id.matches(/^[A-Za-z0-9_-]{8,64}$/)",
+        ".validate": "newData.hasChildren(['first','last','count'])",
+        "first": {
+          ".validate": "newData.isNumber()"
+        },
+        "last": {
+          ".validate": "newData.isNumber()"
+        },
+        "count": {
+          ".validate": "newData.isNumber()&&newData.val()>=1&&newData.val()<=1000000"
+        },
+        "phone": {
+          ".validate": "newData.isString()&&newData.val().length<=20"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "signupGuard": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "enabled": {
+        ".validate": "newData.isBoolean()"
+      },
+      "maxPerIp": {
+        ".validate": "newData.isNumber()&&newData.val()>=1&&newData.val()<=10"
+      },
+      "maxPerDevice": {
+        ".validate": "newData.isNumber()&&newData.val()>=1&&newData.val()<=10"
+      },
+      "allowIps": {
+        "$k": {
+          ".validate": "newData.isBoolean()"
+        }
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "ipClaims": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$k": {
+        "$s": {
+          ".write": "auth!=null&&$s.matches(/^s([1-9]|10)$/)&&(!data.exists()||data.child('phone').val()===newData.child('phone').val()||(!newData.exists()&&data.child('t').val()>now-300000))",
+          ".validate": "newData.hasChildren(['phone','t'])",
+          "phone": {
+            ".validate": "newData.isString()&&newData.val().length<=20"
+          },
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "ip": {
+            ".validate": "newData.isString()&&newData.val().length<=45"
+          },
+          "dev": {
+            ".validate": "newData.isString()&&newData.val().length<=80"
+          },
+          "via": {
+            ".validate": "newData.isString()&&newData.val().length<=10"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "devClaims": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$k": {
+        "$s": {
+          ".write": "auth!=null&&$s.matches(/^s([1-9]|10)$/)&&(!data.exists()||data.child('phone').val()===newData.child('phone').val()||(!newData.exists()&&data.child('t').val()>now-300000))",
+          ".validate": "newData.hasChildren(['phone','t'])",
+          "phone": {
+            ".validate": "newData.isString()&&newData.val().length<=20"
+          },
+          "t": {
+            ".validate": "newData.isNumber()"
+          },
+          "ip": {
+            ".validate": "newData.isString()&&newData.val().length<=45"
+          },
+          "dev": {
+            ".validate": "newData.isString()&&newData.val().length<=80"
+          },
+          "via": {
+            ".validate": "newData.isString()&&newData.val().length<=10"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "reconAudit": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".indexOn": [
+        "at"
+      ]
+    },
+    "kyc": {
+      ".read": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      "$uid": {
+        ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid)",
+        ".write": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid)",
+        ".validate": "newData.hasChildren()||!newData.exists()"
+      }
+    },
+    "customerPayouts": {
+      "$uid": {
+        ".read": "(auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid)",
+        "$method": {
+          ".write": "(auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('uidMap').child(auth.uid).val()===$uid&&newData.exists()&&(!data.exists()||data.child('locked').val()!==true)&&$method.matches(/^(bkash|nagad|rocket|upay|bank)$/))",
+          ".validate": "(auth.token.email==='omor.faruk.sojol.2@gmail.com')||(newData.hasChildren(['method','number','locked'])&&newData.child('method').val()===$method&&newData.child('locked').val()===true&&newData.child('number').isString()&&newData.child('number').val().length>=6&&newData.child('number').val().length<=30&&newData.child('number').val().matches(/^[0-9A-Za-z\\-]+$/)&&(!newData.child('holder').exists()||(newData.child('holder').isString()&&newData.child('holder').val().length<=80))&&(!newData.child('branch').exists()||(newData.child('branch').isString()&&newData.child('branch').val().length<=80)))"
+        }
+      }
+    },
+    "resellerPayouts": {
+      "$phone": {
+        ".read": "(auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.token.email===$phone+'@r.dailydeal.world')",
+        "$method": {
+          ".write": "(auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&auth.token.email===$phone+'@r.dailydeal.world'&&root.child('resellers').child($phone).child('status').val()==='approved'&&newData.exists()&&(!data.exists()||data.child('locked').val()!==true)&&$method.matches(/^(bkash|nagad|rocket|upay|bank)$/))",
+          ".validate": "(auth.token.email==='omor.faruk.sojol.2@gmail.com')||(newData.hasChildren(['method','number','locked'])&&newData.child('method').val()===$method&&newData.child('locked').val()===true&&newData.child('number').isString()&&newData.child('number').val().length>=6&&newData.child('number').val().length<=30&&newData.child('number').val().matches(/^[0-9A-Za-z\\-]+$/)&&(!newData.child('holder').exists()||(newData.child('holder').isString()&&newData.child('holder').val().length<=80))&&(!newData.child('branch').exists()||(newData.child('branch').isString()&&newData.child('branch').val().length<=80)))"
+        }
+      }
+    },
+    "payoutAudit": {
+      ".read": "auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+      ".write": "auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    }
+  }
+}

@@ -4,6 +4,7 @@
 import express from 'express';
 import { HttpError, wrap, makeLimiter, jsonOnly } from './cj-safe.js';
 import { createDbz } from './dbz-core.js';
+import { createPriceAudit } from './price-audit.js';
 import { log as slog } from './log.js';
 
 const errHandler = (err, req, res, next) => {            // eslint-disable-line no-unused-vars
@@ -15,6 +16,7 @@ const errHandler = (err, req, res, next) => {            // eslint-disable-line 
 
 export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, fetchImpl, now, sleep }) {
   const core = createDbz({ store, newKey, encKey, env, ...(fetchImpl ? { fetchImpl } : {}), ...(now ? { now } : {}), ...(sleep ? { sleep } : {}) });
+  const audit = createPriceAudit({ store, env, ...(now ? { now } : {}) });   // শুধু পড়া; চেকআউট আটকায় না
   // সবার জন্য খোলা, কোনো গোপন তথ্য নেই: অ্যাডমিন প্যানেল জানতে পারে মডিউলটি এই সার্ভারে আছে কিনা
   app.get('/api/dbz/ping', (_q, res) => res.json({ ok: true, module: 'dropbazarbd', ver: 1 }));
   const A = express.Router();
@@ -23,6 +25,10 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   A.use((req, res, next) => (req.method === 'GET' ? next() : writeLimit(req, res, next)));
   const by = (req) => req.user.email;
   const ok = (res, o = {}) => res.json({ ok: true, ...o });
+
+  /* ----- অর্ডার-মূল্য অডিট: রিপোর্ট ও ম্যানুয়াল রান (শুধু অ্যাডমিন) ----- */
+  A.get('/price-audit', wrap(async (req, res) => ok(res, await audit.report(Number(req.query.limit) || 50))));
+  A.post('/price-audit/run', wrap(async (_req, res) => ok(res, { result: await audit.run() })));
 
   /* ----- সংযোগ / সেটিংস / গোপন তথ্য ----- */
   A.get('/status', wrap(async (req, res) => ok(res, { ...(await core.status()), webhookUrl: (env.RENDER_EXTERNAL_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '') + '/api/webhooks/dropbazar' })));
@@ -124,5 +130,6 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   const t3 = setInterval(() => core.pollOrders().catch(() => {}), 10 * 60e3); if (t3.unref) t3.unref();
   const t0 = setTimeout(() => core.reconcileStale().then(() => core.backfillIds()).then(() => core.backfillGroupReps()).catch(() => {}), 8000); if (t0.unref) t0.unref();   // সার্ভার চালু হলে একবার: পুরনো পণ্যে আইডি/SKU বসানো
   const t2 = setInterval(() => core.cleanup().catch(() => {}), 6 * 3600e3); if (t2.unref) t2.unref();
+  const t4 = setInterval(() => audit.run().catch(() => {}), 15 * 60e3); if (t4.unref) t4.unref();   // অর্ডার-মূল্য অডিট (নতুন অর্ডার, চেকপয়েন্ট সহ)
   return core;
 }

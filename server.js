@@ -33,6 +33,16 @@ process.on('unhandledRejection', (e) => log('error', 'unhandledRejection', { err
 let mountDbz = null, dbzLoadErr = '';
 try { ({ mountDbz } = await import('./route-dbz.js')); }
 catch (e) { dbzLoadErr = String(e && e.message).replace(/\s+/g, ' ').slice(0, 160); console.error('DropBazarBD ফাইল লোড ব্যর্থ: ' + dbzLoadErr); }
+// নতুন মডিউলগুলোও আলাদা লোড: ফাইল ভেঙে গেলে শুধু ওই রুট বন্ধ থাকে, বাকি সার্ভার চলে
+let mountCustomerWithdraw = null, mountAdminSearch = null, mountAdminData = null, mountPayout = null;
+try { ({ mountPayout } = await import('./route-payout.js')); }
+catch (e) { console.error('পেআউট অ্যাকাউন্ট ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
+try { ({ mountCustomerWithdraw } = await import('./route-customer-withdraw.js')); }
+catch (e) { console.error('কাস্টমার উইথড্র ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
+try { ({ mountAdminSearch } = await import('./route-admin-search.js')); }
+catch (e) { console.error('অ্যাডমিন সার্চ ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
+try { ({ mountAdminData } = await import('./route-admin-data.js')); }
+catch (e) { console.error('অ্যাডমিন ডেটা ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
 // ৩-জেনারেশন রেফারেল (/api/referral/*) — app.js এর 'extra' হুক দিয়ে সঠিক জায়গায় বসে
 const extra = (app) => {
   try { mountReferral(app, { admin, adminEmail: cfg.adminEmail }); }
@@ -41,6 +51,22 @@ const extra = (app) => {
   try {
     mountCj(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), newKey: (p) => admin.database().ref(p).push().key });
   } catch (e) { console.error('CJ মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
+  // গ্রাহকের ওয়ালেট উইথড্র (/api/customer/withdraw/*) — ব্যালেন্স কাটা শুধু এখান থেকে; ব্যর্থ হলেও বাকি সার্ভার চলবে
+  if (mountCustomerWithdraw) try {
+    mountCustomerWithdraw(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), newKey: (p) => admin.database().ref(p).push().key });
+  } catch (e) { console.error('কাস্টমার উইথড্র মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
+  // অ্যাডমিন সার্ভার-সাইড সার্চ (/api/admin/search) — শুধু পড়া
+  if (mountAdminSearch) try {
+    mountAdminSearch(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()) });
+  } catch (e) { console.error('অ্যাডমিন সার্চ মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
+  // রিসেলার স্টেটমেন্ট ও trxId যাচাই (/api/admin/reseller-statement, /api/admin/trx-check) — শুধু পড়া
+  if (mountAdminData) try {
+    mountAdminData(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()) });
+  } catch (e) { console.error('অ্যাডমিন ডেটা মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
+  // পেআউট অ্যাকাউন্ট লক — অ্যাডমিন আনলক/নতুন নম্বর সেট + অডিট (/api/admin/payouts/*)
+  if (mountPayout) try {
+    mountPayout(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), newKey: (p) => admin.database().ref(p).push().key });
+  } catch (e) { console.error('পেআউট মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
   // DropBazarBD বাংলাদেশ রিসেলিং API (/api/admin/dbz/*, /api/webhooks/dropbazar) — আলাদা; ব্যর্থ হলেও OTP/রেফারেল/CJ চলতেই থাকবে
   const dbzFail = (msg) => { console.error('DropBazarBD মাউন্ট ব্যর্থ: ' + msg); app.get('/api/dbz/ping', (_q, res) => res.status(200).json({ ok: false, module: 'dropbazarbd', error: msg })); };
   if (!mountDbz) dbzFail(dbzLoadErr || 'route-dbz.js লোড হয়নি');
