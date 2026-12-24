@@ -34,7 +34,12 @@ let mountDbz = null, dbzLoadErr = '';
 try { ({ mountDbz } = await import('./route-dbz.js')); }
 catch (e) { dbzLoadErr = String(e && e.message).replace(/\s+/g, ' ').slice(0, 160); console.error('DropBazarBD ফাইল লোড ব্যর্থ: ' + dbzLoadErr); }
 // নতুন মডিউলগুলোও আলাদা লোড: ফাইল ভেঙে গেলে শুধু ওই রুট বন্ধ থাকে, বাকি সার্ভার চলে
-let mountCustomerWithdraw = null, mountAdminSearch = null, mountAdminData = null, mountPayout = null;
+let mountCustomerWithdraw = null, mountAdminSearch = null, mountAdminData = null, mountPayout = null, mountApiLedger = null;
+try { ({ mountApiLedger } = await import('./api-ledger.js')); }
+catch (e) { console.error('API ওয়ালেট ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
+let mountOrderNotes = null;
+try { ({ mountOrderNotes } = await import('./order-notes.js')); }
+catch (e) { console.error('CEO ডেস্ক ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
 try { ({ mountPayout } = await import('./route-payout.js')); }
 catch (e) { console.error('পেআউট অ্যাকাউন্ট ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
 try { ({ mountCustomerWithdraw } = await import('./route-customer-withdraw.js')); }
@@ -67,6 +72,14 @@ const extra = (app) => {
   if (mountPayout) try {
     mountPayout(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), newKey: (p) => admin.database().ref(p).push().key });
   } catch (e) { console.error('পেআউট মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
+  // API রিসেলিং ওয়ালেট ও রিকনসিলিয়েশন (/api/admin/api-ledger/*) — শুধু অ্যাডমিন; পুরনো অর্ডার backfill দিয়ে আলাদা করে
+  if (mountApiLedger) try {
+    mountApiLedger(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()) });
+  } catch (e) { console.error('API ওয়ালেট মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
+  // CEO এস্কেলেশন ডেস্ক (/api/admin/order-notes/*) — মেইন অ্যাডমিন + staff perms.ceo; ইন্টারনাল নোট শুধু orderNotes নোডে
+  if (mountOrderNotes) try {
+    mountOrderNotes(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), adminEmail: cfg.adminEmail });
+  } catch (e) { console.error('CEO ডেস্ক মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
   // DropBazarBD বাংলাদেশ রিসেলিং API (/api/admin/dbz/*, /api/webhooks/dropbazar) — আলাদা; ব্যর্থ হলেও OTP/রেফারেল/CJ চলতেই থাকবে
   const dbzFail = (msg) => { console.error('DropBazarBD মাউন্ট ব্যর্থ: ' + msg); app.get('/api/dbz/ping', (_q, res) => res.status(200).json({ ok: false, module: 'dropbazarbd', error: msg })); };
   if (!mountDbz) dbzFail(dbzLoadErr || 'route-dbz.js লোড হয়নি');

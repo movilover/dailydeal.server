@@ -6,6 +6,7 @@ import { HttpError, wrap, makeLimiter, jsonOnly } from './cj-safe.js';
 import { createDbz } from './dbz-core.js';
 import { createPriceAudit } from './price-audit.js';
 import { log as slog } from './log.js';
+import { guardedBooking } from './booking-guard.js';
 
 const errHandler = (err, req, res, next) => {            // eslint-disable-line no-unused-vars
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 500;
@@ -107,7 +108,12 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   /* ----- অর্ডার (প্রিভিউ → অ্যাডমিন কনফার্ম → সাবমিট) ----- */
   A.get('/orders', wrap(async (_q, res) => ok(res, { list: await core.listOrders() })));
   A.post('/orders/prepare', wrap(async (req, res) => ok(res, { prep: await core.prepareOrder(req.body && req.body.orderKey, { district_id: req.body && req.body.district_id, thana_id: req.body && req.body.thana_id, address: req.body && req.body.address }, by(req)) })));
-  A.post('/orders/submit', wrap(async (req, res) => ok(res, { order: await core.submitOrder(req.body && req.body.orderKey, req.body || {}, by(req)) })));
+  // বুকিং গার্ড: idempotencyKey + অর্ডার-লক; ডাবল ক্লিক/রিট্রাইতে সাপ্লায়ারে একটিই অর্ডার যায় (booking-guard.js)
+  A.post('/orders/submit', wrap(async (req, res) => {
+    const b = req.body || {};
+    const r = await guardedBooking(store, { orderKey: b.orderKey, idempotencyKey: b.idempotencyKey, run: () => core.submitOrder(b.orderKey, b, by(req)) });
+    ok(res, { order: r.result, replayed: r.replayed });
+  }));
   A.post('/orders/cancel', wrap(async (req, res) => ok(res, await core.cancelOrder(req.body && req.body.orderKey, by(req)))));
   A.post('/orders/poll', wrap(async (_q, res) => ok(res, await core.pollOrders())));
   A.post('/orders/refresh', wrap(async (req, res) => ok(res, await core.refreshOrder(req.body && req.body.orderKey))));
