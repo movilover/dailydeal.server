@@ -150,9 +150,14 @@ export default function mountReferral(app, opts) {
         }
       }
 
+      // কোড: RS + ফোনের শেষ ৪ ডিজিট; সংঘর্ষ হলে অটো সাফিক্স (A-H), শেষে পুরনো র‍্যান্ডম কোড
+      const tail = String(phone).replace(/\D/g, '').slice(-4);
+      const cands = [];
+      if (tail.length === 4) { cands.push('RS' + tail); for (const ch of 'ABCDEFGH') cands.push('RS' + tail + ch); }
+      for (let i = 0; i < 8; i++) cands.push(genCode());
       let code = '';
-      for (let i = 0; i < 8 && !code; i++) {
-        const c = genCode();
+      for (const c of cands) {
+        if (code) break;
         const r = await db.ref('customerRefCodes/' + c).transaction((x) => (x ? undefined : cid));
         if (r.committed) code = c;
       }
