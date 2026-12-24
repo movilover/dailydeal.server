@@ -23,6 +23,8 @@ export const CATEGORIES = {
   return: 'রিটার্ন/নেবে না',
 };
 export const OUTCOMES = ['Pending', 'Completed', 'Returned'];
+// CEO সিদ্ধান্ত: নেবে / নেবে না / বাতিল (রেকর্ড মাত্র; অর্ডারের স্ট্যাটাস/স্টক/ওয়ালেট বদলায় না)
+export const DECISIONS = { accept: 'নেবে', reject: 'নেবে না', cancel: 'বাতিল' };
 const hasCat = (c) => typeof c === 'string' && Object.prototype.hasOwnProperty.call(CATEGORIES, c);
 
 const KEY_RE = /^[A-Za-z0-9_-]{1,80}$/;
@@ -59,6 +61,8 @@ export function snapOf(o) {
     image: sv(img, 2000) || null,
     itemName: sv(first.name, 200) || null,
     total: nv(o.total),
+    district: sv(o.district, 80) || null,
+    division: sv(o.division, 80) || null,
   };
 }
 
@@ -101,9 +105,10 @@ function rowOf(key, n) {
     resellerShare: !!n.resellerShare,
     resellerMissingShare: !!n.resellerMissingShare,
     category: n.category || null,
+    decision: n.decision || null,
     outcome: n.outcome || 'Pending',
     confirmation: n.confirmation
-      ? { text: n.confirmation.text, category: n.confirmation.category, outcome: n.confirmation.outcome, by: n.confirmation.by, at: n.confirmation.at }
+      ? { text: n.confirmation.text, category: n.confirmation.category, outcome: n.confirmation.outcome, decision: n.confirmation.decision || null, by: n.confirmation.by, at: n.confirmation.at }
       : null,
     last: last ? { by: last.by, text: last.text, at: last.at, sys: !!last.sys } : null,
     updatedAt: n.updatedAt || 0,
@@ -399,12 +404,14 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
 
   // CEO কনফার্মেশন: বর্ণনা + ক্যাটাগরি + আউটকাম; মেইন অ্যাডমিনের সেকশনে স্পষ্টভাবে দেখাবে
   app.post(`${B}/confirm`, limiter, guard, only('ceo'), jsonOnly, wrap(async (req, res) => {
-    const { orderId, text, category, outcome } = req.body || {};
+    const { orderId, text, category, outcome, decision } = req.body || {};
     if (!isKey(orderId)) return E(res, 400, 'BAD_ID');
     const body = txt(text);
     if (body.length < 3 || body.length > MAX_TEXT) return E(res, 400, 'TEXT_LEN');
     if (!hasCat(category)) return E(res, 400, 'BAD_CATEGORY');
     if (!OUTCOMES.includes(outcome)) return E(res, 400, 'BAD_OUTCOME');
+    const dec = decision == null || decision === '' ? null : decision;
+    if (dec !== null && !Object.prototype.hasOwnProperty.call(DECISIONS, dec)) return E(res, 400, 'BAD_DECISION');
     const t = now();
     const path = `${NOTES_ROOT}/${orderId}`;
     let missing = false;
@@ -414,11 +421,12 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
       const n = { ...cur };
       n.category = category;
       n.outcome = outcome;
-      n.confirmation = { text: body, category, outcome, by: 'ceo', at: t };
+      n.confirmation = { text: body, category, outcome, decision: dec, by: 'ceo', at: t };
+      n.decision = dec;
       n.status = outcome === 'Pending' ? 'open' : 'resolved';
       n.resolvedAt = n.status === 'resolved' ? t : null;
       n.unreadAdmin = true;
-      n.thread = addMsg(n, { by: 'ceo', text: `[${CATEGORIES[category]}] ${outcome}: ${body}`, quick: false, sys: false }, t);
+      n.thread = addMsg(n, { by: 'ceo', text: `[${CATEGORIES[category]}] ${outcome}${dec ? ' · ' + DECISIONS[dec] : ''}: ${body}`, quick: false, sys: false }, t);
       n.updatedAt = t;
       return n;
     });
