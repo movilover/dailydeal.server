@@ -273,6 +273,14 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
   }));
 
   // ডেলিভারি রাইডারের নম্বর (শুধু মেইন অ্যাডমিন): খালি পাঠালে মুছে যায়। CEO ইনভয়েসে কল বাটন হিসেবে দেখায়
+  // নোট লেখা: transaction-এর বদলে পড়ে-যাচাই-লেখা (CEO/অ্যাডমিন একাই লেখে; Firebase-এর প্রথম পাসে null দিয়ে abort এড়াতে)
+  const readThenWrite = async (path, fn) => {
+    const cur = await store.get(path);
+    const out = fn(cur);
+    if (out === undefined) return { committed: false, value: cur };
+    await store.set(path, out);
+    return { committed: true, value: out };
+  };
   app.post(`${B}/rider`, limiter, guard, only('owner'), jsonOnly, wrap(async (req, res) => {
     const { orderId, phone } = req.body || {};
     if (!isKey(orderId)) return E(res, 400, 'BAD_ID');
@@ -280,7 +288,7 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     if (raw !== '' && !/^\+?[0-9][0-9 \-]{5,18}[0-9]$/.test(raw)) return E(res, 400, 'BAD_PHONE');
     const t = now();
     let missing = false;
-    const r = await store.transaction(`${NOTES_ROOT}/${orderId}`, (cur) => {
+    const r = await readThenWrite(`${NOTES_ROOT}/${orderId}`, (cur) => {
       missing = !cur;
       if (!cur) return undefined;
       const n = { ...cur, riderPhone: raw || null, updatedAt: t };
@@ -305,7 +313,7 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     const by = req.notesRole === 'ceo' ? 'ceo' : 'admin';
     const t = now();
     let missing = false;
-    const r = await store.transaction(`${NOTES_ROOT}/${orderId}`, (cur) => {
+    const r = await readThenWrite(`${NOTES_ROOT}/${orderId}`, (cur) => {
       missing = !cur;
       if (!cur) return undefined;
       const n = { ...cur };
@@ -329,7 +337,7 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     const by = req.notesRole === 'ceo' ? 'ceo' : 'admin';
     const t = now();
     let missing = false;
-    const r = await store.transaction(`${NOTES_ROOT}/${orderId}`, (cur) => {
+    const r = await readThenWrite(`${NOTES_ROOT}/${orderId}`, (cur) => {
       missing = !cur;
       if (!cur) return undefined;
       const n = { ...cur };
@@ -359,7 +367,7 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     if (!o0) return E(res, 404, 'ORDER_NOT_FOUND');
     const snap = snapOf(o0);
     // নির্দেশ ছাড়াও CEO সরাসরি রিটার্ন ধরতে পারবে: নোট না থাকলে এখানেই তৈরি হয়
-    const r = await store.transaction(path, (cur) => {
+    const r = await readThenWrite(path, (cur) => {
       const n = cur
         ? { ...cur }
         : { orderId, createdAt: t, ret: null, resellerShare: false, unreadCeo: false, unreadAdmin: false, thread: {} };
@@ -386,7 +394,7 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     if (!isKey(orderId)) return E(res, 400, 'BAD_ID');
     const t = now();
     let err = null;
-    const r = await store.transaction(`${NOTES_ROOT}/${orderId}`, (cur) => {
+    const r = await readThenWrite(`${NOTES_ROOT}/${orderId}`, (cur) => {
       if (!cur) { err = 'NOTE_NOT_FOUND'; return undefined; }
       if (!cur.ret) { err = 'NO_RETURN_NOTE'; return undefined; }
       if (cur.ret.confirmed) { err = 'ALREADY_CONFIRMED'; return undefined; }
@@ -421,7 +429,7 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     }
     const next = { ...note, [flag]: share };
     const shareActive = kind === 'return' ? await syncShare(store, orderId, next, o) : await syncMissingShare(store, orderId, next, o);
-    const r = await store.transaction(path, (cur) => {
+    const r = await readThenWrite(path, (cur) => {
       if (!cur) return undefined;
       const n = { ...cur, [flag]: share, updatedAt: t };
       n.thread = addMsg(n, { by, text: (kind === 'return' ? 'রিটার্ন নোট' : 'প্রোডাক্ট মিসিং নোট') + (share ? ' রিসেলারকে শেয়ার চালু' : ' রিসেলারের ভিউ থেকে সরানো'), quick: false, sys: true }, t);
@@ -439,7 +447,7 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     const by = req.notesRole === 'ceo' ? 'ceo' : 'admin';
     const t = now();
     let missing = false;
-    const r = await store.transaction(`${NOTES_ROOT}/${orderId}`, (cur) => {
+    const r = await readThenWrite(`${NOTES_ROOT}/${orderId}`, (cur) => {
       missing = !cur;
       if (!cur) return undefined;
       const n = { ...cur, category: hasCat(category) ? category : null, updatedAt: t };
@@ -465,7 +473,7 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     const t = now();
     const path = `${NOTES_ROOT}/${orderId}`;
     let missing = false;
-    const r = await store.transaction(path, (cur) => {
+    const r = await readThenWrite(path, (cur) => {
       missing = !cur;
       if (!cur) return undefined;
       const n = { ...cur };

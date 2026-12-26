@@ -1171,9 +1171,14 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
           <div class="rounded-xl p-3" style="border:1.5px solid #E5E7EB">
             <p class="text-[11px] font-bold mb-1" style="color:#6B7280">গ্রাহক</p>
             <p class="font-bold text-sm" x-text="ceoO.customerName||'—'"></p>
-            <div class="flex items-center gap-2 mt-2 flex-wrap">
-              <a :href="'tel:'+ceoO.phone" x-show="ceoO.phone" class="inline-flex items-center gap-2 text-sm font-bold px-3 py-2 rounded-xl" style="background:#15803D;color:#fff"><i class="fa-solid fa-phone"></i> <span x-text="ceoO.phone"></span></a>
-              <span class="text-xs" x-show="!ceoO.phone" style="color:#6B7280">ফোন নম্বর নেই</span>
+            <div class="flex items-stretch gap-2 mt-2">
+              <div class="flex-1 min-w-0 flex items-center gap-3 rounded-xl p-2.5" style="background:#F0FDF4;border:1.5px solid #BBF7D0" x-show="ceoO.phone">
+                <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:#15803D;color:#fff"><i class="fa-solid fa-user"></i></span>
+                <span class="flex-1 min-w-0"><span class="block text-[11px] font-bold" style="color:#166534">কাস্টমার নম্বর</span><span class="block text-sm font-bold font-mono" style="color:#111" x-text="ceoO.phone"></span></span>
+                <button type="button" class="text-xs px-2 py-1 rounded-lg" style="color:#166534;border:1px solid #86EFAC" @click="ceoCopy(ceoO.phone)" aria-label="নম্বর কপি"><i class="fa-regular fa-copy"></i></button>
+              </div>
+              <a :href="'tel:'+ceoO.phone" x-show="ceoO.phone" class="inline-flex items-center justify-center w-14 rounded-xl" style="background:#15803D;color:#fff" aria-label="কাস্টমারকে কল করুন"><i class="fa-solid fa-phone text-lg"></i></a>
+              <span class="text-xs self-center" x-show="!ceoO.phone" style="color:#6B7280">ফোন নম্বর নেই</span>
             </div>
             <p class="text-xs mt-2" style="white-space:pre-line"><b>ঠিকানা:</b> <span x-text="ceoO.address||'—'"></span></p>
             <p class="text-xs"><b>জেলা / বিভাগ:</b> <span x-text="(ceoO.district||'—')+' · '+(ceoO.division||'—')"></span></p>
@@ -1211,11 +1216,9 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
               <button type="button" class="btn-primary text-xs" :disabled="ceo.saving" @click="rpRiderSave()"><i class="fa-solid fa-motorcycle"></i> সেভ</button>
             </div>
           </div>
-          <div class="rounded-xl p-3" style="background:#FEF3C7;border:1px solid #FCD34D">
-            <p class="text-[11px] font-bold" style="color:#92400E">কুরিয়ার নোট</p>
-            <p class="text-sm" style="color:#78350F;white-space:pre-wrap" x-text="ceoO.courierNote||'—'"></p>
-            <p class="text-[11px] font-bold mt-2" style="color:#92400E">মেইন অ্যাডমিনের নির্দেশ</p>
-            <p class="text-sm" style="color:#78350F;white-space:pre-wrap" x-text="(ceo.detail&&ceo.detail.note&&ceo.detail.note.instruction)||'—'"></p>
+          <div class="rounded-xl p-3" style="background:#FEF3C7;border:1px solid #FCD34D" x-show="ceo.detail&&ceo.detail.note&&ceo.detail.note.instruction">
+            <p class="text-[11px] font-bold" style="color:#92400E"><i class="fa-solid fa-note-sticky mr-1"></i>মেইন অ্যাডমিনের নোট</p>
+            <p class="text-sm mt-1" style="color:#78350F;white-space:pre-wrap;word-break:break-word" x-text="ceo.detail.note.instruction"></p>
           </div>
           <div class="space-y-2 max-h-56 overflow-auto" x-show="ceo.detail&&ceo.detail.note">
             <template x-for="m in ((ceo.detail&&ceo.detail.note&&ceo.detail.note.thread)||[])" :key="'ivt'+m.id">

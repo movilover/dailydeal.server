@@ -36,7 +36,7 @@ export function buildApp({ cfg, store, adminAuth, appCheck, http = makeHttp(), n
   app.use(express.json({ limit: '32kb' }));
   const allowed = new Set(cfg.origins);
   // /healthz সবার জন্য খোলা এবং যেকোনো Origin-এ উত্তর দেয়; শুধু জানায় কলারের Origin অনুমোদিত কিনা। অ্যাডমিন প্যানেল এ থেকে CORS-ভুল ধরে।
-  app.get('/healthz', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); const o = req.headers.origin; sendJson(res, 200, { ok: true, t: now(), originAllowed: o ? allowed.has(o) : null, ip: req.ip }); });
+  app.get('/healthz', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); const o = req.headers.origin; sendJson(res, 200, { ok: true, commit: process.env.RENDER_GIT_COMMIT || null, t: now(), originAllowed: o ? allowed.has(o) : null, ip: req.ip }); });
   // Keep-alive: UptimeRobot/cron-job.org প্রতি ৫ মিনিটে এটা কল করবে (ডাটাবেস ছোঁয় না, ফ্লাড-গার্ডে গোনা হয় না)
   app.get('/ping', (_q, res) => { res.setHeader('Cache-Control', 'no-store'); res.statusCode = 204; res.end(); });
   app.use((req, res, next) => { const o = req.headers.origin; if (o && !allowed.has(o)) return sendJson(res, 403, { ok: false, code: 'ORIGIN' }); next(); });
