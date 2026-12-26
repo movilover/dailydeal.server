@@ -227,7 +227,7 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     const snap = snapOf(o);
     const patch = {};
     const seen = req.notesRole === 'ceo' ? 'unreadCeo' : 'unreadAdmin';
-    if (n[seen]) patch[seen] = false;
+    if (n[seen] && req.query.peek !== '1') patch[seen] = false;
     if (snap && JSON.stringify(snap) !== JSON.stringify(n.snap || null)) patch.snap = snap;
     if (Object.keys(patch).length) await store.update(path, patch);
     const m = { ...n, ...patch };

@@ -3828,29 +3828,18 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
       <div class="dd-card-sm p-3" x-show="canTab('dues')"><p class="text-xs" style="color:var(--fg3)"><i class="fa-solid fa-hand-holding-dollar mr-1"></i>মোট বাকি</p><p class="font-display text-2xl" :style="totalResellerDue>0?'color:#DC2626':'color:var(--fg)'" x-text="'৳'+totalResellerDue.toLocaleString('bn-BD')"></p></div>
     </div>
     <!-- ══ রিপোর্ট (CEO ড্যাশবোর্ড): পেন্ডিং / প্রসেসিং / ডেলিভারি ══ -->
-    <section class="dd-card-sm p-3 mb-4" id="ceo-reports" x-show="canTab('ceo')" x-cloak x-init="rpPoll()">
-      <div class="flex items-center gap-2 mb-3">
-        <b class="text-sm flex-1" style="color:var(--fg)"><i class="fa-solid fa-file-invoice mr-1"></i>রিপোর্ট</b>
+    <section class="dd-card-sm mb-4 overflow-hidden" id="ceo-reports" x-show="canTab('ceo')" x-cloak x-init="rpPoll()" style="border:1.5px solid #FCA5A5;padding:0">
+      <button type="button" class="w-full flex items-center gap-3 p-3 text-left" style="background:#FEF2F2" @click="goTab('ceo')" aria-label="অর্ডার রিপোর্ট খুলুন">
+        <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:#DC2626;color:#fff"><i class="fa-solid fa-file-circle-exclamation"></i></span>
+        <span class="flex-1 min-w-0"><b class="block text-sm" style="color:#991B1B">অর্ডার রিপোর্ট</b><span class="block text-[11px]" style="color:#B91C1C">CEO থেকে আসা রিপোর্ট ও সিদ্ধান্ত</span></span>
         <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background:#DC2626;color:#fff" x-show="rpCounts.pending>0" x-text="rpCounts.pending+' নতুন'"></span>
-        <button type="button" class="btn-ghost text-xs" aria-label="রিফ্রেশ" @click="rpLoad()"><i class="fa-solid fa-rotate"></i></button>
+        <i class="fa-solid fa-chevron-right" style="color:#B91C1C"></i>
+      </button>
+      <div class="grid grid-cols-3 text-center text-xs" style="border-top:1px solid #FECACA">
+        <div class="py-2"><b class="block text-base" style="color:#991B1B" x-text="rpCounts.pending"></b>পেন্ডিং</div>
+        <div class="py-2" style="border-left:1px solid #FECACA"><b class="block text-base" style="color:#1E3A8A" x-text="rpCounts.processing"></b>প্রসেসিং</div>
+        <div class="py-2" style="border-left:1px solid #FECACA"><b class="block text-base" style="color:#15803D" x-text="rpCounts.done"></b>ডেলিভারি</div>
       </div>
-      <div class="grid grid-cols-3 gap-2 mb-3">
-        <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="rp.tab==='pending'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="rp.tab='pending'">পেন্ডিং <b x-text="rpCounts.pending"></b></button>
-        <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="rp.tab==='processing'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="rp.tab='processing'">প্রসেসিং <b x-text="rpCounts.processing"></b></button>
-        <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="rp.tab==='done'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="rp.tab='done'">ডেলিভারি <b x-text="rpCounts.done"></b></button>
-      </div>
-      <p class="text-xs font-bold mb-2" style="color:#B91C1C" x-show="rp.err" x-text="rp.err"></p>
-      <p class="text-xs" x-show="!rpVisible.length" style="color:var(--fg3)">এই ট্যাবে কোনো রিপোর্ট নেই।</p>
-      <template x-for="it in rpVisible.slice(0,3)" :key="'rp'+it.orderId">
-        <button type="button" class="w-full text-left p-2 rounded-xl mb-2 flex items-start gap-2" style="background:var(--bg2)" @click="rpOpen(it.orderId)">
-          <div class="flex-1 min-w-0">
-            <p class="text-xs font-bold" style="color:var(--fg)">অর্ডার #<span x-text="(it.snap&&it.snap.orderNo)||it.orderId"></span> · <span x-text="(it.snap&&it.snap.customerName)||'—'"></span></p>
-            <p class="text-[11px] truncate" style="color:var(--fg2)" x-text="ceoLabel(it.category)+' · '+((it.last&&it.last.text)||it.instruction||'')"></p>
-          </div>
-          <span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background:#DC2626" x-show="ceoMineUnread(it)"></span>
-        </button>
-      </template>
-      <button type="button" class="w-full text-xs font-bold py-2.5 rounded-xl mt-1" style="background:var(--accentL);color:var(--accent);border:none" @click="goTab('ceo')">সব রিপোর্ট দেখুন ( <span x-text="(rp.items||[]).length"></span> ) ›</button>
     </section>
     <!-- ══ রিপোর্ট ইনভয়েস (একটি রিপোর্টের সম্পূর্ণ বিবরণ + সিদ্ধান্ত) ══ -->
     <div x-show="rp.inv" x-cloak class="fixed inset-0 z-[9999] flex items-stretch sm:items-center justify-center sm:p-3" style="background:rgba(0,0,0,.5)" @click.self="rpClose()">
@@ -3875,10 +3864,13 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
             <p class="text-xs mt-2" style="white-space:pre-line"><b>ঠিকানা:</b> <span x-text="ceoO.address||'—'"></span></p>
             <p class="text-xs"><b>জেলা / বিভাগ:</b> <span x-text="(ceoO.district||'—')+' · '+(ceoO.division||'—')"></span></p>
             <p class="text-xs" x-show="ceoO.payMethod"><b>পেমেন্ট:</b> <span x-text="ceoO.payMethod"></span></p>
-            <div class="flex items-center gap-2 mt-2 flex-wrap" x-show="ceoO.resellerPhone">
-              <span class="text-xs"><b>রিসেলার:</b></span>
-              <a :href="'tel:'+ceoO.resellerPhone" class="inline-flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-xl" style="border:1.5px solid #15803D;color:#15803D"><i class="fa-solid fa-phone"></i> <span x-text="ceoO.resellerPhone"></span></a>
-              <button type="button" class="inline-flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-xl" style="background:var(--accentL);color:var(--accent);border:none" @click="rpClose();openRP(ceoO.resellerPhone)"><i class="fa-solid fa-user-tie"></i> রিসেলার প্রোফাইল</button>
+            <div class="flex items-stretch gap-2 mt-2" x-show="ceoO.resellerPhone">
+              <button type="button" class="flex-1 min-w-0 flex items-center gap-3 rounded-xl p-2.5 text-left" style="background:#EFF6FF;border:1.5px solid #BFDBFE" @click="rpClose();openRP(ceoO.resellerPhone)">
+                <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:#1E3A8A;color:#fff"><i class="fa-solid fa-id-card"></i></span>
+                <span class="flex-1 min-w-0"><span class="block text-[11px] font-bold" style="color:#1E3A8A">রিসেলার</span><span class="block text-sm font-bold truncate" style="color:#111" x-text="getResellerName(ceoO.resellerPhone)||ceoO.resellerPhone"></span></span>
+                <span class="text-xs font-bold" style="color:#1E3A8A">প্রোফাইল ›</span>
+              </button>
+              <a :href="'tel:'+ceoO.resellerPhone" class="inline-flex items-center justify-center w-12 rounded-xl" style="border:1.5px solid #15803D;color:#15803D" aria-label="রিসেলারকে কল করুন"><i class="fa-solid fa-phone"></i></a>
             </div>
           </div>
           <div class="rounded-xl p-3" style="border:1.5px solid #E5E7EB">
@@ -3893,9 +3885,17 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
             <p class="text-xs" x-show="!(ceoO.items||[]).length" style="color:#6B7280">পণ্যের তথ্য নেই</p>
             <div class="flex justify-between text-sm font-bold mt-2 pt-2" style="border-top:1px dashed #D1D5DB"><span>মোট</span><span x-text="'৳'+(ceoO.total||0)"></span></div>
           </div>
-          <div class="rounded-xl p-3 flex items-center gap-3 flex-wrap" style="border:1.5px solid #E5E7EB" x-show="ceo.detail&&ceo.detail.note&&ceo.detail.note.riderPhone">
-            <div class="flex-1 min-w-0"><p class="text-[11px] font-bold" style="color:#6B7280">ডেলিভারি রাইডার</p><p class="text-sm font-bold font-mono" x-text="ceo.detail&&ceo.detail.note?ceo.detail.note.riderPhone:''"></p></div>
-            <a :href="'tel:'+(ceo.detail&&ceo.detail.note?ceo.detail.note.riderPhone:'')" class="inline-flex items-center gap-2 text-sm font-bold px-3 py-2 rounded-xl" style="background:#15803D;color:#fff"><i class="fa-solid fa-phone"></i> কল করুন</a>
+          <div class="rounded-xl p-3 space-y-2" style="border:1.5px solid #E5E7EB">
+            <div class="flex items-center gap-3 flex-wrap">
+              <div class="flex-1 min-w-0"><p class="text-[11px] font-bold" style="color:#6B7280">ডেলিভারি রাইডার / কুরিয়ার নাম্বার</p>
+                <p class="text-sm font-bold font-mono" x-show="ceoRiderPhone" x-text="ceoRiderPhone"></p>
+                <p class="text-sm" style="color:#9CA3AF" x-show="!ceoRiderPhone">নাম্বার দেওয়া হয়নি</p></div>
+              <a x-show="ceoRiderPhone" :href="'tel:'+ceoRiderPhone" class="inline-flex items-center gap-2 text-sm font-bold px-3 py-2 rounded-xl" style="background:#15803D;color:#fff"><i class="fa-solid fa-phone"></i> কল করুন</a>
+            </div>
+            <div class="flex gap-2" x-show="ceoIsOwner">
+              <input class="dd-input flex-1" x-model="rpRiderIn" placeholder="রাইডারের নাম্বার (খালি রাখলে মুছে যাবে)" inputmode="tel"/>
+              <button type="button" class="btn-primary text-xs" :disabled="ceo.saving" @click="rpRiderSave()"><i class="fa-solid fa-motorcycle"></i> সেভ</button>
+            </div>
           </div>
           <div class="rounded-xl p-3" style="background:#FEF3C7;border:1px solid #FCD34D">
             <p class="text-[11px] font-bold" style="color:#92400E">কুরিয়ার নোট</p>
@@ -4971,16 +4971,21 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
     <div class="grid md:grid-cols-2 gap-4">
       <div class="dd-card-sm p-2 space-y-2" style="max-height:72vh;overflow:auto">
         <template x-for="it in ceo.items" :key="it.orderId">
-          <button type="button" @click="rpOpen(it.orderId)" class="w-full text-left p-3 rounded-xl" :style="ceo.sel===it.orderId?'border:2px solid var(--accent);background:var(--bg2)':'border:1.5px solid var(--border)'">
-            <div class="flex items-center justify-between gap-2">
-              <b class="text-sm" x-text="'অর্ডার আইডি: '+((it.snap&&it.snap.orderNo)||it.orderId)"></b>
-              <span class="w-2.5 h-2.5 rounded-full" style="background:#DC2626" x-show="ceoMineUnread(it)"></span>
+          <div role="button" tabindex="0" @click="rpOpen(it.orderId)" @keydown.enter="rpOpen(it.orderId)" class="w-full text-left p-3 rounded-2xl cursor-pointer" :style="ceo.sel===it.orderId?'border:2px solid var(--accent);background:var(--bg2)':'border:1.5px solid var(--border);background:var(--card)'">
+            <div class="flex items-start gap-3">
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <b class="text-sm" style="color:var(--fg)" x-text="'অর্ডার #'+((it.snap&&it.snap.orderNo)||it.orderId)"></b>
+                  <span class="w-2 h-2 rounded-full" style="background:#DC2626" x-show="ceoMineUnread(it)"></span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background:#DBEAFE;color:#1E3A8A" x-show="it.category" x-text="ceoLabel(it.category)+' · '+(it.outcome||'Pending')"></span>
+                </div>
+                <p class="text-xs" style="color:var(--fg2)" x-text="(it.snap&&it.snap.customerName)||'—'"></p>
+                <p class="text-xs rounded-lg px-2 py-1.5" style="background:#FEF2F2;color:#991B1B;border:1px solid #FCA5A5;word-break:break-word" x-show="it.last||it.instruction" x-text="it.last?it.last.text:(it.instruction||'')"></p>
+                <p class="text-[11px] font-bold" style="color:#B45309" x-show="it.ret" x-text="it.ret&&it.ret.confirmed?'রিটার্ন — অ্যাডমিনে পাঠানো':'রিটার্ন — কনফার্ম বাকি'"></p>
+              </div>
+              <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style="background:var(--accent);color:#fff"><i class="fa-solid fa-eye"></i> ওপেন</span>
             </div>
-            <p class="text-xs" style="color:var(--fg2)" x-text="(it.snap&&it.snap.customerName)||'—'"></p>
-            <p class="text-[11px] font-bold" style="color:#1E3A8A" x-show="it.category" x-text="ceoLabel(it.category)+' · '+(it.outcome||'Pending')"></p>
-            <p class="text-xs truncate" style="color:var(--fg3)" x-text="it.last?it.last.text:(it.instruction||'')"></p>
-            <p class="text-[11px] font-bold" style="color:#B45309" x-show="it.ret" x-text="it.ret&&it.ret.confirmed?'রিটার্ন — অ্যাডমিনে পাঠানো':'রিটার্ন — কনফার্ম বাকি'"></p>
-          </button>
+          </div>
         </template>
         <p x-show="!ceo.items.length" class="text-xs p-3" style="color:var(--fg3)">এখানে কোনো আইটেম নেই</p>
       </div>
@@ -6650,7 +6655,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   totalUsers:0,productCount:0,
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
-  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',apiTab:'booked',ceoRep:{items:[],busy:false,err:'',lastLoad:0,tab:'pending'},adminPhotoRemote:'',adminPhotoInput:'',adminPhotoBusy:false,adminPhotoPct:0,rp:{tab:'pending',items:[],busy:false,err:'',lastLoad:0,inv:false},sev:{items:[],busy:false,err:'',lastLoad:0},ordCeo:{key:'',note:null,busy:false,err:'',lastLoad:0,rider:''},cmp:{tab:'all',items:[],counts:{},busy:false,saving:false,err:'',formErr:'',q:'',lastLoad:0,form:{productName:'',productKey:'',orderId:'',text:''},fu:{},cr:{}},rcm:{open:false,key:'',o:null,ship:0,ans:'',amt:'',busy:false,err:''},archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
+  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',apiTab:'booked',ceoRep:{items:[],busy:false,err:'',lastLoad:0,tab:'pending'},rpRiderIn:'',adminPhotoRemote:'',adminPhotoInput:'',adminPhotoBusy:false,adminPhotoPct:0,rp:{tab:'pending',items:[],busy:false,err:'',lastLoad:0,inv:false},sev:{items:[],busy:false,err:'',lastLoad:0},ordCeo:{key:'',note:null,busy:false,err:'',lastLoad:0,rider:''},cmp:{tab:'all',items:[],counts:{},busy:false,saving:false,err:'',formErr:'',q:'',lastLoad:0,form:{productName:'',productKey:'',orderId:'',text:''},fu:{},cr:{}},rcm:{open:false,key:'',o:null,ship:0,ans:'',amt:'',busy:false,err:''},archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
   orderDetailOpen:false,viewOrder:null,
   msgM:{kind:'custom',text:'',busy:false},rejM:{open:false,o:null,reason:'',busy:false},
   msgKinds:[
@@ -7629,8 +7634,10 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
   ceoSetStatus(st){this.ceo.status=st;this.ceo.detail=null;this.ceo.sel=null;this.ceoLoad()},
   async ceoOpen(id){
     const c=this.ceo;c.err='';
+    const hit=this._ceoCache&&this._ceoCache[id];if(hit){c.sel=id;c.detail=hit}
     try{
       const r=await this._srchFetch('/api/admin/order-notes/item/'+encodeURIComponent(id));
+      (this._ceoCache=this._ceoCache||{})[id]=r;
       c.sel=id;c.detail=r;c.reply='';c.rtext=(r.note.ret&&r.note.ret.text)||'';c.rshare=!!r.note.resellerShare;c.cat=r.note.category||'';c.cOut=r.note.outcome||'Pending';c.rMiss=!!r.note.resellerMissingShare;
       this.ceoLoad(true);
     }catch(e){c.err=String(e.message||e)}
@@ -7808,15 +7815,21 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
       const [a,b]=await Promise.all([this._srchFetch('/api/admin/order-notes/queue?status=open&limit=200'),this._srchFetch('/api/admin/order-notes/queue?status=resolved&limit=200')]);
       const rows=[...(a.items||[]),...(b.items||[])].filter(Boolean);
       rows.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0));
-      R.items=rows;R.lastLoad=Date.now();
+      R.items=rows;R.lastLoad=Date.now();this.rpPrefetch(rows.slice(0,12).map(x=>x.orderId));
     }catch(e){if(!quiet)R.err=String(e.message||e)}
     finally{R.busy=false;R.lastLoad=Date.now()}
   },
+  async rpPrefetch(ids){
+    this._ceoCache=this._ceoCache||{};
+    for(const id of ids){if(!id||this._ceoCache[id])continue;try{const r=await this._srchFetch('/api/admin/order-notes/item/'+encodeURIComponent(id)+'?peek=1');this._ceoCache[id]=r}catch(e){}}
+  },
+  get ceoRiderPhone(){const n=this.ceo.detail&&this.ceo.detail.note;return (n&&n.riderPhone)||''},
+  async rpRiderSave(){const id=this.ceo.sel;if(!id)return;const phone=String(this.rpRiderIn||'').trim();const ok=await this._ceoPost('/api/admin/order-notes/rider',{orderId:id,phone:phone},phone?'রাইডারের নম্বর সেভ হয়েছে':'রাইডারের নম্বর মুছে দেওয়া হয়েছে');if(ok)await this.ceoOpen(id)},
   async rpOpen(id){
     const c=this.ceo;c.cDec='';c.cText='';c.cat='';c.err='';
     this.rp.inv=true;
     await this.ceoOpen(id);
-    if(this.ceo.detail&&this.ceo.detail.note)c.cat=this.ceo.detail.note.category||'';
+    if(this.ceo.detail&&this.ceo.detail.note){c.cat=this.ceo.detail.note.category||'';this.rpRiderIn=this.ceo.detail.note.riderPhone||''}
   },
   rpClose(){this.rp.inv=false;this.ceo.err='';this.ceo.cDec=''},
   // সিদ্ধান্ত → আউটকাম: নেবে = Completed; নেবে না / বাতিল = Returned; বাকি = Pending
