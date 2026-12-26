@@ -164,6 +164,30 @@ export async function cleanupResolved(store, { now: t, days = 7, from = null, to
   };
 }
 
+// ── প্রোডাক্ট কমপ্লেইন (অর্ডার থেকে স্বাধীন) ──
+// মেইন অ্যাডমিন কমপ্লেইন/ফলো-আপ পাঠায় → CEO পেন্ডিং রাখে বা সমাধান নোটসহ কমপ্লিট করে।
+export const CMP_ROOT = 'productComplaints';
+const MIN_TEXT = 3;
+const MIN_RESOLUTION = 5;
+const cmpId = (t) => 'c' + t.toString(36) + Math.random().toString(36).slice(2, 7);
+const cmpMsgKey = (t) => `${t}-${Math.random().toString(36).slice(2, 6)}`;
+function cmpAddMsg(rec, msg, t) {
+  const th = { ...(rec.thread || {}) };
+  th[cmpMsgKey(t)] = { ...msg, at: t };
+  const keys = Object.keys(th).sort((a, b) => (th[a].at || 0) - (th[b].at || 0));
+  while (keys.length > MAX_THREAD) delete th[keys.shift()];
+  return th;
+}
+function cmpRow(r) {
+  const th = Object.values(r.thread || {}).sort((a, b) => (a.at || 0) - (b.at || 0));
+  return {
+    id: r.id, productKey: r.productKey || null, productName: r.productName || '', orderId: r.orderId || null,
+    status: r.status, createdAt: r.createdAt || 0, updatedAt: r.updatedAt || 0, text: r.text || '',
+    thread: th.slice(-20), last: th[th.length - 1] || null, resolution: r.resolution || null,
+    unreadCeo: !!r.unreadCeo, unreadAdmin: !!r.unreadAdmin,
+  };
+}
+
 export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date.now(), env = process.env }) {
   const limiter = makeLimiter(60e3, 60);
   const guard = makeGuard({ auth, store, adminEmail });
@@ -438,6 +462,95 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
   }));
 
   // পুরনো resolved নোট মোছা (owner only, ডিফল্ট dryRun)
+  // ── প্রোডাক্ট কমপ্লেইন ──
+  const cmpCount = async () => {
+    const pend = (await store.queryAll(CMP_ROOT, 'status', 'pending')) || [];
+    const done = (await store.queryAll(CMP_ROOT, 'status', 'completed')) || [];
+    return {
+      pending: pend.length, completed: done.length,
+      unreadCeo: pend.filter((r) => r.unreadCeo).length,
+      unreadAdmin: [...pend, ...done].filter((r) => r.unreadAdmin).length,
+    };
+  };
+  app.get(`${B}/complaint/list`, limiter, guard, wrap(async (req, res) => {
+    const want = req.query?.status === 'completed' ? 'completed' : 'pending';
+    const limit = clamp(req.query?.limit, 1, 200, 100);
+    const rows = (await store.queryAll(CMP_ROOT, 'status', want)) || [];
+    rows.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    res.json({ ok: true, role: req.notesRole, status: want, counts: await cmpCount(), items: rows.slice(0, limit).map(cmpRow) });
+  }));
+  // সাপ্লায়ার/কুরিয়ার অর্ডার-ইভেন্ট (DropBazar webhook থেকে serverState/dbz/supplierEvents-এ রেকর্ড) — শুধু CEO ও মেইন অ্যাডমিন
+  app.get(`${B}/supplier-events`, limiter, guard, only('owner', 'ceo'), wrap(async (req, res) => {
+    const limit = clamp(req.query?.limit, 1, 300, 100);
+    const map = (await store.get('serverState/dbz/supplierEvents')) || {};
+    const items = Object.values(map)
+      .filter((x) => x && typeof x === 'object')
+      .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))
+      .slice(0, limit);
+    res.json({ ok: true, role: req.notesRole, items });
+  }));
+  app.post(`${B}/complaint/create`, limiter, guard, only('owner'), jsonOnly, wrap(async (req, res) => {
+    const b = req.body || {};
+    const text = txt(b.text);
+    if (text.length < MIN_TEXT || text.length > MAX_TEXT) return E(res, 400, 'TEXT_LEN');
+    const productKey = b.productKey == null || b.productKey === '' ? '' : String(b.productKey).trim();
+    if (productKey && !isKey(productKey)) return E(res, 400, 'BAD_PRODUCT');
+    const orderId = b.orderId == null || b.orderId === '' ? '' : String(b.orderId).trim();
+    if (orderId && !isKey(orderId)) return E(res, 400, 'BAD_ID');
+    let productName = sv(txt(b.productName), 200);
+    if (orderId) {
+      const o = await store.get(`orders/${orderId}`);
+      if (!o) return E(res, 404, 'ORDER_NOT_FOUND');
+      if (!productName) productName = sv(snapOf(o).itemName || '', 200);
+    }
+    if (!productName && !productKey) return E(res, 400, 'PRODUCT_REQUIRED');
+    const t = now();
+    const id = cmpId(t);
+    await store.set(`${CMP_ROOT}/${id}`, {
+      id, productKey: productKey || null, productName: productName || productKey, orderId: orderId || null,
+      status: 'pending', createdAt: t, updatedAt: t, text, thread: {}, resolution: null, unreadCeo: true, unreadAdmin: false,
+    });
+    res.json({ ok: true, id });
+  }));
+  app.post(`${B}/complaint/followup`, limiter, guard, only('owner'), jsonOnly, wrap(async (req, res) => {
+    const b = req.body || {};
+    const id = String(b.id || '');
+    if (!isKey(id)) return E(res, 400, 'BAD_ID');
+    const text = txt(b.text);
+    if (text.length < MIN_TEXT || text.length > MAX_TEXT) return E(res, 400, 'TEXT_LEN');
+    const cur = await store.get(`${CMP_ROOT}/${id}`);
+    if (!cur) return E(res, 404, 'NOT_FOUND');
+    const t = now();
+    await store.set(`${CMP_ROOT}/${id}`, { ...cur, status: 'pending', thread: cmpAddMsg(cur, { by: 'admin', text }, t), updatedAt: t, unreadCeo: true });
+    res.json({ ok: true, status: 'pending' });
+  }));
+  app.post(`${B}/complaint/ceo`, limiter, guard, only('ceo'), jsonOnly, wrap(async (req, res) => {
+    const b = req.body || {};
+    const id = String(b.id || '');
+    if (!isKey(id)) return E(res, 400, 'BAD_ID');
+    const text = txt(b.text);
+    if (text.length < MIN_TEXT || text.length > MAX_TEXT) return E(res, 400, 'TEXT_LEN');
+    const complete = b.complete === true;
+    if (complete && text.length < MIN_RESOLUTION) return E(res, 400, 'RESOLUTION_REQUIRED');
+    const cur = await store.get(`${CMP_ROOT}/${id}`);
+    if (!cur) return E(res, 404, 'NOT_FOUND');
+    const t = now();
+    const next = { ...cur, thread: cmpAddMsg(cur, { by: 'ceo', text }, t), updatedAt: t, unreadAdmin: true, unreadCeo: false };
+    if (complete) { next.status = 'completed'; next.resolution = { text, at: t, by: 'ceo' }; }
+    else { next.status = 'pending'; }
+    await store.set(`${CMP_ROOT}/${id}`, next);
+    res.json({ ok: true, status: next.status });
+  }));
+  app.post(`${B}/complaint/read`, limiter, guard, only('owner', 'ceo'), jsonOnly, wrap(async (req, res) => {
+    const id = String((req.body || {}).id || '');
+    if (!isKey(id)) return E(res, 400, 'BAD_ID');
+    const cur = await store.get(`${CMP_ROOT}/${id}`);
+    if (!cur) return E(res, 404, 'NOT_FOUND');
+    const flag = req.notesRole === 'owner' ? 'unreadAdmin' : 'unreadCeo';
+    if (cur[flag]) await store.set(`${CMP_ROOT}/${id}`, { ...cur, [flag]: false });
+    res.json({ ok: true });
+  }));
+
   app.post(`${B}/cleanup`, limiter, guard, only('owner'), jsonOnly, wrap(async (req, res) => {
     const { dryRun, confirm, days, from, to } = req.body || {};
     const apply = dryRun === false;

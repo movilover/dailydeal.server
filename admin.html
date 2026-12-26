@@ -2,6 +2,7 @@
 <html lang="bn" x-data="Admin()" x-init="boot()" :class="'theme-'+activeTheme">
 <head>
 <meta charset="UTF-8"/>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://www.gstatic.com https://cdn.tailwindcss.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com;"/>
 <meta name="referrer" content="strict-origin-when-cross-origin"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
@@ -313,7 +314,7 @@ const DDRecon = (() => {
         const rows = await audit(50);
         $('rc-body').innerHTML = '';
         $('rc-logbox').textContent = rows.map(a =>
-          `${new Date(a.at).toLocaleString('bn-BD')} | ${a.by} | #${a.orderId} | ${a.target} | কাটা ${a.took} | বাকি ${a.miss} | ${a.outcome}`
+          `${new Date(a.at).toLocaleString('bn-BD')} | ${a.by} | অর্ডার আইডি: ${a.orderId} | ${a.target} | কাটা ${a.took} | বাকি ${a.miss} | ${a.outcome}`
         ).join('\n') || 'কোনো অডিট নেই';
         msg('সর্বশেষ ৫০টি অডিট এন্ট্রি।');
       } catch (e) {
@@ -471,7 +472,16 @@ ov.innerHTML=`<style>.al-card{width:100%;max-width:360px;background:#fff;border-
 .al-or{display:flex;align-items:center;gap:10px;margin:14px 0;color:#A89E94;font-size:11px}.al-or span{flex:1;height:1px;background:#EBE4DC}
 .al-g{width:100%;height:48px;border:1.5px solid #E6DED5;border-radius:14px;background:#fff;color:#222;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
 .al-m{color:#C62810;font-size:12px;margin:10px 0 0;text-align:center;font-weight:600}.al-m:empty{display:none}
-.al-ft{margin-top:16px;text-align:center;font-size:11px;color:#A89E94}</style><div class="al-card"><div class="al-brand"><div class="al-logo"><i class="fa-solid fa-shield-halved"></i></div><div><div class="al-bn">Daily <b>Deal</b></div><div class="al-bs">ADMIN PANEL</div></div></div><div id="al-prof" class="al-prof"></div><h2 id="al-h2" class="al-h2">অ্যাডমিন লগইন</h2><p id="al-sub" class="al-sub">শুধু অনুমোদিত অ্যাডমিন ও স্টাফ</p><div class="al-f"><i class="fa-regular fa-envelope l"></i><input id="al-e" type="email" placeholder="ইমেইল" autocomplete="username"></div><div class="al-f"><i class="fa-solid fa-lock l"></i><input id="al-p" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password"><button id="al-eye" type="button" class="al-eye" aria-label="পাসওয়ার্ড দেখান"><i class="fa-regular fa-eye"></i></button></div><button id="al-b" class="al-b"><i class="fa-solid fa-right-to-bracket"></i>লগইন</button><div class="al-or"><span></span>অথবা<span></span></div><button id="al-g" type="button" class="al-g"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Google দিয়ে লগইন</button><p id="al-m" class="al-m"></p><div id="al-uid" style="display:none;margin-top:12px;padding:10px;border:1.5px dashed #E8320A;border-radius:12px;font-size:12px;color:#333"><div style="margin-bottom:6px">আপনার UID (এটি অ্যাডমিনকে দিন):</div><code id="al-uidc" style="display:block;word-break:break-all;font-size:12px;margin-bottom:8px;user-select:all"></code><button id="al-cp" type="button" style="padding:7px 12px;border:0;border-radius:8px;background:#0F0D0A;color:#fff;font-size:12px;cursor:pointer">UID কপি করুন</button></div><div class="al-ft"><i class="fa-solid fa-lock" style="margin-right:5px"></i>সুরক্ষিত লগইন · আপনার তথ্য এনক্রিপ্টেড</div></div>`;
+.al-ft{margin-top:16px;text-align:center;font-size:11px;color:#A89E94}
+/* অ্যাডমিন: API অ্যাকশন সারি, CEO নোট বক্স */
+.api-row{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.api-row::-webkit-scrollbar{display:none}
+.api-act{flex:0 0 auto;font-size:11px;padding:6px 10px;min-height:32px;white-space:nowrap}
+.ceo-box .ceo-body{padding:12px 14px;display:grid;gap:10px}
+.ceo-hint{font-size:11.5px;color:var(--fg3);line-height:1.6;display:flex;align-items:flex-start;gap:6px}
+.ceo-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ceo-fb{font-size:11px}
+</style><div class="al-card"><div class="al-brand"><div class="al-logo"><i class="fa-solid fa-shield-halved"></i></div><div><div class="al-bn">Daily <b>Deal</b></div><div class="al-bs">ADMIN PANEL</div></div></div><div id="al-prof" class="al-prof"></div><h2 id="al-h2" class="al-h2">অ্যাডমিন লগইন</h2><p id="al-sub" class="al-sub">শুধু অনুমোদিত অ্যাডমিন ও স্টাফ</p><div class="al-f"><i class="fa-regular fa-envelope l"></i><input id="al-e" type="email" placeholder="ইমেইল" autocomplete="username"></div><div class="al-f"><i class="fa-solid fa-lock l"></i><input id="al-p" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password"><button id="al-eye" type="button" class="al-eye" aria-label="পাসওয়ার্ড দেখান"><i class="fa-regular fa-eye"></i></button></div><button id="al-b" class="al-b"><i class="fa-solid fa-right-to-bracket"></i>লগইন</button><div class="al-or"><span></span>অথবা<span></span></div><button id="al-g" type="button" class="al-g"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Google দিয়ে লগইন</button><p id="al-m" class="al-m"></p><div id="al-uid" style="display:none;margin-top:12px;padding:10px;border:1.5px dashed #E8320A;border-radius:12px;font-size:12px;color:#333"><div style="margin-bottom:6px">আপনার UID (এটি অ্যাডমিনকে দিন):</div><code id="al-uidc" style="display:block;word-break:break-all;font-size:12px;margin-bottom:8px;user-select:all"></code><button id="al-cp" type="button" style="padding:7px 12px;border:0;border-radius:8px;background:#0F0D0A;color:#fff;font-size:12px;cursor:pointer">UID কপি করুন</button></div><div class="al-ft"><i class="fa-solid fa-lock" style="margin-right:5px"></i>সুরক্ষিত লগইন · আপনার তথ্য এনক্রিপ্টেড</div></div>`;
 {const pe=ov.querySelector('#al-p'),ey=ov.querySelector('#al-eye');ey.onclick=()=>{const s=pe.type==='password';pe.type=s?'text':'password';ey.innerHTML=s?'<i class="fa-regular fa-eye-slash"></i>':'<i class="fa-regular fa-eye"></i>'}}
 const lo=document.createElement('button');lo.textContent='লগআউট';lo.style.cssText='position:fixed;right:10px;bottom:10px;z-index:9999;padding:6px 12px;border:0;border-radius:99px;background:#0F0D0A;color:#fff;font-size:11px;cursor:pointer;opacity:.7;display:none';lo.onclick=()=>signOut(auth);
 document.body.appendChild(ov);document.body.appendChild(lo);
@@ -514,7 +524,7 @@ const _ok=r=>!!(r&&r.active!==false&&r.perms&&Object.keys(r.perms).some(k=>r.per
 onAuthStateChanged(auth,async u=>{
   const my=++_seq;
   if(_unsub){try{_unsub()}catch(e){}_unsub=null}
-  if(!u){window.$staff=null;window.$owner=false;_show(false);_chg();return}
+  if(!u){if(window.__fbBooted){location.reload();return}window.$staff=null;window.$owner=false;_show(false);_chg();return}
   if(u.email===ADMIN_EMAIL){window.$staff=null;window.$owner=true;_show(true);_chg();return}
   window.$owner=false;
   /* অ্যাডমিন নয় — স্টাফ রেকর্ড (staff/<uid>) আছে ও চালু থাকলে ঢুকতে দেওয়া হয়, নইলে আগের মতোই বের করে দেওয়া হয় */
@@ -1683,6 +1693,11 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     </div>
       <template x-if="viewOrder">
       <div class="space-y-4 od-bd">
+<div x-show="viewOrder&&viewOrder.retCust" class="dd-card-sm p-3" style="border:1px solid var(--border)">
+  <p class="text-xs font-bold mb-1" style="color:var(--fg)"><i class="fa-solid fa-rotate-left mr-1"></i>রিটার্ন রেকর্ড — কাস্টমার ডেলিভারি চার্জ দিয়েছে</p>
+  <p class="text-xs" style="color:var(--fg2)">মূল ডেলিভারি চার্জ: ৳<span x-text="(viewOrder&&viewOrder.retCust||{}).originalCharge||0"></span> · কাস্টমার দিয়েছে: ৳<span x-text="(viewOrder&&viewOrder.retCust||{}).received||0"></span> · পার্থক্য: ৳<span x-text="(viewOrder&&viewOrder.retCust||{}).difference||0"></span></p>
+  <p class="text-[11px]" style="color:var(--fg3)">এই রিটার্নে রিসেলারের ওয়ালেট থেকে ডেলিভারি চার্জের আলাদা কোনো কাটা হয়নি।</p>
+</div>
 <nav class="od-nav">
 <button type="button" @click="document.getElementById('od-cust').scrollIntoView({behavior:'smooth',block:'start'})"><i class="fa-solid fa-user"></i>গ্রাহক</button>
 <button type="button" @click="document.getElementById('od-inv').scrollIntoView({behavior:'smooth',block:'start'})"><i class="fa-solid fa-file-invoice"></i>ইনভয়েস</button>
@@ -1696,6 +1711,19 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 <p class="text-xs" x-show="viewOrder.senderNo" x-text="'পাঠানো নম্বর: '+viewOrder.senderNo"></p>
 <a x-show="viewOrder.paymentProof" :href="viewOrder.paymentProof" target="_blank" rel="noopener" class="text-xs font-bold" style="color:#1D4ED8;text-decoration:underline">পেমেন্টের স্ক্রিনশট দেখুন</a>
 </div>
+<section class="od-card ceo-box" x-show="ceoIsOwner&&viewOrder" x-cloak>
+  <div class="od-ch"><span class="od-ic"><i class="fa-solid fa-user-tie"></i></span><b>CEO-কে ইন্টারনাল নোট</b></div>
+  <div class="ceo-body">
+    <p class="ceo-hint"><i class="fa-solid fa-lock"></i> শুধু মেইন অ্যাডমিন ও CEO দেখবেন। রিসেলার বা ইনভয়েসে যাবে না।</p>
+    <select class="dd-input" x-model="ceo.newCat"><option value="">ক্যাটাগরি (ঐচ্ছিক)</option><template x-for="k in ceoCatList" :key="'nc'+k[0]"><option :value="k[0]" x-text="k[1]"></option></template></select>
+    <textarea class="dd-input" rows="3" x-model="ceo.newText" placeholder="যেমন: কাস্টমার কল ধরছেন না — কথা বলে কনফার্ম করো"></textarea>
+    <div class="ceo-foot">
+      <span class="ceo-fb" style="color:#B91C1C" x-show="ceo.err" x-text="ceo.err"></span>
+      <span class="ceo-fb" style="color:var(--fg3)" x-show="ceo.saving"><i class="fa-solid fa-spinner fa-spin"></i> পাঠানো হচ্ছে…</span>
+      <button type="button" class="btn-primary text-xs" :disabled="ceo.saving||!(ceo.newText||'').trim()" @click="ceoCreate(viewOrder.fbKey, ceo.newText, ceo.newCat)"><i class="fa-solid fa-paper-plane"></i> CEO-কে পাঠান</button>
+    </div>
+  </div>
+</section>
 <section class="od-card" id="od-cust">
   <div class="od-ch"><span class="od-ic"><i class="fa-solid fa-user"></i></span><b>গ্রাহকের তথ্য</b>
     <button @click="copyTxt(orderCopyText(viewOrder))" class="od-copy"><i class="fa-regular fa-copy"></i> কপি</button></div>
@@ -2136,7 +2164,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <tbody>
             <template x-for="o in rpSnap.ords.slice(0,200)" :key="o.fbKey||o.id">
               <tr>
-                <td class="mono b" x-text="'#'+o.id"></td>
+                <td class="mono b" x-text="'অর্ডার আইডি: '+o.id"></td>
                 <td class="nw" x-text="fmtTime(o.timestamp)"></td>
                 <td class="nw" x-text="o.status||'—'"></td>
                 <td class="r mono b nw" x-text="'৳'+(Number(o.total)||0).toLocaleString()"></td>
@@ -2405,9 +2433,9 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   <!-- hub sub-tab bar -->
   <div x-show="activeHub&&activeHub.tabs.length>1" x-cloak class="hub-bar">
     <div class="pill-scroll">
-      <template x-for="t in (activeHub?activeHub.tabs:[])" :key="t">
+      <template x-for="t in (activeHub?hubBarTabs:[])" :key="t">
         <button type="button" @click="goTab(t)" class="hub-tab" :class="activeTab===t?'on':''">
-          <i class="fa-solid" :class="tabIcons[t]"></i><span x-text="tabLabels[t]"></span>
+          <i class="fa-solid" :class="tabIcons[t]"></i><span x-text="tabLabels[t]"></span><span x-show="t==='ceo'&&ceoBadgeN>0" class="ml-1 text-[10px] font-bold px-1.5 rounded-full" style="background:#DC2626;color:#fff" x-text="ceoBadgeN"></span>
           <span x-show="tabBadge(t)>0" class="bd" x-text="tabBadge(t)"></span>
         </button>
       </template>
@@ -2853,11 +2881,117 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 
   <!-- ═══ 7. Orders ═══ -->
   <div x-show="activeTab==='dbz_orders'" class="space-y-3">
+    <!-- API অর্ডার সারাংশ: সাপ্লায়ার বুকিংয়ের অবস্থা (ordRec.state) -->
+    <div class="dd-card p-4" id="api-order-summary">
+      <p class="text-sm font-bold mb-3" style="color:var(--fg)"><i class="fa-solid fa-chart-simple mr-1"></i>API অর্ডার সারাংশ</p>
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+        <div class="rounded-xl p-3 text-center" style="background:var(--bg2)"><p class="text-xl font-bold" style="color:var(--fg)" x-text="apiOrdStat.total"></p><p class="text-[11px] mt-0.5" style="color:var(--fg3)">মোট API অর্ডার</p></div>
+        <div class="rounded-xl p-3 text-center" style="background:var(--bg2)"><p class="text-xl font-bold" style="color:var(--fg)" x-text="apiOrdStat.placed"></p><p class="text-[11px] mt-0.5" style="color:var(--fg3)">সাপ্লায়ারে বুক হয়েছে</p></div>
+        <div class="rounded-xl p-3 text-center" style="background:var(--bg2)"><p class="text-xl font-bold" style="color:var(--fg)" x-text="apiOrdStat.submitting"></p><p class="text-[11px] mt-0.5" style="color:var(--fg3)">বুক হচ্ছে (আটকে থাকলে দেখুন)</p></div>
+        <div class="rounded-xl p-3 text-center" style="background:var(--bg2)"><p class="text-xl font-bold" style="color:'+(apiOrdStat.attention?'#DC2626':'var(--fg)')+'" x-text="apiOrdStat.attention"></p><p class="text-[11px] mt-0.5" style="color:var(--fg3)">ব্যর্থ / অনিশ্চিত — দেখুন</p></div>
+        <div class="rounded-xl p-3 text-center" style="background:var(--bg2)"><p class="text-xl font-bold" style="color:var(--fg)" x-text="apiOrdStat.notBooked"></p><p class="text-[11px] mt-0.5" style="color:var(--fg3)">এখনো বুক হয়নি</p></div>
+      </div>
+    </div>
+    <!-- API অর্ডার সেকশন: হিসাব/সামারি কার্ড + অর্ডার তালিকা (api-ledger) -->
+    <div class="dd-card p-4 mb-4" x-init="if(!apl.sum)aplLoad()">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <p class="text-sm font-bold" style="color:var(--fg)"><i class="fa-solid fa-scale-balanced mr-1"></i>API রিসেলিং ওয়ালেট</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="border:1px solid var(--bg3);color:var(--fg)" @click="aplLoad()" :disabled="apl.busy">রিফ্রেশ</button>
+          <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="border:1px solid var(--bg3);color:var(--fg)" @click="aplSync()" :disabled="apl.busy">সিঙ্ক এখনই</button>
+          <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="border:1px solid var(--bg3);color:var(--fg)" @click="aplBackfill(true)" :disabled="apl.busy">পুরনো অর্ডার: dry-run</button>
+          <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="background:#F97316;color:#fff;border:none" @click="aplBackfill(false)" :disabled="apl.busy">পুরনো অর্ডার: চালান</button>
+        </div>
+      </div>
+      <p x-show="apl.err" class="text-xs mb-2" style="color:#dc2626" x-text="apl.err"></p>
+      <div x-show="apl.bf" class="text-[11px] mb-3 p-2 rounded-lg" style="background:var(--bg2);color:var(--fg2)">
+        <span x-text="(apl.bf&&apl.bf.dryRun?'dry-run: ':'backfill: ')+'স্ক্যান '+(apl.bf?apl.bf.scanned:0)+' · তৈরি হবে/হয়েছে '+(apl.bf?(apl.bf.dryRun?apl.bf.wouldCreate:apl.bf.created):0)+' · আগে থেকে ছিল '+(apl.bf?apl.bf.existing:0)+' · স্নাপশট নেই '+(apl.bf?apl.bf.skipped.noSnapshot:0)"></span>
+      </div>
+      <div x-show="apl.sum" class="grid grid-cols-2 md:grid-cols-3 gap-2 mb-3">
+        <div class="rounded-xl p-3" style="background:var(--bg2)"><p class="text-[11px]" style="color:var(--fg3)">পেন্ডিং প্রফিট</p><p class="font-display text-lg" style="color:#B45309" x-text="'৳'+(apl.sum?apl.sum.pendingProfit:0).toLocaleString()"></p><p class="text-[10px]" style="color:var(--fg3)">চলমান অর্ডারের মার্কআপ</p></div>
+        <div class="rounded-xl p-3" style="background:var(--bg2)"><p class="text-[11px]" style="color:var(--fg3)">অ্যাডমিন উপলব্ধ প্রফিট</p><p class="font-display text-lg" style="color:#15803D" x-text="'৳'+(apl.sum?apl.sum.availableProfit:0).toLocaleString()"></p><p class="text-[10px]" style="color:var(--fg3)">ডেলিভার্ডের মার্জিন − উত্তোলন</p></div>
+        <div class="rounded-xl p-3" style="background:var(--bg2)"><p class="text-[11px]" style="color:var(--fg3)">মোট ব্যালেন্স</p><p class="font-display text-lg" style="color:var(--fg)" x-text="'৳'+(apl.sum?apl.sum.totalBalance:0).toLocaleString()"></p><p class="text-[10px]" style="color:var(--fg3)">পেন্ডিং + উপলব্ধ (দুবার গোনা নেই)</p></div>
+        <div class="rounded-xl p-3" style="background:var(--bg2)"><p class="text-[11px]" style="color:var(--fg3)">রিসেলার প্রফিট (তথ্য)</p><p class="font-display text-lg" style="color:var(--fg)" x-text="'৳'+(apl.sum?apl.sum.resellerShareDelivered:0).toLocaleString()"></p><p class="text-[10px]" style="color:var(--fg3)">রিসেলার ওয়ালেটে আগের ফ্লো দিয়ে জমা — এখানে যোগ হয় না</p></div>
+        <div class="rounded-xl p-3" style="background:var(--bg2)"><p class="text-[11px]" style="color:var(--fg3)">রিটার্ন বকেয়া / দায়</p><p class="font-display text-lg" style="color:#B91C1C" x-text="'৳'+(apl.sum?apl.sum.returnLiability:0).toLocaleString()"></p><p class="text-[10px]" style="color:var(--fg3)">রিটার্ন-পরবর্তী প্রস্তাবিত ডিডাকশন</p></div>
+        <div class="rounded-xl p-3" style="background:var(--bg2)"><p class="text-[11px]" style="color:var(--fg3)">মোট বিক্রয় (গ্রস ভলিউম)</p><p class="font-display text-lg" style="color:var(--fg)" x-text="'৳'+(apl.sum?apl.sum.grossVolume:0).toLocaleString()"></p><p class="text-[10px]" style="color:var(--fg3)">রিটার্ন/বাতিল: পেন্ডিং থেকে মুক্ত ৳<span x-text="apl.sum?apl.sum.releasedFromPending:0"></span></p></div>
+      </div>
+      <p x-show="apl.sum&&!apl.sum.check.ok" class="text-xs mb-3 font-bold" style="color:#B91C1C">⛔ গরমিল: কাউন্টার ৳<span x-text="apl.sum?apl.sum.check.counter:0"></span> ≠ হিসাব ৳<span x-text="apl.sum?apl.sum.check.computed:0"></span> — অ্যাডমিন আর উত্তোলন/ডিডাকশন চালাবেন না, আগে দেখুন</p>
+
+      <div class="grid md:grid-cols-2 gap-3 mb-3">
+        <div class="rounded-xl p-3" style="border:1px solid var(--bg3)">
+          <p class="text-xs font-bold mb-2" style="color:var(--fg2)">উত্তোলন (অ্যাডমিন)</p>
+          <input class="dd-input mb-2" type="number" inputmode="decimal" x-model="apl.wdAmt" placeholder="৳ পরিমাণ"/>
+          <input class="dd-input mb-2" x-model="apl.wdNote" placeholder="নোট (যেমন: মাসিক উত্তোলন, bank transfer)"/>
+          <button type="button" class="btn-primary w-full" @click="aplWithdraw()" :disabled="apl.busy">উত্তোলন রেকর্ড করুন</button>
+        </div>
+        <div class="rounded-xl p-3" style="border:1px solid var(--bg3)">
+          <p class="text-xs font-bold mb-2" style="color:var(--fg2)">রিটার্ন-পরবর্তী ডিডাকশন প্রয়োগ</p>
+          <input class="dd-input mb-2" x-model="apl.dOrder" placeholder="অর্ডার কী (টেবিল থেকে বাছলে আপনিই বসবে)"/>
+          <div class="flex gap-2 mb-2"><input class="dd-input" type="number" inputmode="decimal" x-model="apl.dAmt" placeholder="৳ ডিডাকশন"/><input class="dd-input" x-model="apl.dNote" placeholder="নোট"/></div>
+          <button type="button" class="px-3 py-2 rounded-xl text-xs font-bold w-full" style="border:1px solid #B91C1C;color:#B91C1C;background:#fff" @click="aplDeduct()" :disabled="apl.busy">ডিডাকশন প্রয়োগ</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mb-2">
+        <select class="dd-input" style="max-width:220px" x-model="apl.status" @change="aplLoad()">
+          <option value="">সব স্ট্যাটাস</option>
+          <option value="pending">পেন্ডিং</option><option value="delivered">ডেলিভার্ড (উপলব্ধ)</option><option value="settled">উত্তোলিত</option>
+          <option value="returned">রিটার্ন</option><option value="cancelled">বাতিল</option><option value="return_after_delivery">রিটার্ন-পরবর্তী</option>
+        </select>
+        <input class="dd-input" style="flex:1;min-width:160px" x-model.trim="apl.q" @keydown.enter="aplLoad()" placeholder="অর্ডার কী / নম্বর খুঁজুন"/>
+      </div>
+      <p class="text-[11px] mb-2" style="color:var(--fg3)">মোট <span x-text="apl.total"></span> টি অর্ডার (সর্বোচ্চ ২০০ দেখানো হচ্ছে)</p>
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <template x-for="f in [['all','সব'],['pending','পেন্ডিং'],['delivered','ডেলিভার্ড'],['settled','উত্তোলিত'],['returned','রিটার্ন'],['return_after_delivery','ডেলিভারির পর রিটার্ন'],['due','কর্তন/বকেয়া বাকি']]" :key="f[0]">
+          <button type="button" class="px-2.5 py-1 rounded-full text-[11px] font-bold" :style="(apl.sf||'all')===f[0]?'background:#F97316;color:#fff;border:1px solid #F97316':'background:#fff;color:var(--fg2);border:1px solid var(--bg3)'" @click="apl.sf=f[0]" x-text="f[1]"></button>
+        </template>
+        <button type="button" class="ml-auto px-3 py-1 rounded-lg text-[11px] font-bold" style="border:1px solid var(--bg3);color:var(--fg)" @click="aplCsv()"><i class="fa-solid fa-file-csv mr-1"></i>CSV ডাউনলোড</button>
+      </div>
+      <div x-show="aplDues.length" class="mb-3 p-3 rounded-xl" style="background:#FEF2F2;border:1px solid #FECACA">
+        <p class="text-xs font-bold mb-1" style="color:#B91C1C"><i class="fa-solid fa-triangle-exclamation mr-1"></i>কর্তন/বকেয়া বাকি: <span x-text="aplDues.length"></span> টি অর্ডার · মোট ৳<span x-text="aplDues.reduce((s,r)=>s+aplLeft(r),0)"></span></p>
+        <template x-for="r in aplDues.slice(0,10)" :key="'due'+r.orderKey">
+          <p class="text-[11px]" style="color:var(--fg)"><span class="font-mono" x-text="r.orderNumber||r.orderKey"></span> — বাকি ৳<b x-text="aplLeft(r)"></b> (<span x-text="aplStLabel(r.status)"></span>)</p>
+        </template>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-[11px]" style="min-width:760px">
+          <thead><tr style="color:var(--fg3);text-align:left"><th class="py-1">অর্ডার</th><th>API কস্ট</th><th>সেল</th><th>মার্কআপ</th><th>আমাদের মার্জিন</th><th>রিসেলার অংশ</th><th>স্ট্যাটাস</th><th>বাকি উপলব্ধ</th><th></th></tr></thead>
+          <tbody>
+            <template x-for="r in aplRowsF" :key="r.orderKey">
+              <tr style="border-top:1px solid var(--bg2);color:var(--fg)">
+                <td class="py-1 font-mono" x-text="(r.orderNumber||r.orderKey)"></td>
+                <td x-text="'৳'+r.cost"></td><td x-text="'৳'+r.sell"></td><td x-text="'৳'+r.markup"></td>
+                <td x-text="'৳'+r.ourMargin"></td><td x-text="'৳'+r.resellerShare"></td>
+                <td x-text="aplStLabel(r.status)"></td>
+                <td x-text="'৳'+(r.remaining||0)"></td>
+                <td><button type="button" x-show="r.status==='return_after_delivery'&&aplLeft(r)>0" class="px-2 py-0.5 rounded-lg text-[10px] font-bold" style="border:1px solid #B91C1C;color:#B91C1C;background:#fff" @click="aplPrefillDeduct(r)">ডিডাকশন</button></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <p x-show="apl.rows.length===0&&!apl.busy" class="text-xs py-3 text-center" style="color:var(--fg3)">এখনো কোনো API অর্ডার বুক হয়নি</p>
+
+      <p class="text-xs font-bold mt-4 mb-1" style="color:var(--fg2)">অডিট লগ (সাম্প্রতিক)</p>
+      <div class="text-[11px] space-y-1">
+        <template x-for="(a,i) in apl.audit" :key="'al'+i+a.kind+a.at+(a.orderKey||'')">
+          <div class="flex flex-wrap gap-x-2" style="color:var(--fg2)">
+            <span class="font-mono" style="color:var(--fg3)" x-text="new Date(a.at).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})"></span>
+            <b style="color:var(--fg)" x-text="a.kind==='withdraw'?'উত্তোলন':a.kind==='deduct'?'ডিডাকশন':aplStLabel(a.state)"></b>
+            <span x-show="a.orderKey" class="font-mono" x-text="'অর্ডার আইডি: '+a.orderKey"></span>
+            <span x-text="'৳'+a.amount"></span>
+            <span x-show="a.note" x-text="a.note"></span>
+            <span x-show="a.by" style="color:var(--fg3)" x-text="a.by"></span>
+          </div>
+        </template>
+      </div>
+    </div>
+
     <div class="dd-card p-3 flex flex-wrap gap-2 items-center text-xs"><button class="btn-ghost" @click="loadOrders()" :disabled="busy"><i class="fa-solid fa-rotate"></i> Reload</button><button class="btn-ghost" @click="pollSupplier()" :disabled="busy">↻ সাপ্লায়ার থেকে সব আপডেট আনুন</button><span style="color:var(--fg3)">BANA orders containing Bangladesh-API products. সার্ভার বন্ধ থাকলেও অর্ডার এখানে চলে আসে; “⚡ বুকিং করুন” চাপলে কাস্টমারের নাম, ঠিকানা, জেলা ও আপনার বিক্রয়মূল্যসহ সাপ্লায়ারে বুক হবে।</span></div>
     <div class="dd-card p-3 space-y-2 text-xs" x-show="settleList.length">
       <div class="flex flex-wrap items-center gap-2"><b class="text-sm">💰 অ্যাডমিন অনুমোদনের অপেক্ষায় (<span x-text="settleList.length"></span>)</b>
         <span style="color:var(--fg3)">ডেলিভার্ড / আংশিক ডেলিভার্ড / রিটার্ন / বাতিল — কোনো টাকা নিজে থেকে জমা বা কাটা হয় না। প্রতিটি অর্ডার যাচাই করে কনফার্ম দিন।</span></div>
-      <template x-for="o in settleList" :key="'st'+o.fbKey"><div class="flex flex-wrap items-center gap-2 p-2 rounded" style="background:var(--bg2)"><span x-text="'#'+o.id+' · '+o.customerName"></span><span style="color:var(--fg3)" x-text="o.status+' →'"></span><b x-text="({delivered:'ডেলিভার্ড',partial:'আংশিক ডেলিভার্ড (রিভিউ)',returned:'রিটার্ন',refunded:'রিফান্ড/রিটার্ন',cancelled:'বাতিল'})[o.dbz.review]||o.dbz.suggestedBanaStatus"></b><button class="btn-primary ml-auto" @click="o.dbz.review?openApproval(o):applyStatus(o)" :disabled="busy" x-text="o.dbz.review?'যাচাই ও কনফার্ম':'প্রয়োগ করুন'"></button></div></template></div>
+      <template x-for="o in settleList" :key="'st'+o.fbKey"><div class="flex flex-wrap items-center gap-2 p-2 rounded" style="background:var(--bg2)"><span x-text="'অর্ডার আইডি: '+o.id+' · '+o.customerName"></span><span style="color:var(--fg3)" x-text="o.status+' →'"></span><b x-text="({delivered:'ডেলিভার্ড',partial:'আংশিক ডেলিভার্ড (রিভিউ)',returned:'রিটার্ন',refunded:'রিফান্ড/রিটার্ন',cancelled:'বাতিল'})[o.dbz.review]||o.dbz.suggestedBanaStatus"></b><button class="btn-primary ml-auto" @click="o.dbz.review?openApproval(o):applyStatus(o)" :disabled="busy" x-text="o.dbz.review?'যাচাই ও কনফার্ম':'প্রয়োগ করুন'"></button></div></template></div>
     <div x-show="ap.open" x-cloak class="fixed inset-0 flex items-center justify-center p-3" style="background:rgba(0,0,0,.55);z-index:9999" @keydown.escape.window="apClose()">
       <div class="dd-card p-4 space-y-3 text-xs" style="max-width:560px;width:100%;max-height:92vh;overflow:auto">
         <div class="flex justify-between items-center"><b class="text-sm" x-text="'অনুমোদন — অর্ডার #'+(ap.o&&ap.o.id)+' · '+(ap.o&&ap.o.customerName)"></b><button class="btn-ghost" @click="apClose()">✕</button></div>
@@ -2878,23 +3012,23 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       </div></div>
     <div class="dd-card p-6 text-center text-sm" style="color:var(--fg3)" x-show="!bdOrders.length">No orders with Bangladesh-API products.</div>
     <template x-for="o in bdOrders" :key="o.fbKey"><div class="dd-card p-3 space-y-2 text-xs">
-      <div class="flex flex-wrap justify-between gap-2"><b><span class="px-2 py-0.5 rounded-full mr-1" style="background:#EDE9FE;color:#5B21B6">🔌 API অর্ডার</span><span x-text="'#'+o.id+' · '+o.customerName+' · '+o.phone"></span></b><span x-text="'BANA status: '+o.status"></span></div>
+      <div class="flex flex-wrap justify-between gap-2"><b><span class="px-2 py-0.5 rounded-full mr-1" style="background:#EDE9FE;color:#5B21B6">🔌 API অর্ডার</span><span x-text="'অর্ডার আইডি: '+o.id+' · '+o.customerName+' · '+o.phone"></span></b><span x-text="'BANA status: '+o.status"></span></div>
       <p style="color:var(--fg3)" x-text="(o.district||'')+' · '+(o.address||'').slice(0,100)"></p>
       <p x-text="o.items.map(i=>i.name+' ×'+i.qty+(i.size?' ('+i.size+')':'')+' @৳'+(i.resellerSellPrice||i.price)).join(' · ')"></p>
       <p x-show="o.dbz||ordRec[o.fbKey]">Supplier: <b x-text="'#'+((o.dbz&&o.dbz.orderNumber)||(ordRec[o.fbKey]&&ordRec[o.fbKey].orderNumber)||'?')"></b> · <span x-text="(o.dbz&&o.dbz.status)||(ordRec[o.fbKey]&&ordRec[o.fbKey].state)"></span> · payment <span x-text="(o.dbz&&o.dbz.paymentStatus)||'—'"></span> · COD ৳<span x-text="(o.dbz&&o.dbz.codAmount)||0"></span> <span x-show="o.trackId" x-text="' · tracking '+o.trackId"></span></p>
       <p x-show="o.dbz&&o.dbz.suggestedBanaStatus&&o.dbz.suggestedBanaStatus!==o.status" class="px-2 py-1 rounded" style="background:#FEF3C7;color:#92400E">Supplier suggests BANA status “<b x-text="o.dbz.suggestedBanaStatus"></b>” <button class="btn-primary text-[11px] ml-2" @click="applyStatus(o)">Apply (uses existing status flow)</button></p>
       <template x-if="prep[o.fbKey]"><div class="p-2 rounded space-y-1" style="background:var(--bg2)">
         <p class="text-red-600" x-show="prep[o.fbKey].errors&&prep[o.fbKey].errors.length" x-text="prep[o.fbKey].errors.join(' • ')"></p>
-        <div class="flex flex-wrap gap-2 items-center"><span>সম্পূর্ণ ঠিকানা:</span><input class="dd-input" style="flex:1;min-width:200px" x-model="loc[o.fbKey].address" :placeholder="prep[o.fbKey].address||'গ্রাম/রোড/এলাকা সহ ঠিকানা'"/><button class="btn-ghost" @click="prepare(o)" :disabled="busy">আবার দেখুন</button></div>
+        <div class="grid md:grid-cols-2 gap-2 items-start"><label class="text-[11px] font-bold" style="color:var(--fg3)">গ্রাহকের নাম (BANA অর্ডার থেকে)<textarea class="dd-input" rows="2" readonly style="resize:vertical;min-height:56px;width:100%" x-text="o.customerName||''"></textarea></label><label class="text-[11px] font-bold" style="color:var(--fg3)">ফোন (BANA অর্ডার থেকে)<textarea class="dd-input" rows="2" readonly style="resize:vertical;min-height:56px;width:100%" x-text="o.phone||''"></textarea></label><label class="text-[11px] font-bold md:col-span-2" style="color:var(--fg3)">সম্পূর্ণ ঠিকানা (গ্রাম/রোড/এলাকা সহ) — বড় বক্স, টেনে বড় করা যাবে<textarea class="dd-input" rows="4" style="resize:both;min-height:110px;width:100%" x-model="loc[o.fbKey].address" :placeholder="prep[o.fbKey].address||'গ্রাম/রোড/এলাকা সহ ঠিকানা লিখুন'"></textarea></label><div class="md:col-span-2"><button class="btn-ghost" @click="prepare(o)" :disabled="busy">ঠিকানা ঠিক করে আবার দেখুন</button></div></div>
         <div x-show="prep[o.fbKey].needDistrict" class="flex gap-2 items-center"><span>Pick supplier district:</span><select class="dd-input" style="max-width:220px" x-model="loc[o.fbKey].district_id" @change="prepare(o)"><option value="">—</option><template x-for="d in prep[o.fbKey].districts||[]" :key="d.id"><option :value="d.id" x-text="d.name"></option></template></select></div>
         <div x-show="prep[o.fbKey].needThana" class="flex gap-2 items-center"><span>Pick supplier thana:</span><select class="dd-input" style="max-width:220px" x-model="loc[o.fbKey].thana_id" @change="prepare(o)"><option value="">—</option><template x-for="t in prep[o.fbKey].thanas||[]" :key="t.id"><option :value="t.id" x-text="t.name"></option></template></select></div>
         <template x-if="prep[o.fbKey].breakdown"><div class="p-2 rounded text-[11px]" style="background:#ECFDF5;color:#065F46"><b>💰 হিসাব:</b> সাপ্লায়ার কস্ট ৳<span x-text="prep[o.fbKey].breakdown.cost"></span> · আমাদের দাম ৳<span x-text="prep[o.fbKey].breakdown.platform"></span> · কাস্টমার দাম ৳<span x-text="prep[o.fbKey].breakdown.sell"></span><br/>➜ রিসেলার প্রফিট ৳<b x-text="prep[o.fbKey].breakdown.resellerProfit"></b> (কাস্টমার দাম − আমাদের দাম) · আমাদের মার্জিন ৳<b x-text="prep[o.fbKey].breakdown.ourMargin"></b> · সাপ্লায়ার থেকে আসবে ৳<span x-text="prep[o.fbKey].breakdown.supplierPays"></span></div></template>
         <template x-if="prep[o.fbKey].ok"><div><p class="text-red-600" x-show="prep[o.fbKey].warnings&&prep[o.fbKey].warnings.length" x-text="'⚠ '+(prep[o.fbKey].warnings||[]).join(' • ')"></p><p><b>Preview OK.</b> Supplier response: <span class="font-mono" x-text="JSON.stringify(prep[o.fbKey].preview)"></span></p><p>Ship to: <span x-text="prep[o.fbKey].payload.shipping_name+' · '+prep[o.fbKey].payload.shipping_phone"></span> · <span x-text="prep[o.fbKey].payload.cart_items.length+' line(s), shipping ৳'+prep[o.fbKey].payload.shipping_charge"></span></p>
           <label class="flex items-center gap-2 mt-1"><input type="checkbox" x-model="conf[o.fbKey]"/> Remember district/thana mapping</label>
           <button class="btn-primary mt-1" @click="submit(o)" :disabled="busy">Confirm &amp; submit to DropBazarBD</button></div></template></div></template>
-      <div class="flex flex-wrap gap-2"><button class="btn-primary" @click="quickBook(o)" :disabled="busy||(ordRec[o.fbKey]&&['placed','submitting'].includes(ordRec[o.fbKey].state))">⚡ বুকিং করুন</button><button class="btn-ghost" @click="prepare(o)" :disabled="busy||(ordRec[o.fbKey]&&['placed','submitting'].includes(ordRec[o.fbKey].state))">Preview order</button>
-        <button class="btn-ghost" @click="refreshOrd(o)" :disabled="busy||!(o.dbz&&o.dbz.orderId)">Refresh from supplier</button>
-        <button class="btn-ghost" style="color:#B91C1C" @click="cancelOrd(o)" :disabled="busy||!(o.dbz&&o.dbz.orderId)">Cancel at supplier</button></div></div></template>
+      <div class="api-row"><button class="btn-primary api-act" @click="quickBook(o)" :disabled="busy||(ordRec[o.fbKey]&&['placed','submitting'].includes(ordRec[o.fbKey].state))">⚡ বুকিং করুন</button><button class="btn-ghost" @click="prepare(o)" :disabled="busy||(ordRec[o.fbKey]&&['placed','submitting'].includes(ordRec[o.fbKey].state))">Preview order</button>
+        <button class="btn-ghost api-act" @click="refreshOrd(o)" :disabled="busy||!(o.dbz&&o.dbz.orderId)">Refresh from supplier</button>
+        <button class="btn-ghost api-act" style="color:#B91C1C" @click="cancelOrd(o)" :disabled="busy||!(o.dbz&&o.dbz.orderId)">Cancel at supplier</button></div></div></template>
   </div>
 
   <!-- ═══ Imported categories ═══ -->
@@ -3652,6 +3786,93 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       <div class="dd-card-sm p-3" x-show="canTab('orders')"><p class="text-xs" style="color:var(--fg3)"><i class="fa-solid fa-receipt mr-1"></i>আজকের অর্ডার</p><p class="font-display text-2xl" style="color:var(--fg)" x-text="shOrdersToday.toLocaleString('bn-BD')"></p></div>
       <div class="dd-card-sm p-3" x-show="canTab('dues')"><p class="text-xs" style="color:var(--fg3)"><i class="fa-solid fa-hand-holding-dollar mr-1"></i>মোট বাকি</p><p class="font-display text-2xl" :style="totalResellerDue>0?'color:#DC2626':'color:var(--fg)'" x-text="'৳'+totalResellerDue.toLocaleString('bn-BD')"></p></div>
     </div>
+    <!-- ══ অর্ডার সাপোর্ট (CEO ড্যাশবোর্ড) ══ -->
+    <section class="dd-card-sm p-3 mb-4" x-show="canTab('ceo')" x-cloak x-init="ceoDashPoll()">
+      <div class="flex items-center gap-2 mb-2"><b class="text-sm flex-1" style="color:var(--fg)"><i class="fa-solid fa-user-tie mr-1"></i>অর্ডার সাপোর্ট</b><button type="button" class="btn-ghost text-xs" @click="goTab('ceo')">সব দেখুন</button></div>
+      <p class="text-xs mb-2" style="color:var(--fg3)">খোলা: <b x-text="ceo.counts.open||0"></b> · CEO-র কাছে নতুন: <b x-text="ceo.counts.unreadCeo||0"></b></p>
+      <p class="text-xs" x-show="!(ceo.items||[]).length" style="color:var(--fg3)">এখন কোনো রিপোর্ট নেই।</p>
+      <template x-for="it in (ceo.items||[]).slice(0,12)" :key="'sup'+it.orderId">
+        <div class="flex items-start gap-2 p-2 rounded-xl mb-2" style="background:var(--bg2)">
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold" style="color:var(--fg)">অর্ডার আইডি: <span x-text="it.orderId"></span></p>
+            <p class="text-xs truncate" style="color:var(--fg2)" x-text="(it.snap&&it.snap.courierNote)||(it.last&&it.last.text)||'নোট নেই'"></p>
+            <p class="text-[11px]" style="color:var(--fg3)"><span x-text="it.status==='open'?'খোলা':'সমাধান হয়েছে'"></span> · <span x-text="(it.snap&&it.snap.orderStatus)||'—'"></span></p>
+          </div>
+          <button type="button" class="btn-ghost text-xs" aria-label="সামারি দেখুন" @click="ceoSupOpen(it.orderId)"><i class="fa-solid fa-eye"></i></button>
+        </div>
+      </template>
+    </section>
+    <!-- ══ প্রোডাক্ট রিপোর্ট / কমপ্লেইন — হোমেই সরাসরি দৃশ্যমান (CEO ও মেইন অ্যাডমিন) ══ -->
+    <section class="dd-card-sm p-3 mb-4" id="dash-complaints" x-show="canTab('complaints')" x-cloak x-init="cmpDashPoll()">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <b class="text-sm flex-1" style="color:var(--fg)"><i class="fa-solid fa-triangle-exclamation mr-1"></i>প্রোডাক্ট রিপোর্ট / কমপ্লেইন</b>
+        <button type="button" class="btn-ghost text-xs" @click="cmpOpen('pending')"><i class="fa-solid fa-hourglass-half"></i> PENDING <span class="font-bold" x-text="cmp.counts.pending||0"></span></button>
+        <button type="button" class="btn-ghost text-xs" @click="cmpOpen('completed')"><i class="fa-solid fa-circle-check"></i> COMPLETED <span class="font-bold" x-text="cmp.counts.completed||0"></span></button>
+        <button type="button" class="btn-ghost text-xs" @click="cmpLoad()"><i class="fa-solid fa-rotate"></i></button>
+      </div>
+      <p class="text-xs font-bold mb-2" style="color:#B91C1C" x-show="cmp.err" x-text="cmp.err"></p>
+      <p class="text-xs mb-2" style="color:var(--fg3)" x-show="!cmp.err&&!cmp.lastLoad">লোড হচ্ছে…</p>
+      <p class="text-xs mb-2" style="color:var(--fg3)" x-show="cmp.lastLoad&&!cmp.err&&!cmpDashItems().length">এখন কোনো পেন্ডিং কমপ্লেইন নেই।</p>
+      <template x-for="c in cmpDashItems()" :key="'dc'+c.id">
+        <div class="text-xs py-1.5 border-t flex flex-wrap items-center gap-2" style="border-color:var(--border)">
+          <span class="font-bold" style="color:var(--fg)" x-text="c.productName||c.productKey||'প্রোডাক্ট'"></span>
+          <span style="color:var(--fg3)" x-show="c.orderId" x-text="'অর্ডার আইডি: '+c.orderId"></span>
+          <span class="truncate flex-1" style="color:var(--fg2)" x-text="c.text||''"></span>
+          <span class="text-[11px]" style="color:var(--fg3)" x-text="cmpTime(c.updatedAt)"></span>
+        </div>
+      </template>
+    </section>
+    <template x-teleport="body">
+      <div x-show="rcm.open" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center p-4" style="background:rgba(0,0,0,.45)" @click.self="rcmClose()">
+        <div class="dd-card p-4 w-full max-w-sm space-y-3" @click.stop>
+          <div class="flex items-center gap-2"><b class="flex-1 text-sm" style="color:var(--fg)">রিটার্ন — ডেলিভারি চার্জ</b><button type="button" class="btn-ghost text-xs" aria-label="বন্ধ করুন" @click="rcmClose()"><i class="fa-solid fa-xmark"></i></button></div>
+          <p class="text-xs" style="color:var(--fg2)"><span x-text="rcm.o?('অর্ডার আইডি: '+rcm.o.id):''"></span> · মূল ডেলিভারি চার্জ: <b x-text="'৳'+(rcm.ship||0)"></b></p>
+          <p class="text-xs font-bold" style="color:var(--fg)">কাস্টমার কি ডেলিভারি চার্জ দিয়ে রিটার্ন করেছে?</p>
+          <div class="flex gap-2">
+            <button type="button" class="btn-ghost text-xs flex-1" :style="rcm.ans==='yes'?'background:var(--accent);color:#fff':''" @click="rcm.ans='yes';rcm.err=''">হ্যাঁ</button>
+            <button type="button" class="btn-ghost text-xs flex-1" :style="rcm.ans==='no'?'background:var(--accent);color:#fff':''" @click="rcm.ans='no';rcm.err=''">না</button>
+          </div>
+          <div x-show="rcm.ans==='yes'" class="space-y-1">
+            <label class="dd-label">কাস্টমার প্রকৃতপক্ষে যত টাকা দিয়েছে (৳)</label>
+            <input class="dd-input" type="number" min="0" step="1" inputmode="decimal" x-model="rcm.amt"/>
+            <p class="text-[11px]" style="color:var(--fg3)">এই পরিমাণ শুধু রেকর্ড হবে। ডেলিভারি চার্জের জন্য রিসেলারের ওয়ালেট থেকে আলাদা কোনো টাকা কাটা হবে না।</p>
+          </div>
+          <p class="text-xs" style="color:#B91C1C" x-show="rcm.err" x-text="rcm.err"></p>
+          <button type="button" class="btn-primary text-xs w-full" :disabled="rcm.busy" @click="rcmSubmit()"><i class="fa-solid fa-rotate-left"></i> রিটার্ন নিশ্চিত করুন</button>
+        </div>
+      </div>
+    </template>
+    <template x-teleport="body">
+      <div x-show="ceo.supOpen" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center p-4" style="background:rgba(0,0,0,.45)" @click.self="ceoSupClose()">
+        <div class="dd-card p-4 w-full max-w-md space-y-3" style="max-height:90vh;overflow-y:auto" @click.stop>
+          <div class="flex items-center gap-2"><b class="flex-1 text-sm" style="color:var(--fg)">অর্ডার সামারি</b><button type="button" class="btn-ghost text-xs" aria-label="বন্ধ করুন" @click="ceoSupClose()"><i class="fa-solid fa-xmark"></i></button></div>
+          <div class="text-xs space-y-1" style="color:var(--fg2)" x-show="ceo.detail">
+            <p>অর্ডার আইডি: <b x-text="(ceo.detail&&ceo.detail.note&&ceo.detail.note.snap&&ceo.detail.note.snap.orderNo)||ceo.sel"></b></p>
+            <p>স্ট্যাটাস: <b x-text="(ceo.detail&&ceo.detail.note&&ceo.detail.note.snap&&ceo.detail.note.snap.orderStatus)||'—'"></b></p>
+            <p>অবস্থান: <b x-text="[ceo.detail&&ceo.detail.note&&ceo.detail.note.snap&&ceo.detail.note.snap.district,ceo.detail&&ceo.detail.note&&ceo.detail.note.snap&&ceo.detail.note.snap.division].filter(Boolean).join(', ')||'—'"></b></p>
+            <p>আইটেম: <b x-text="(ceo.detail&&ceo.detail.note&&ceo.detail.note.snap&&ceo.detail.note.snap.itemName)||'—'"></b></p>
+            <p>কুরিয়ার নোট: <b x-text="(ceo.detail&&ceo.detail.note&&ceo.detail.note.snap&&ceo.detail.note.snap.courierNote)||'—'"></b></p>
+            <p x-show="ceo.detail&&ceo.detail.note&&ceo.detail.note.instruction">মেইন অ্যাডমিনের নির্দেশ: <b x-text="ceo.detail&&ceo.detail.note&&ceo.detail.note.instruction"></b></p>
+          </div>
+          <div class="space-y-2 pt-2" style="border-top:1px solid var(--border)">
+            <label class="dd-label">সিদ্ধান্ত</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn-ghost text-xs" :style="ceo.cDec==='accept'?'background:var(--accent);color:#fff':''" @click="ceo.cDec='accept'">নেবে</button>
+              <button type="button" class="btn-ghost text-xs" :style="ceo.cDec==='reject'?'background:var(--accent);color:#fff':''" @click="ceo.cDec='reject'">নেবে না</button>
+              <button type="button" class="btn-ghost text-xs" :style="ceo.cDec==='cancel'?'background:var(--accent);color:#fff':''" @click="ceo.cDec='cancel'">বাতিল</button>
+            </div>
+            <label class="dd-label">ক্যাটাগরি</label>
+            <select class="dd-input" x-model="ceo.cat"><option value="">বাছুন</option><option value="courier_note">কুরিয়ার নোট</option><option value="not_answering">কাস্টমার কল ধরছে না</option><option value="payment_reduce">পেমেন্ট/টাকা কমানো</option><option value="product_missing">প্রোডাক্ট মিসিং</option><option value="return">রিটার্ন/নেবে না</option></select>
+            <label class="dd-label">ফলাফল</label>
+            <select class="dd-input" x-model="ceo.cOut"><option value="Pending">পেন্ডিং</option><option value="Completed">সম্পন্ন</option><option value="Returned">রিটার্ন</option></select>
+            <label class="dd-label">আপডেট নোট</label>
+            <textarea class="dd-input" rows="3" x-model="ceo.cText" placeholder="কী ঘটেছে লিখুন"></textarea>
+            <p class="text-xs" style="color:#B91C1C" x-show="ceo.err" x-text="ceo.err"></p>
+            <button type="button" class="btn-primary text-xs w-full" @click="ceoSupSubmit()"><i class="fa-solid fa-paper-plane"></i> রিপোর্ট জমা দিন</button>
+          </div>
+        </div>
+      </div>
+    </template>
     <!-- ══ দ্রুত অ্যাক্সেস (কমপ্যাক্ট) ══ -->
     <div class="shq-row mb-4" x-show="canTab('resellers')||canTab('orders')||canTab('dues')" x-cloak>
       <button type="button" x-show="canTab('ordproc')||canTab('orders')" @click="goTab(canTab('ordproc')?'ordproc':'orders')" class="shq"><i class="fa-solid fa-receipt"></i><span>অর্ডার</span><em x-show="pendingCount>0" x-text="pendingCount>99?'৯৯+':pendingCount"></em></button>
@@ -3759,7 +3980,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
               <span class="oc2-st" :class="{'chip-pending':o.status==='পেন্ডিং','chip-processing':o.status==='প্রসেসিং','chip-outfordelivery':o.status==='পাঠানো হচ্ছে','chip-delivered':o.status==='ডেলিভার্ড','chip-cancelled':o.status==='বাতিল'||o.status==='রিটার্ন'}" x-text="o.status"></span>
             </div>
             <div class="oc2-h">
-              <div class="min-w-0"><div class="oc2-id">#<span x-text="o.id"></span></div><div class="oc2-dt"><i class="fa-regular fa-calendar"></i> <span x-text="o.date"></span></div></div>
+              <div class="min-w-0"><div class="oc2-id">অর্ডার আইডি: <span x-text="o.id"></span></div><div class="oc2-dt"><i class="fa-regular fa-calendar"></i> <span x-text="o.date"></span></div></div>
               <div class="oc2-tot" x-text="'৳'+(o.total||0).toLocaleString()"></div>
             </div>
             <div class="oc2-items">
@@ -3862,7 +4083,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <thead><tr><th>আইডি/তারিখ</th><th>পণ্য</th><th>মোট</th><th>স্ট্যাটাস</th><th>নোট</th><th></th></tr></thead>
           <template x-for="o in histCur().orders" :key="o.fbKey">
             <tbody>
-              <tr><td><span class="font-mono text-xs font-bold">#<span x-text="o.id"></span></span><br><span class="text-xs" style="color:var(--fg3)" x-text="_hd(_csOrderTs(o))"></span></td>
+              <tr><td><span class="font-mono text-xs font-bold">অর্ডার আইডি: <span x-text="o.id"></span></span><br><span class="text-xs" style="color:var(--fg3)" x-text="_hd(_csOrderTs(o))"></span></td>
                 <td class="text-xs" style="max-width:240px" x-text="_itemsTxt(o)"></td>
                 <td class="font-mono text-xs font-bold" style="color:var(--accent)" x-text="'৳'+(Number(o.total)||0).toLocaleString()"></td>
                 <td><span class="text-xs font-bold px-2 py-1 rounded-full" :class="chipCls(o.status)" x-text="o.status"></span></td>
@@ -3923,7 +4144,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         <div class="dd-card overflow-hidden"><div class="overflow-x-auto"><table class="dd-table">
           <thead><tr><th>আইডি/তারিখ</th><th>কাস্টমার</th><th>পণ্য</th><th>মোট</th><th>স্ট্যাটাস</th><th>নোট</th></tr></thead>
           <tbody><template x-for="o in rhCur().orders" :key="o.fbKey">
-            <tr><td><span class="font-mono text-xs font-bold">#<span x-text="o.id"></span></span><br><span class="text-xs" style="color:var(--fg3)" x-text="_hd(_csOrderTs(o))"></span></td>
+            <tr><td><span class="font-mono text-xs font-bold">অর্ডার আইডি: <span x-text="o.id"></span></span><br><span class="text-xs" style="color:var(--fg3)" x-text="_hd(_csOrderTs(o))"></span></td>
               <td><p class="text-xs font-semibold" x-text="o.customerName"></p><p class="text-xs" style="color:var(--fg3)" x-text="o.phone"></p></td>
               <td class="text-xs" style="max-width:220px" x-text="_itemsTxt(o)"></td>
               <td class="font-mono text-xs font-bold" style="color:var(--accent)" x-text="'৳'+(Number(o.total)||0).toLocaleString()"></td>
@@ -4246,9 +4467,32 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   </div>
 
   <!-- ══ অর্ডার লিস্ট: সব অর্ডার / ডেলিভার্ড / বাতিল (এই মার্কআপ আগের ফাইলে ছিল না, তাই তালিকা দেখাত না) ══ -->
-  <div x-show="['orders','ordpending','delivered','cancelled'].includes(activeTab)" x-cloak class="animate-fade-in space-y-3">
+  <div x-show="['orders','ordpending','delivered','cancelled','api'].includes(activeTab)" x-cloak class="animate-fade-in space-y-3">
+    <div x-show="activeTab==='api'" x-cloak class="dd-card-sm p-3"><p class="text-xs font-bold mb-2" style="color:var(--fg)">🔌 API অর্ডার — সাপ্লায়ার বুকিং ও স্ট্যাটাস</p><div class="flex flex-wrap gap-2"><template x-for="a in apiInnerList" :key="'api'+a.k"><button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="cursor:pointer" :style="apiTab===a.k?'background:var(--accent);color:#fff;border:1px solid var(--accent)':'background:var(--card);color:var(--fg2);border:1px solid var(--border)'" @click="apiTab=a.k"><span x-text="a.t"></span> <span x-text="'('+a.n+')'"></span></button></template></div></div>
     <div class="dd-card-sm p-3" style="border-left:4px solid var(--accent)"><p class="text-xs font-bold" style="color:var(--fg)" x-text="ordTabSummary()"></p></div>
     <button type="button" x-show="opCount('পাঠানো হচ্ছে')>0&&(activeTab==='delivered'||activeTab==='orders')" @click="op.f='পাঠানো হচ্ছে';op.q='';goTab('ordproc')" class="w-full text-left p-3 rounded-xl text-xs font-bold" style="background:#FFF7ED;border:1.5px solid #F59E0B;color:#B45309;cursor:pointer"><i class="fa-solid fa-truck-fast mr-1"></i><span x-text="'🚚 '+opCount('পাঠানো হচ্ছে')+' টি অর্ডার পাঠানো হয়েছে, ডেলিভারির অপেক্ষায় — দেখতে ও ডেলিভার্ড করে প্রফিট যোগ করতে এখানে চাপুন'"></span></button>
+    <div class="flex flex-wrap items-center gap-2 mb-4">
+      <button type="button" class="btn-primary text-xs" @click="ordSearchOpen=true"><i class="fa-solid fa-magnifying-glass"></i> সার্চ · অডিট · পেআউট-লক</button>
+      <span class="text-[11px]" style="color:var(--fg3)">ফর্মগুলো আলাদা পেজে খোলে</span>
+    </div>
+    <div x-show="ordSearchOpen" x-cloak class="fixed inset-0 overflow-auto" style="z-index:500;background:var(--bg)" @keydown.escape.window="ordSearchOpen=false">
+      <div class="sticky top-0 flex items-center gap-2 p-3" style="background:var(--bg);border-bottom:1px solid var(--bg3)">
+        <button type="button" class="btn-ghost text-xs" @click="ordSearchOpen=false"><i class="fa-solid fa-arrow-left"></i> ফিরে যান</button>
+        <b class="text-sm" style="color:var(--fg)">অর্ডার সার্চ</b>
+      </div>
+      <div class="p-3 space-y-3" style="max-width:960px;margin:0 auto">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ordSearchTab==='all'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ordSearchTab='all'">সব</button>
+          <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ordSearchTab==='delivery'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ordSearchTab='delivery'">ডেলিভারি</button>
+          <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ordSearchTab==='cancel'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ordSearchTab='cancel'">বাতিল / রিজেক্ট</button>
+        </div>
+        <div class="dd-card-sm p-3 space-y-2">
+          <p class="text-xs font-bold" style="color:var(--fg2)">নাম দিয়ে খুঁজুন (লোড করা অর্ডার থেকে)</p>
+          <input class="dd-input" x-model.trim="ordNameQ" placeholder="গ্রাহকের নাম (কমপক্ষে ২ অক্ষর)"/>
+          <template x-for="o in ordNameHits" :key="'nh'+o.fbKey"><div class="text-xs flex justify-between gap-2 py-1" style="border-bottom:1px solid var(--bg3)"><span style="color:var(--fg)" x-text="'অর্ডার আইডি: '+o.id+' · '+o.customerName+' · '+o.phone"></span><span style="color:var(--fg3)" x-text="o.status"></span></div></template>
+          <p class="text-xs" x-show="ordNameQ.length>=2&&ordNameHits.length===0" style="color:var(--fg3)">কোনো মিল নেই</p>
+        </div>
+        <p class="text-xs font-bold" style="color:var(--fg2)">ফোন / অর্ডার আইডি / UID দিয়ে সার্ভার সার্চ, পেআউট-লক ও অডিট</p>
     <div class="rounded-2xl p-4 mb-4" style="background:var(--bg2)">
       <p class="text-xs font-bold mb-2" style="color:var(--fg2)">সার্ভার সার্চ (পুরো ডেটা, index দিয়ে)</p>
       <div class="flex flex-wrap items-center gap-2">
@@ -4266,8 +4510,8 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <button type="button" class="px-3 py-1 rounded-xl text-xs font-bold" style="border:1px solid var(--bg3);color:var(--fg)" @click="srchStatement(srch.res.reseller.phone)" :disabled="srch.busy">স্টেটমেন্ট দেখুন</button>
           <button type="button" class="px-3 py-1 rounded-xl text-xs font-bold" style="border:1px solid var(--bg3);color:var(--fg)" @click="pay.side='reseller';pay.id=srch.res.reseller.phone;payLoad()" :disabled="srch.busy">পেআউট অ্যাকাউন্ট</button>
         </div>
-        <template x-for="o in ((srch.res&&srch.res.orders)||[])" :key="'so'+o.fbKey">
-          <div class="flex justify-between gap-2 py-1" style="border-bottom:1px solid var(--bg3)"><span style="color:var(--fg)" x-text="'#'+o.id+' · '+o.status+' · '+(o.phone||'')"></span><span style="color:var(--fg)" x-text="'৳'+o.total"></span></div>
+        <template x-for="o in srchOrdersTab" :key="'so'+o.fbKey">
+          <div class="flex justify-between gap-2 py-1" style="border-bottom:1px solid var(--bg3)"><span style="color:var(--fg)" x-text="'অর্ডার আইডি: '+o.id+' · '+o.status+' · '+(o.phone||'')"></span><span style="color:var(--fg)" x-text="'৳'+o.total"></span></div>
         </template>
         <template x-for="w in ((srch.res&&srch.res.withdrawals)||[])" :key="'sw'+w.fbKey">
           <div class="flex justify-between gap-2 py-1"><span style="color:var(--fg2)" x-text="'উইথড্র · '+w.status"></span><span style="color:var(--fg)" x-text="'৳'+w.amount"></span></div>
@@ -4335,9 +4579,11 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       <div x-show="srch.audit" class="mt-3 text-xs space-y-1">
         <p style="color:var(--fg)" x-text="srch.audit?('অডিট — চেক: '+((srch.audit.stats||{}).checked||0)+' · ঠিক: '+((srch.audit.stats||{}).ok||0)+' · অমিল: '+((srch.audit.stats||{}).mismatch||0)+' · সর্বশেষ চালানো: '+(((srch.audit.stats||{}).lastRunAt)?new Date(srch.audit.stats.lastRunAt).toLocaleString():'এখনো নয়')):''"></p>
         <template x-for="a in ((srch.audit&&srch.audit.recent)||[])" :key="'au'+a.orderKey">
-          <div class="py-1" style="border-bottom:1px solid var(--bg3)"><span style="color:var(--fg)" x-text="'#'+a.orderKey+' · '+a.verdict+' · '+(a.issues||[]).map(i=>i.reason).join(', ')"></span></div>
+          <div class="py-1" style="border-bottom:1px solid var(--bg3)"><span style="color:var(--fg)" x-text="'অর্ডার আইডি: '+a.orderKey+' · '+a.verdict+' · '+(a.issues||[]).map(i=>i.reason).join(', ')"></span></div>
         </template>
         <p x-show="srch.audit&&(srch.audit.recent||[]).length===0" style="color:var(--fg3)">কোনো অমিল নেই</p>
+      </div>
+    </div>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2">
@@ -4362,7 +4608,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 <div style="min-width:0"><p class="text-sm font-bold" x-text="'ডেলিভারি চার্জ কমপ্লিট ৳'+(Number(o.shipping)||0)"></p><p class="text-xs" style="overflow-wrap:anywhere" x-text="dcNote(o)"></p></div>
 </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <p class="font-bold text-sm" style="color:var(--fg)" x-text="'#'+o.id"></p>
+          <p class="font-bold text-sm" style="color:var(--fg)" x-text="'অর্ডার আইডি: '+o.id"></p>
           <span class="text-xs px-2 py-0.5 rounded-full font-bold" :style="ordKindStyle(o)" x-text="ordKindText(o)"></span>
           <span x-show="isApiOrd(o)" class="text-xs px-2 py-0.5 rounded-full font-bold" style="background:#EDE9FE;color:#5B21B6">🔌 API অর্ডার</span><button x-show="isApiOrd(o)" type="button" class="text-xs px-2 py-0.5 rounded-full font-bold" style="background:#5B21B6;color:#fff;border:0;cursor:pointer" @click="activeTab='dbz_orders'">📦 সাপ্লায়ারে বুকিং</button>
           <span class="text-xs px-2 py-0.5 rounded-full font-bold" :class="chipCls(o.status)" x-text="o.status||'—'"></span>
@@ -4400,8 +4646,8 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
   <div x-show="activeTab==='ordproc'" x-cloak class="animate-fade-in space-y-3">
     <div class="dd-card-sm p-3" style="border-left:4px solid var(--accent)"><p class="text-xs" style="color:var(--fg2);line-height:1.7"><i class="fa-solid fa-circle-info mr-1" style="color:var(--accent)"></i>এখান থেকে অর্ডার প্রসেসিং → পাঠানো → ডেলিভার্ড ধাপে ধাপে এগিয়ে নিন। প্রতিটি ধাপে রিসেলারের ইনবক্সে স্বয়ংক্রিয় মেসেজ চলে যাবে। প্রসেসিং/শিপিংয়ের পর বাতিল করলে ডেলিভারি চার্জ (কাস্টমারের কাছ থেকে না নেওয়া থাকলে) রিসেলারের ওয়ালেট থেকে কাটা হবে; ব্যালেন্স না থাকলে মাইনাস (বাকি) থাকবে এবং পরের অর্ডারে এখানে দেখা যাবে।</p></div>
     <div class="flex flex-wrap items-center gap-2">
-      <template x-for="st in opStatuses" :key="'opf'+st">
-        <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="cursor:pointer" :style="op.f===st?'background:var(--accent);color:#fff;border:1px solid var(--accent)':((st==='পাঠানো হচ্ছে'&&opCount(st)>0)?'background:#FFF7ED;color:#B45309;border:1.5px solid #F59E0B':'background:var(--card);color:var(--fg2);border:1px solid var(--border)')" @click="op.f=st"><i class="fa-solid" :class="st==='প্রসেসিং'?'fa-gears':'fa-truck-fast'" style="margin-right:4px"></i><span x-text="st==='পাঠানো হচ্ছে'?'পাঠানো হয়েছে — ডেলিভারির অপেক্ষায়':st"></span> <span x-text="'('+opCount(st)+')'"></span></button>
+      <template x-for="st in opSubList" :key="'opf'+st.k">
+        <button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="cursor:pointer" :style="op.f===st.k?'background:var(--accent);color:#fff;border:1px solid var(--accent)':((st.k==='পাঠানো হচ্ছে'&&st.n>0)?'background:#FFF7ED;color:#B45309;border:1.5px solid #F59E0B':'background:var(--card);color:var(--fg2);border:1px solid var(--border)')" @click="op.f=st.k"><i class="fa-solid" :class="st.ic" style="margin-right:4px"></i><span x-text="st.t"></span> <span x-text="'('+st.n+')'"></span></button>
       </template>
       <input class="dd-input" style="max-width:240px;margin-left:auto" x-model="op.q" placeholder="অর্ডার আইডি / ফোন / নাম"/>
     </div>
@@ -4413,7 +4659,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 <div style="min-width:0"><p class="text-sm font-bold" x-text="'ডেলিভারি চার্জ কমপ্লিট ৳'+(Number(o.shipping)||0)"></p><p class="text-xs" style="overflow-wrap:anywhere" x-text="dcNote(o)"></p></div>
 </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <p class="font-bold text-sm" style="color:var(--fg)" x-text="'#'+o.id"></p>
+          <p class="font-bold text-sm" style="color:var(--fg)" x-text="'অর্ডার আইডি: '+o.id"></p>
           <span class="text-xs px-2 py-0.5 rounded-full font-bold" style="background:var(--accentL);color:var(--accent)" x-text="o.orderType==='reseller'?'রিসেলার':'সাধারণ'"></span>
           <span class="text-xs px-2 py-0.5 rounded-full font-bold" :style="o.status==='পাঠানো হচ্ছে'?'background:#FFF7ED;color:#B45309;border:1px solid #FCD34D':'background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE'" x-text="o.status==='পাঠানো হচ্ছে'?'🚚 পাঠানো হয়েছে':'⚙️ প্রসেসিং'"></span>
           <span class="text-xs" style="color:var(--fg3)" x-text="o.date||''"></span>
@@ -4449,7 +4695,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       </div>
     </template>
     <!-- কুরিয়ার লিংক পপআপ: সাইটের ভিতরে না ঢুকেই লিংক বসান -->
-    <div x-show="clk.o" x-cloak style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px" @click.self="clk.o=null" @keydown.escape.window="clk.o=null">
+    <template x-teleport="body"><div x-show="clk.o" x-cloak style="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px" @click.self="clk.o=null" @keydown.escape.window="clk.o=null">
       <div class="dd-card p-4 space-y-3" style="width:100%;max-width:420px;max-height:90vh;overflow:auto">
         <div class="flex items-start justify-between gap-2"><p class="font-bold text-sm" style="color:var(--fg)"><i class="fa-solid fa-link mr-1" style="color:var(--accent)"></i> কুরিয়ার ট্র্যাকিং লিংক <span x-text="clk.o?'· #'+clk.o.id:''"></span></p><button type="button" class="btn-ghost text-xs" @click="clk.o=null">✕</button></div>
         <p class="text-xs" style="color:var(--fg3);line-height:1.6" x-text="clk.o?((clk.o.customerName||'—')+' · '+(clk.o.phone||'')+(clk.o.district?' · '+clk.o.district:'')):''"></p>
@@ -4459,10 +4705,243 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         <p class="text-[11px]" style="color:var(--fg3);line-height:1.6">সাবমিট করলেই লিংকটি অর্ডারে যুক্ত ও ভেরিফাইড হবে, ইউজার সাইটে ট্র্যাকিং নিজে আপডেট হয়ে যাবে।</p>
         <div class="flex gap-2"><button type="button" class="btn-primary flex-1" style="justify-content:center" :disabled="clk.busy" @click="clkSave()"><i class="fa-solid fa-check mr-1"></i> সাবমিট</button><button type="button" class="btn-ghost" style="color:#DC2626" x-show="clk.o&&clk.o.trackingLink" :disabled="clk.busy" @click="clkRemove()">লিংক মুছুন</button></div>
       </div>
-    </div>
+    </div></template>
   </div>
 
   <!-- ══ ডেলিভারি চার্জ পাওনা (রিসেলারের কাছে আমরা যা পাবো) ══ -->
+  <div x-show="activeTab==='ceoreply'" x-cloak class="animate-fade-in" x-effect="activeTab==='ceoreply'&&ceoRepAuto()">
+    <div class="flex flex-wrap items-center gap-2 mb-4"><h2 class="font-display text-xl" style="color:var(--fg)"><i class="fa-solid fa-file-circle-check mr-1"></i>CEO রিপ্লাই / অর্ডার রিপোর্ট</h2><button type="button" class="btn-ghost text-xs" @click="ceoRepLoad()"><i class="fa-solid fa-rotate"></i> রিফ্রেশ</button></div>
+    <p class="text-xs font-bold mb-2" style="color:#B91C1C" x-show="ceoRep.err" x-text="ceoRep.err"></p>
+    <p class="text-xs mb-3" style="color:var(--fg3)">CEO-র পাঠানো সব সিদ্ধান্ত ও রিপ্লাই (সবচেয়ে নতুনটি আগে)। প্রতি ৩০ সেকেন্ডে নতুন করে লোড হয়।</p>
+    <p class="text-xs" x-show="!ceoRep.items.length" style="color:var(--fg3)">এখনো কোনো CEO রিপ্লাই নেই।</p>
+    <template x-for="r in ceoRep.items" :key="'rep'+r.orderId">
+      <div class="dd-card-sm p-3 mb-2">
+        <div class="flex flex-wrap items-center gap-2 mb-1"><b class="text-sm" style="color:var(--fg)">অর্ডার আইডি: <span x-text="r.orderId"></span></b><span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:#EDE9FE;color:#5B21B6" x-text="ceoRepDecLabel(r.confirmation.decision)"></span><span class="text-xs" style="color:var(--fg3)" x-text="r.confirmation.outcome"></span></div>
+        <p class="text-xs" style="color:var(--fg2)" x-text="r.confirmation.text"></p>
+        <p class="text-[11px] mt-1" style="color:var(--fg3)" x-text="new Date(r.confirmation.at).toLocaleString('bn-BD')"></p>
+        <button type="button" class="btn-primary text-xs mt-2" @click="ceoRepOpenOrder(r.orderId)"><i class="fa-solid fa-arrow-up-right-from-square"></i> অর্ডার খুলুন</button>
+      </div>
+    </template>
+  </div>
+  <div x-show="activeTab==='supevents'" x-cloak class="animate-fade-in" x-effect="activeTab==='supevents'&&sevAuto()">
+    <div class="flex flex-wrap items-center gap-2 mb-2">
+      <h2 class="font-display text-xl" style="color:var(--fg)"><i class="fa-solid fa-truck-fast mr-1"></i>সাপ্লায়ার ইভেন্ট</h2>
+      <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:var(--card);color:var(--fg2);border:1px solid var(--border)">মোট: <b x-text="sev.items.length"></b></span>
+      <button type="button" class="btn-ghost text-xs" @click="sevLoad()"><i class="fa-solid fa-rotate"></i> রিফ্রেশ</button>
+    </div>
+    <p class="text-xs mb-3" style="color:var(--fg3)">রাইডারের নোট, রিটার্ন, রিটার্নের টাকা ও দাম/COD সমন্বয় — ওয়েবহুক থেকে আসা সর্বশেষ ৩০০টি ইভেন্ট। শুধু CEO ও মালিক দেখেন।</p>
+    <p class="text-sm mb-3" x-show="sev.err" style="color:#B91C1C" x-text="sev.err"></p>
+    <div class="space-y-2">
+      <template x-for="e in sev.items" :key="e.id">
+        <div class="dd-card p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <p class="text-xs font-bold" style="color:var(--fg)"><span x-text="e.event||'event'"></span> · অর্ডার <span x-text="e.orderNumber||e.orderKey||'—'"></span></p>
+            <p class="text-[11px]" style="color:var(--fg3)" x-text="e.at?new Date(e.at).toLocaleString('bn-BD'):''"></p>
+          </div>
+          <p class="text-xs" style="color:var(--fg2)" x-show="e.status||e.orderProcess||e.paymentStatus">স্ট্যাটাস: <b x-text="e.status||'—'"></b> · প্রসেস: <span x-text="e.orderProcess||'—'"></span> · পেমেন্ট: <span x-text="e.paymentStatus||'—'"></span></p>
+          <p class="text-sm mt-1 whitespace-pre-line" style="color:var(--fg)" x-show="e.note"><i class="fa-solid fa-note-sticky mr-1"></i><span x-text="e.note"></span></p>
+          <div class="flex flex-wrap gap-1 mt-2"><template x-for="kv in sevPairs(e)" :key="kv[0]"><span class="text-[11px] px-2 py-0.5 rounded-full" style="background:var(--card);border:1px solid var(--border);color:var(--fg2)"><b x-text="kv[0]"></b>: <span x-text="String(kv[1])"></span></span></template></div>
+        </div>
+      </template>
+    </div>
+    <div x-show="!sev.busy&&sev.items.length===0&&!sev.err" class="text-center py-12" style="color:var(--fg3)"><i class="fa-solid fa-truck-fast text-4xl mb-3 opacity-30"></i><p class="text-sm">এখনো কোনো সাপ্লায়ার ইভেন্ট নেই</p></div>
+  </div>
+
+  <div x-show="activeTab==='complaints'" x-cloak class="animate-fade-in" x-effect="activeTab==='complaints'&&cmpAuto()">
+    <div class="flex flex-wrap items-center gap-2 mb-4">
+      <h2 class="font-display text-xl" style="color:var(--fg)"><i class="fa-solid fa-triangle-exclamation mr-1"></i>প্রোডাক্ট কমপ্লেইন</h2>
+      <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:#FEF3C7;color:#92400E">পেন্ডিং: <b x-text="cmp.counts.pending||0"></b></span>
+      <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:#DCFCE7;color:#166534">কমপ্লিট: <b x-text="cmp.counts.completed||0"></b></span>
+      <button type="button" class="btn-ghost text-xs" @click="cmpLoad()"><i class="fa-solid fa-rotate"></i> রিফ্রেশ</button>
+    </div>
+    <div class="dd-card-sm p-3 mb-4" x-show="cmpIsOwner" x-cloak>
+      <p class="text-sm font-bold mb-2" style="color:var(--fg)">নতুন প্রোডাক্ট কমপ্লেইন পাঠান</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
+        <input class="dd-input" placeholder="প্রোডাক্টের নাম" maxlength="200" x-model="cmp.form.productName">
+        <input class="dd-input" placeholder="প্রোডাক্ট আইডি (ঐচ্ছিক)" maxlength="120" x-model="cmp.form.productKey">
+        <input class="dd-input" placeholder="অর্ডার আইডি (ঐচ্ছিক, যেমন 20260001)" maxlength="60" x-model="cmp.form.orderId">
+      </div>
+      <textarea class="dd-input" rows="3" maxlength="2000" placeholder="কমপ্লেইনের বিবরণ (কমপক্ষে ৩ অক্ষর)" x-model="cmp.form.text"></textarea>
+      <p class="text-xs font-bold mt-1" style="color:#B91C1C" x-show="cmp.formErr" x-text="cmp.formErr"></p>
+      <button type="button" class="btn-primary text-xs mt-2" :disabled="cmp.saving" @click="cmpCreate()"><i class="fa-solid fa-paper-plane"></i> CEO-র কাছে পাঠান</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      <button type="button" class="btn-ghost text-xs" :style="cmp.tab==='all'?'background:#E0E7FF;color:#3730A3':''" @click="cmp.tab='all'">সব</button>
+      <button type="button" class="btn-ghost text-xs" :style="cmp.tab==='pending'?'background:#FEF3C7;color:#92400E':''" @click="cmp.tab='pending'">PENDING</button>
+      <button type="button" class="btn-ghost text-xs" :style="cmp.tab==='completed'?'background:#DCFCE7;color:#166534':''" @click="cmp.tab='completed'">COMPLETED</button>
+      <input class="dd-input flex-1" style="min-width:180px" placeholder="খুঁজুন: প্রোডাক্ট, অর্ডার আইডি, লেখা" x-model="cmp.q">
+    </div>
+    <p class="text-xs font-bold mb-2" style="color:#B91C1C" x-show="cmp.err" x-text="cmp.err"></p>
+    <p class="text-xs mb-3" style="color:var(--fg3)">নতুন কমপ্লেইন ও ফলো-আপ প্রথমে PENDING-এ যায়। CEO কমপ্লিট করলে এখানে সমাধানের রিপোর্ট দেখা যাবে। প্রতি ৩০ সেকেন্ডে নতুন করে লোড হয়।</p>
+    <p class="text-xs" x-show="!cmpVisible().length" style="color:var(--fg3)">এখানে কোনো কমপ্লেইন নেই।</p>
+    <template x-for="c in cmpVisible()" :key="c.id">
+      <div class="dd-card-sm p-3 mb-3" :style="(cmpIsCeo&&c.unreadCeo)||(cmpIsOwner&&c.unreadAdmin)?'border:1.5px solid #DC2626':''">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <b class="text-sm" style="color:var(--fg)" x-text="c.productName||c.productKey||'প্রোডাক্ট'"></b>
+          <span class="text-xs" style="color:var(--fg3)" x-show="c.productKey" x-text="'প্রোডাক্ট আইডি: '+c.productKey"></span>
+          <span class="text-xs" style="color:var(--fg2)" x-show="c.orderId" x-text="'অর্ডার আইডি: '+c.orderId"></span>
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full" :style="c.status==='completed'?'background:#DCFCE7;color:#166534':'background:#FEF3C7;color:#92400E'" x-text="c.status==='completed'?'COMPLETED':'PENDING'"></span>
+          <span class="text-[11px] font-bold px-1.5 rounded-full" style="background:#DC2626;color:#fff" x-show="(cmpIsCeo&&c.unreadCeo)||(cmpIsOwner&&c.unreadAdmin)">নতুন</span>
+        </div>
+        <p class="text-xs" style="color:var(--fg2);white-space:pre-wrap" x-text="c.text"></p>
+        <div x-show="c.last" class="mt-2 p-2 rounded-lg" style="background:var(--bg2,#f5f5f5)">
+          <p class="text-[11px] font-bold" style="color:var(--fg3)" x-text="(c.last&&c.last.by==='ceo'?'CEO-র সর্বশেষ নোট':'সর্বশেষ ফলো-আপ')+' · '+cmpTime(c.last&&c.last.at)"></p>
+          <p class="text-xs" style="color:var(--fg2);white-space:pre-wrap" x-text="c.last&&c.last.text"></p>
+        </div>
+        <div x-show="c.status==='completed'&&c.resolution" class="mt-2 p-2 rounded-lg" style="background:#F0FDF4">
+          <p class="text-[11px] font-bold" style="color:#166534" x-text="'সমাধান রিপোর্ট (CEO) · '+cmpTime(c.resolution&&c.resolution.at)"></p>
+          <p class="text-xs" style="color:#14532D;white-space:pre-wrap" x-text="c.resolution&&c.resolution.text"></p>
+        </div>
+        <p class="text-[11px] mt-1" style="color:var(--fg3)" x-text="'সর্বশেষ আপডেট: '+cmpTime(c.updatedAt)"></p>
+        <div x-show="cmpIsOwner" class="mt-2">
+          <textarea class="dd-input" rows="2" maxlength="2000" placeholder="ফলো-আপ / নতুন তথ্য / নির্দেশনা (কমপক্ষে ৩ অক্ষর)" x-model="cmp.fu[c.id]"></textarea>
+          <button type="button" class="btn-ghost text-xs mt-1" :disabled="cmp.saving" @click="cmpFollow(c)"><i class="fa-solid fa-reply"></i> ফলো-আপ পাঠান</button>
+        </div>
+        <div x-show="cmpIsCeo" class="mt-2">
+          <textarea class="dd-input" rows="2" maxlength="2000" placeholder="CEO-র নোট বা চূড়ান্ত সমাধান রিপোর্ট" x-model="cmp.cr[c.id]"></textarea>
+          <div class="flex flex-wrap gap-2 mt-1">
+            <button type="button" class="btn-ghost text-xs" :disabled="cmp.saving" @click="cmpCeoSave(c,false)"><i class="fa-solid fa-clock"></i> পেন্ডিং রাখুন</button>
+            <button type="button" class="btn-primary text-xs" :disabled="cmp.saving" @click="cmpCeoSave(c,true)"><i class="fa-solid fa-check"></i> কমপ্লিট করে জমা দিন</button>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+  <div x-show="activeTab==='ceo'" x-cloak class="animate-fade-in" x-effect="activeTab==='ceo'&&ceoAuto()">
+    <div class="flex flex-wrap items-center gap-2 mb-4">
+      <h2 class="font-display text-xl" style="color:var(--fg)"><i class="fa-solid fa-user-tie mr-1"></i>CEO এস্কেলেশন ডেস্ক</h2>
+      <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:#FEF3C7;color:#92400E">খোলা: <b x-text="ceo.counts.open||0"></b></span>
+      <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:#FEE2E2;color:#991B1B" x-show="(ceo.counts.unreadCeo||0)>0">CEO-র কাছে নতুন: <b x-text="ceo.counts.unreadCeo"></b></span>
+      <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:#DBEAFE;color:#1E3A8A" x-show="(ceo.counts.unreadAdmin||0)>0">অ্যাডমিনের কাছে নতুন: <b x-text="ceo.counts.unreadAdmin"></b></span>
+      <button type="button" class="btn-ghost text-xs" @click="ceoLoad()"><i class="fa-solid fa-rotate"></i> রিফ্রেশ</button>
+    </div>
+    <div class="flex flex-wrap gap-2 mb-3">
+      <template x-for="k in ceoCatList" :key="'cc'+k[0]"><span class="text-[11px] px-2 py-1 rounded-full" style="background:var(--bg2);color:var(--fg2)"><span x-text="k[1]"></span>: <b x-text="ceoCatCounts[k[0]]||0"></b></span></template>
+      <span class="text-[11px] px-2 py-1 rounded-full" style="background:var(--bg2);color:var(--fg3)">ক্যাটাগরি নেই: <b x-text="ceoCatCounts.none||0"></b></span>
+    </div>
+    <p x-show="ceo.err" x-text="ceo.err" class="text-xs mb-3" style="color:#DC2626"></p>
+    <div class="flex gap-2 mb-3">
+      <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ceo.status==='open'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoSetStatus('open')">খোলা</button>
+      <button type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl" :style="ceo.status==='resolved'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoSetStatus('resolved')">সমাধান হয়েছে</button>
+    </div>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="dd-card-sm p-2 space-y-2" style="max-height:72vh;overflow:auto">
+        <template x-for="it in ceo.items" :key="it.orderId">
+          <button type="button" @click="ceoOpen(it.orderId)" class="w-full text-left p-3 rounded-xl" :style="ceo.sel===it.orderId?'border:2px solid var(--accent);background:var(--bg2)':'border:1.5px solid var(--border)'">
+            <div class="flex items-center justify-between gap-2">
+              <b class="text-sm" x-text="'অর্ডার আইডি: '+((it.snap&&it.snap.orderNo)||it.orderId)"></b>
+              <span class="w-2.5 h-2.5 rounded-full" style="background:#DC2626" x-show="ceoMineUnread(it)"></span>
+            </div>
+            <p class="text-xs" style="color:var(--fg2)" x-text="(it.snap&&it.snap.customerName)||'—'"></p>
+            <p class="text-[11px] font-bold" style="color:#1E3A8A" x-show="it.category" x-text="ceoLabel(it.category)+' · '+(it.outcome||'Pending')"></p>
+            <p class="text-xs truncate" style="color:var(--fg3)" x-text="it.last?it.last.text:(it.instruction||'')"></p>
+            <p class="text-[11px] font-bold" style="color:#B45309" x-show="it.ret" x-text="it.ret&&it.ret.confirmed?'রিটার্ন — অ্যাডমিনে পাঠানো':'রিটার্ন — কনফার্ম বাকি'"></p>
+          </button>
+        </template>
+        <p x-show="!ceo.items.length" class="text-xs p-3" style="color:var(--fg3)">এখানে কোনো আইটেম নেই</p>
+      </div>
+      <div class="dd-card-sm p-3 space-y-3" x-show="ceo.detail&&ceo.detail.note" x-cloak>
+        <div class="flex gap-3 items-start">
+          <img :src="ceoImg" x-show="ceoImg" class="w-20 h-20 rounded-xl object-cover" style="border:1px solid var(--border)" alt="">
+          <div class="flex-1 space-y-1">
+            <p class="font-display text-lg" style="color:var(--fg)">অর্ডার আইডি: <span x-text="((ceoO.orderNo)||ceo.sel)"></span></p>
+            <p class="text-sm"><b x-text="ceoO.customerName||'—'"></b> <span class="text-xs" style="color:var(--fg3)" x-text="'· স্ট্যাটাস: '+(ceoO.orderStatus||ceoO.status||'—')"></span></p>
+            <p class="text-xs" style="color:var(--fg2)" x-show="ceoO.courier" x-text="'কুরিয়ার: '+ceoO.courier"></p>
+            <p class="text-xs" style="color:var(--fg2)" x-show="ceoO.courierNote" x-text="'কুরিয়ার নোট: '+ceoO.courierNote"></p>
+            <p class="text-xs" style="color:var(--fg2)" x-show="ceoO.itemName" x-text="'পণ্য: '+ceoO.itemName"></p>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl" style="background:#FEF3C7;border:1px solid #FCD34D">
+          <p class="text-[11px] font-bold" style="color:#92400E">মেইন অ্যাডমিনের নির্দেশ</p>
+          <p class="text-sm" style="color:#78350F;white-space:pre-wrap" x-text="ceo.detail.note.instruction||'—'"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-xs font-bold">ক্যাটাগরি / কারণ</label>
+          <select class="dd-input" style="max-width:260px" x-model="ceo.cat"><option value="">— বাছুন —</option><template x-for="k in ceoCatList" :key="'dc'+k[0]"><option :value="k[0]" x-text="k[1]"></option></template></select>
+          <button type="button" class="btn-ghost text-xs" @click="ceoSetMeta()"><i class="fa-solid fa-floppy-disk"></i> ক্যাটাগরি সেভ</button>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-2">
+          <div class="p-2 rounded-xl" style="border:1.5px solid var(--border)">
+            <p class="text-[11px] font-bold" style="color:var(--fg3)">গ্রাহক</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <a :href="'tel:'+ceoO.phone" x-show="ceoO.phone" class="font-bold text-sm" style="color:#15803D"><i class="fa-solid fa-phone mr-1"></i><span x-text="ceoO.phone"></span></a>
+              <button type="button" class="btn-ghost text-[11px] px-2 py-1" x-show="ceoO.phone" @click="ceoCopy(ceoO.phone)"><i class="fa-regular fa-copy"></i> কপি</button>
+            </div>
+          </div>
+          <div class="p-2 rounded-xl" style="border:1.5px solid var(--border)">
+            <p class="text-[11px] font-bold" style="color:var(--fg3)">রিসেলার</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <a :href="'tel:'+ceoO.resellerPhone" x-show="ceoO.resellerPhone" class="font-bold text-sm" style="color:#15803D"><i class="fa-solid fa-phone mr-1"></i><span x-text="ceoO.resellerPhone"></span></a>
+              <button type="button" class="btn-ghost text-[11px] px-2 py-1" x-show="ceoO.resellerPhone" @click="ceoCopy(ceoO.resellerPhone)"><i class="fa-regular fa-copy"></i> কপি</button>
+              <span class="text-xs" x-show="!ceoO.resellerPhone" style="color:var(--fg3)">রিসেলার নেই (নরমাল অর্ডার)</span>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2 max-h-64 overflow-auto">
+          <template x-for="m in ceo.detail.note.thread" :key="m.id">
+            <div class="p-2 rounded-xl text-sm" :style="m.sys?'background:var(--bg2);color:var(--fg3);font-style:italic':(m.by==='ceo'?'background:#EFF6FF;border:1px solid #BFDBFE':'background:#FFFBEB;border:1px solid #FDE68A')">
+              <p class="text-[11px] font-bold" x-text="(m.by==='ceo'?'CEO':'মেইন অ্যাডমিন')+' · '+fmtTime(m.at)"></p>
+              <p style="white-space:pre-wrap" x-text="m.text"></p>
+            </div>
+          </template>
+        </div>
+        <div class="space-y-2">
+          <div class="flex flex-wrap gap-2">
+            <template x-for="q in ceo.detail.quick" :key="q">
+              <button type="button" class="text-xs font-bold px-2.5 py-1.5 rounded-xl" style="border:1.5px solid var(--border)" @click="ceoReply(q)" x-text="q"></button>
+            </template>
+          </div>
+          <textarea class="dd-input" rows="2" x-model="ceo.reply" placeholder="রিপ্লাই লিখুন..."></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn-primary text-xs" @click="ceoReply()"><i class="fa-solid fa-paper-plane"></i> পাঠান</button>
+            <button type="button" class="btn-ghost text-xs" @click="ceoSetState(ceo.detail.note.status==='resolved'?'open':'resolved')" x-text="ceo.detail.note.status==='resolved'?'আবার খুলুন':'সমাধান হয়েছে ✓'"></button>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl space-y-2" style="border:1.5px solid #93C5FD;background:#EFF6FF">
+          <p class="text-sm font-bold" style="color:#1E3A8A">CEO কনফার্মেশন <span class="text-xs font-normal" style="color:var(--fg3)" x-show="ceo.detail.note.confirmation" x-text="'· '+ceoLabel(ceo.detail.note.confirmation&&ceo.detail.note.confirmation.category)"></span></p>
+          <div x-show="ceo.detail.note.confirmation" class="text-xs space-y-1">
+            <p><b>কে বলেছেন:</b> <span x-text="(ceo.detail.note.confirmation&&ceo.detail.note.confirmation.by)==='ceo'?'CEO':'মেইন অ্যাডমিন'"></span> · <b>কখন:</b> <span x-text="fmtTime(ceo.detail.note.confirmation&&ceo.detail.note.confirmation.at)"></span></p>
+            <p><b>স্ট্যাটাস:</b> <span class="font-bold" x-text="ceo.detail.note.confirmation&&ceo.detail.note.confirmation.outcome"></span></p>
+            <p style="white-space:pre-wrap" x-text="ceo.detail.note.confirmation&&ceo.detail.note.confirmation.text"></p>
+          </div>
+          <p class="text-xs" x-show="!ceo.detail.note.confirmation" style="color:var(--fg3)">এখনো কোনো কনফার্মেশন নেই</p>
+          <div class="space-y-2" x-show="!ceoIsOwner">
+            <textarea class="dd-input" rows="3" style="resize:vertical;min-height:70px" x-model="ceo.cText" placeholder="কী কথা হলো — বিস্তারিত লিখুন (যেমন: কুরিয়ার বলেছে পার্সেল ফাটা, কাস্টমার নেবে না)"></textarea>
+            <div class="flex flex-wrap gap-2 items-center">
+              <span class="text-xs font-bold">স্ট্যাটাস:</span>
+              <select class="dd-input" style="max-width:180px" x-model="ceo.cOut"><option value="Pending">Pending</option><option value="Completed">Completed</option><option value="Returned">Returned</option></select>
+              <button type="button" class="btn-primary text-xs" @click="ceoConfirm()"><i class="fa-solid fa-paper-plane"></i> কনফার্মেশন সাবমিট</button>
+            </div>
+          </div>
+          <div class="p-2 rounded-xl" x-show="ceo.detail.note.category==='product_missing'&&ceo.detail.note.confirmation" style="background:#fff;border:1px dashed var(--bg3)">
+            <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" :checked="ceo.rMiss" @change="ceoShareKind('missing',$event.target.checked)"/> রিসেলারকে প্রোডাক্ট মিসিং নোট শেয়ার করুন</label>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl space-y-2" style="border:1.5px solid #FCA5A5;background:#FEF2F2">
+          <p class="text-sm font-bold" style="color:#991B1B">রিটার্ন / কাস্টমার নেবে না</p>
+          <textarea class="dd-input" rows="2" x-model="ceo.rtext" placeholder="রিটার্নের কারণ / নোট"></textarea>
+          <label class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" :checked="ceo.rshare" @change="ceoShare($event.target.checked)"/> রিসেলারকে রিটার্ন নোট শেয়ার করুন</label>
+          <p class="text-[11px]" style="color:var(--fg3)">অর্ডার 'রিটার্ন' স্ট্যাটাসে থাকলেই রিসেলার এই নোট দেখবে। ইন্টারনাল আলোচনা কখনো যাবে না।</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="btn-ghost text-xs" @click="ceoReturnSave()"><i class="fa-solid fa-floppy-disk"></i> রিটার্ন নোট সেভ</button>
+            <button type="button" class="btn-primary text-xs" x-show="!ceoIsOwner&&ceo.detail.note.ret&&!ceo.detail.note.ret.confirmed" @click="ceoReturnConfirm()"><i class="fa-solid fa-check"></i> কনফার্ম করে মেইন অ্যাডমিনকে পাঠান</button>
+            <span class="text-xs font-bold" x-show="ceo.detail.note.ret&&ceo.detail.note.ret.confirmed" style="color:#15803D">✓ মেইন অ্যাডমিনকে পাঠানো হয়েছে</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dd-card-sm p-3 mt-4 space-y-2" x-show="ceoIsOwner" x-cloak>
+      <p class="text-sm font-bold" style="color:var(--fg)">পুরনো সমাধান-হওয়া নোট পরিষ্কার</p>
+      <p class="text-xs" style="color:var(--fg3)">প্রতি সপ্তাহে স্বয়ংক্রিয়ভাবে পুরনো resolved নোট মোছে। অর্ডার, ব্যালেন্স ও স্টেটমেন্ট ডেটা এখান থেকে মোছা হয় না।</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-xs font-bold">কত দিনের পুরনো</label>
+        <input type="number" min="7" max="14" class="dd-input" style="width:90px" x-model.number="ceo.cleanDays"/>
+        <button type="button" class="btn-ghost text-xs" @click="ceoCleanup(true)">আগে দেখুন</button>
+        <button type="button" class="btn-primary text-xs" @click="ceoCleanup(false)">মুছে ফেলুন</button>
+      </div>
+      <p class="text-xs" x-show="ceo.cleanRes" style="color:var(--fg2)" x-text="ceo.cleanRes?((ceo.cleanRes.dryRun?'দেখা গেছে: ':'মোছা হয়েছে: ')+(ceo.cleanRes.dryRun?ceo.cleanRes.matched:ceo.cleanRes.deleted)+' টি নোট'):''"></p>
+    </div>
+  </div>
   <div x-show="activeTab==='dues'" x-cloak class="animate-fade-in">
   <div id="recon-root" class="mb-5"></div>
     <div class="dd-card-sm p-3 mb-4" style="border-left:4px solid #DC2626"><p class="text-xs" style="color:var(--fg2);line-height:1.7"><i class="fa-solid fa-circle-info mr-1" style="color:#DC2626"></i>এখানে সেই রিসেলারদের তালিকা যাদের কাছ থেকে আমরা ডেলিভারি চার্জ পাবো — (১) রিসেলার কাস্টমারের কাছ থেকে নিজেই ডেলিভারি চার্জ অগ্রিম নিয়েছে, অথবা (২) অর্ডার রিটার্ন এসেছে। ওয়ালেটে/প্রফিটে টাকা থাকলে স্বয়ংক্রিয়ভাবে কাটা হয়; না থাকলে রিসেলারের ব্যালেন্সে মাইনাস ও লাল সতর্কবার্তা দেখায় এবং পরের প্রফিট থেকে কাটা হবে।</p></div>
@@ -4503,7 +4982,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <tbody>
             <template x-for="o in dueOrders" :key="o.fbKey">
               <tr>
-                <td><button type="button" @click="viewOrder=o;orderDetailOpen=true" class="font-mono text-xs font-bold" style="color:var(--accent);background:none;border:none;cursor:pointer" x-text="'#'+o.id"></button></td>
+                <td><button type="button" @click="viewOrder=o;orderDetailOpen=true" class="font-mono text-xs font-bold" style="color:var(--accent);background:none;border:none;cursor:pointer" x-text="'অর্ডার আইডি: '+o.id"></button></td>
                 <td class="text-xs" x-text="getResellerName(o.resellerPhone)"></td>
                 <td class="text-xs" x-text="o.dueReason==='return'?'অর্ডার রিটার্ন':o.dueReason==='advance_held'?'রিসেলার চার্জ অগ্রিম নিয়েছে':'ম্যানুয়াল'"></td>
                 <td><span class="font-mono text-xs font-bold" style="color:#DC2626" x-text="'৳'+(o.dueAmount||0)"></span></td>
@@ -4846,9 +5325,13 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       <p class="text-xs" style="color:var(--fg3)">নোট: নতুন রিসেলারের আবেদন পর্যালোচনাধীন থাকাকালীন এই ভিডিও পেন্ডিং পেজের একদম ওপরে দেখাবে। ইউটিউবে ভিডিওর "এম্বেড করার অনুমতি" চালু থাকতে হবে, নইলে সাইটের ভেতরে চলবে না। লিংক ও ছবি দিয়ে নিচের "সব সেভ করুন" চাপুন।</p>
     </div>
     <div class="dd-card p-4 space-y-3">
-      <div class="flex items-center justify-between"><p class="font-bold text-sm"><i class="fa-solid fa-video mr-1" style="color:var(--accent)"></i> লার্নিং ভিডিও</p><button @click="rcfg.learning.push({title:'',url:'',cat:'',order:0,active:true,isNew:false,openIn:'new'})" class="btn-ghost text-xs">+ যোগ করুন</button></div>
-      <template x-for="(v,i) in rcfg.learning" :key="i"><div class="space-y-2 pb-3" style="border-bottom:1px dashed var(--border)"><div class="flex gap-2"><input class="dd-input" x-model="v.title" placeholder="ভিডিওর নাম"/><input class="dd-input" x-model="v.url" placeholder="ইউটিউব ভিডিও/প্লেলিস্ট লিংক"/><button @click="openLink(v.url)" class="btn-ghost" title="খুলে দেখুন"><i class="fa-solid fa-arrow-up-right-from-square"></i></button><button @click="rcfg.learning.splice(i,1)" class="btn-danger"><i class="fa-solid fa-trash-can"></i></button></div>
-<div class="grid grid-cols-2 md:grid-cols-5 gap-2 items-center"><input class="dd-input" x-model="v.cat" placeholder="ক্যাটাগরি"/><input type="number" class="dd-input" x-model.number="v.order" placeholder="ক্রম"/><select class="dd-input" x-model="v.openIn"><option value="new">বাইরে খুলবে</option><option value="app">অ্যাপের ভেতরে চলবে</option></select><label class="text-xs font-bold flex items-center gap-1"><input type="checkbox" x-model="v.active"/> চালু</label><label class="text-xs font-bold flex items-center gap-1"><input type="checkbox" x-model="v.isNew"/> "নতুন" ব্যাজ</label></div></div></template>
+      <div class="flex items-center justify-between"><p class="font-bold text-sm"><i class="fa-solid fa-video mr-1" style="color:var(--accent)"></i> লার্নিং ভিডিও</p><button @click="rcfg.learning.push({title:'',url:'',thumb:'',cat:'',order:rcfg.learning.length+1,active:true,isNew:false,openIn:'app'})" class="btn-ghost text-xs">+ যোগ করুন</button></div>
+      <template x-for="(v,i) in rcfg.learning" :key="i"><div class="space-y-2 pb-3" style="border-bottom:1px dashed var(--border)">
+        <div class="flex gap-2 items-center"><span class="text-xs font-bold w-5 text-center" style="color:var(--fg3)" x-text="i+1"></span><input class="dd-input" x-model="v.title" placeholder="ক্রমিক শিরোনাম, যেমন: ১. কিভাবে অর্ডার প্লেস করবেন?"/><button type="button" class="btn-ghost" :disabled="i===0" @click="learnMove(i,-1)" title="উপরে সরান"><i class="fa-solid fa-arrow-up"></i></button><button type="button" class="btn-ghost" :disabled="i===rcfg.learning.length-1" @click="learnMove(i,1)" title="নিচে সরান"><i class="fa-solid fa-arrow-down"></i></button><button type="button" @click="openLink(v.url)" class="btn-ghost" title="খুলে দেখুন"><i class="fa-solid fa-arrow-up-right-from-square"></i></button><button type="button" @click="rcfg.learning.splice(i,1)" class="btn-danger" title="মুছুন"><i class="fa-solid fa-trash-can"></i></button></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2"><input class="dd-input" x-model="v.url" placeholder="ভিডিও লিংক (YouTube / Google Drive / MP4 / Cloudinary)"/><input class="dd-input" x-model="v.thumb" placeholder="থাম্বনেইল URL (ঐচ্ছিক — খালি রাখলে অটো)"/></div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-2 items-center"><input class="dd-input" x-model="v.cat" placeholder="ক্যাটাগরি"/><input type="number" class="dd-input" x-model.number="v.order" placeholder="ক্রম"/><select class="dd-input" x-model="v.openIn"><option value="app">অ্যাপের ভেতরে চলবে</option><option value="new">বাইরে খুলবে</option></select><label class="text-xs font-bold flex items-center gap-1"><input type="checkbox" x-model="v.active"/> সক্রিয়</label><label class="text-xs font-bold flex items-center gap-1"><input type="checkbox" x-model="v.isNew"/> "নতুন" ব্যাজ</label></div>
+      </div></template>
+      <div class="flex flex-wrap gap-2 pt-1"><button type="button" class="btn-primary text-xs" @click="saveRcfg()"><i class="fa-solid fa-floppy-disk mr-1"></i> সংরক্ষণ ও প্রকাশ</button></div>
     </div>
     <div class="dd-card p-4 space-y-3">
       <div class="flex items-center justify-between"><p class="font-bold text-sm"><i class="fa-solid fa-circle-question mr-1" style="color:var(--accent)"></i> সাধারণ জিজ্ঞাসা (FAQ)</p><button @click="rcfg.faq.push({q:'',a:''})" class="btn-ghost text-xs">+ যোগ করুন</button></div>
@@ -5177,8 +5660,8 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     <div class="flex flex-wrap gap-3 mb-5 items-center">
 
       <div class="pill-scroll flex-1">
-        <template x-for="s in ['সব','pending','resolved','cancelled']" :key="s">
-          <button @click="ticketF=s" :style="ticketF===s?'background:var(--accent);color:#fff':'background:var(--card);color:var(--fg2);border:1px solid var(--border)'" class="flex-shrink-0 px-4 py-2 rounded-full text-xs font-bold transition-all" x-text="s==='সব'?'সব':s==='pending'?'পেন্ডিং':s==='resolved'?'সমাধান হয়েছে':'বাতিল'"></button>
+        <template x-for="s in ['সব','pending','processing','delivered','cancelled']" :key="s">
+          <button @click="ticketF=s" :style="ticketF===s?'background:var(--accent);color:#fff':'background:var(--card);color:var(--fg2);border:1px solid var(--border)'" class="flex-shrink-0 px-4 py-2 rounded-full text-xs font-bold transition-all" x-text="s==='সব'?'সব':s==='pending'?'পেন্ডিং':s==='processing'?'প্রসেসিং':s==='delivered'?'কমপ্লিট':'বাতিল'"></button>
         </template>
       </div>
     </div>
@@ -5187,12 +5670,19 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
         <div class="dd-card p-4">
           <div class="flex items-center justify-between mb-2">
             <div><p class="text-xs font-bold" style="color:var(--fg)" x-text="getResellerName(t.resellerPhone)"></p><p class="text-xs" style="color:var(--fg3)" x-text="'অর্ডার #'+t.orderId+' · '+new Date(t.timestamp).toLocaleString('bn-BD')"></p></div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full" :style="t.status==='pending'?'background:#FFF7ED;color:#C2410C':t.status==='resolved'?'background:#F0FDF4;color:#15803D':'background:#F3F4F6;color:#6B7280'" x-text="t.status==='pending'?'পেন্ডিং':t.status==='resolved'?'সমাধান হয়েছে':'বাতিল'"></span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full" :style="tStatus(t)==='processing'?'background:#EFF6FF;color:#1D4ED8':tStatus(t)==='delivered'?'background:#F0FDF4;color:#15803D':tStatus(t)==='cancelled'?'background:#F3F4F6;color:#6B7280':'background:#FFF7ED;color:#C2410C'" x-text="tStatus(t)==='processing'?'প্রসেসিং':tStatus(t)==='delivered'?'কমপ্লিট':tStatus(t)==='cancelled'?'বাতিল':'পেন্ডিং'"></span>
           </div>
-          <p class="text-sm mb-3" style="color:var(--fg2)" x-text="t.message"></p>
-          <div class="flex gap-1.5" x-show="t.status==='pending'">
-            <button @click="resolveTicket(t)" class="btn-success !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-check"></i> সমাধান হয়েছে</button>
-            <button @click="cancelTicket(t)" class="btn-danger !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-xmark"></i> বাতিল</button>
+          <p class="text-sm mb-3 whitespace-pre-line" style="color:var(--fg2)" x-text="t.message"></p>
+          <div class="rounded-lg p-2.5 mb-2" x-show="t.custReply" style="background:#F9FAFB"><p class="text-xs font-bold mb-0.5" style="color:var(--fg3)">কাস্টমারের উত্তর</p><p class="text-xs whitespace-pre-line" style="color:var(--fg2)" x-text="t.custReply&&t.custReply.text"></p></div>
+          <div class="rounded-lg p-2.5 mb-2" x-show="t.adminReply" style="background:#EFF6FF"><p class="text-xs font-bold mb-0.5" style="color:#1D4ED8">আপনার পাঠানো উত্তর</p><p class="text-xs whitespace-pre-line" style="color:var(--fg2)" x-text="t.adminReply"></p></div>
+          <div class="space-y-2 mb-3" x-show="tStatus(t)!=='cancelled'&&tStatus(t)!=='delivered'">
+            <textarea class="dd-input resize-none" rows="2" maxlength="1000" x-model="ticketReply[t.fbKey]" placeholder="কাস্টমারকে উত্তর লিখুন"></textarea>
+            <button type="button" @click="replyTicket(t)" class="btn-primary !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-reply"></i> উত্তর পাঠান</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button @click="processTicket(t)" x-show="tStatus(t)==='pending'" class="btn-primary !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-spinner"></i> প্রসেসিং</button>
+            <button @click="resolveTicket(t)" x-show="tStatus(t)==='pending'||tStatus(t)==='processing'" class="btn-success !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-check"></i> ডেলিভারি কমপ্লিট</button>
+            <button @click="cancelTicket(t)" x-show="tStatus(t)==='pending'||tStatus(t)==='processing'" class="btn-danger !text-xs !py-1.5 !px-2.5"><i class="fa-solid fa-xmark"></i> বাতিল</button>
           </div>
         </div>
       </template>
@@ -5990,6 +6480,7 @@ function Admin(){return{
   fbProducts:[],fbOrders:[],fbCategories:[],fbSections:[],board:{secs:[],other:[],dirty:false,saving:false,orig:{}},fbNotifications:[],fbCustomButtons:[],fbPinned:[],fbHanger:[],hgSel:[],hgDirty:false,hgSearch:'',hgBusy:false,
   rp:{open:false,busy:false,days:7,rows:[],led:[],msg:'',scanned:false},
   srch:{kind:'phone',q:'',busy:false,err:'',res:null,audit:null,stmt:null,trxQ:'',trxRes:null,pend:null},
+  apl:{busy:false,err:'',sum:null,rows:[],total:0,status:'',q:'',sf:'all',audit:[],bf:null,wdAmt:'',wdNote:'',wdReq:'',dOrder:'',dAmt:'',dNote:'',dReq:''},
   pay:{side:'customer',id:'',busy:false,err:'',accounts:null,reason:'',ref:'',setMethod:'bkash',setNum:'',setHolder:'',audit:null},fbResellers:[],fbLinks:[],fbBlocks:[],rlQ:'',trkText:'',rlF:'সব',nowTs:Date.now(),blkForm:{phone:'',reason:''},fbWithdrawals:[],fbWalletTx:[],adj:{kind:'reseller',q:'',cq:'',cres:[],sel:null,mode:'add',amount:'',note:'',busy:false,cbusy:false},fbDeposits:[],fbSupportTickets:[],
   fbRecharges:[],fbServices:[],fbSvcOrders:[],rechargeF:'pending',dpLogF:'সব',dpOfferForm:{title:'',cat:'internet',op:'',price:'',validity:'',tag:'',comm:''},svcOrderF:'pending',
   wvUp:0,
@@ -5997,6 +6488,8 @@ function Admin(){return{
   gr:{rules:{},saved:{},busy:false,open:''},
   gp:{saved:null,loaded:false,busy:false,msg:'',normalPct:'',resellPct:'',marketPct:''},lp:{defN:'',defR:'',defM:'',loaded:false,busy:false},pm:{open:'',busy:'',edit:{}},
   dp:{rs:'',ns:'',loaded:false,busy:false},
+  ceo:{status:'open',counts:{open:0,unreadCeo:0,unreadAdmin:0},items:[],sel:null,detail:null,reply:'',rtext:'',rshare:false,newText:'',newCat:'',cat:'',cDec:'',supOpen:false,cOut:'Pending',cText:'',rMiss:false,cleanDays:7,cleanRes:null,err:'',busy:false,saving:false,lastLoad:0},
+  ordSearchOpen:false,ordSearchTab:'all',ordNameQ:'',
   op:{f:'প্রসেসিং',q:'',busy:''},clk:{o:null,link:'',courier:'',err:'',busy:false},
   shBusy:'',isMob:false,
   rcfg:{homeCats:{on:false,groups:[]},youtubeLink:'',telegramGroup:'',supportTelegram:'',supportNumber:'',supportWhatsapp:'',boostKeys:'',topKeys:'',rechargeEnabled:true,rechargeCommissionPct:1,rechargeMin:10,rechargeMax:5000,rechargeNotice:'',pages:{ecom:{title:'',body:'',btnText:'',btnLink:''},print:{title:'',body:'',btnText:'',btnLink:''},guideline:{title:'',body:'',btnText:'',btnLink:''}},learning:[],faq:[],workVideo:{active:false,url:'',thumb:'',title:'',sub:''},pendingVideo:{active:false,url:'',thumb:'',title:'',sub:''},marketing:{title:'',sub:'',items:[]},...(()=>{const f=(x)=>x;return {contact:{helplines:[],hours:'',offlineMsg:'',email:'',facebookGroup:'',facebookPage:'',messenger:'',instagram:'',tiktok:'',website:'',appLink:''},msgCenter:{cats:[]},buttons:[],builtinOverrides:{},announce:{marquee:'',popup:{active:false,title:'',body:'',image:'',btnText:'',btnLink:'',showOnce:true,expiresAtStr:'',expiresAt:0,updatedAt:0}},features:{freelance:true,referral:true,withdraw:true,deposit:true,print:true,ecom:true,recharge:true,maintenanceMsg:''},withdraw:{min:0,max:0,feePct:0,methodsText:'',methods:[],notice:''},deposit:{min:0,methods:[],notice:''},referral:{text:''}}})()},
@@ -6008,12 +6501,12 @@ function Admin(){return{
     list:[{id:'aliexpress',name:'AliExpress',icon:'🌏',type:'International Dropshipping',intl:true,base:'https://api-sg.aliexpress.com/sync'},
       {id:'cj',name:'CJdropshipping',icon:'📦',type:'International Dropshipping',intl:true,base:'https://developers.cjdropshipping.com/api2.0/v1'},]},
 vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeePct:0,resellerMarginPct:0,status:'active'}},
-  resellerSearch:'',resellerStatusF:'সব',withdrawF:'সব',depositF:'সব',ticketF:'সব',
+  resellerSearch:'',resellerStatusF:'সব',withdrawF:'সব',depositF:'সব',ticketF:'সব',ticketReply:{},
   msgModal:{open:false,resellerPhone:'',resellerName:'',text:'',amount:''},pwModal:{open:false,phone:'',name:'',pin:'',show:false,busy:false,done:false,err:''},rpPhone:null,rpHist:[],rpGen:1,rpQ:'',rpSnap:{r:{},ph:'',tx:[],ords:[],wds:[],wallet:0,due:0,refBal:0,withdrawn:0,orders:0,delivered:0,pending:0,returned:0,soldCount:0,profit:0,commission:0,team:0,refBy:'',joined:null},rpTab:'tx',teamModal:{open:false,phone:'',name:'',gen:1,q:''},tmSync:{busy:false,msg:'',last:0,denied:false},
   totalUsers:0,productCount:0,
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
-  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
+  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',apiTab:'booked',ceoRep:{items:[],busy:false,err:'',lastLoad:0},sev:{items:[],busy:false,err:'',lastLoad:0},cmp:{tab:'all',items:[],counts:{},busy:false,saving:false,err:'',formErr:'',q:'',lastLoad:0,form:{productName:'',productKey:'',orderId:'',text:''},fu:{},cr:{}},rcm:{open:false,key:'',o:null,ship:0,ans:'',amt:'',busy:false,err:''},archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
   orderDetailOpen:false,viewOrder:null,
   msgM:{kind:'custom',text:'',busy:false},rejM:{open:false,o:null,reason:'',busy:false},
   msgKinds:[
@@ -6076,7 +6569,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
     {id:'delivery',icon:'fa-solid fa-truck-fast',label:'ডেলিভারি'},
   ],
 
-  tabLabels:{dbz_api:'BD API Connection',dbz_products:'BD Supplier Products',dbz_cats:'BD Category Mapping',dbz_imported:'BD Imported Products',dbz_profit:'BD Profit Management',dbz_dups:'BD Duplicate Review',dbz_orders:'BD Supplier Orders',dbz_sync:'BD Sync & Logs',dbz_catsum:'BD Imported Categories',dbz_out:'BD Out of Stock',cj_api:'API Connections',cj_cats:'CJ Product Categories',cj_products:'All Supplier Products',cj_imported:'Imported Products',cj_bulk:'Bulk Import',cj_pricing:'Profit & Pricing Settings',cj_delivery:'Delivery Charge Settings',cj_sync:'Product Synchronization',cj_history:'Import History',subs:'প্রোডাক্ট অ্যাপ্রুভাল',mysubs:'আমার জমা দেওয়া পণ্য',team:'স্টাফ ও অ্যাক্সেস',reslinks:'রিসেলার লিংক',blocklist:'ফ্রড ও ব্লকলিস্ট',sup_keys:'API কী',sup_import:'পণ্য ইমপোর্ট',sup_intl:'ইন্টারন্যাশনাল ক্যাটাগরি',sup_ship:'ইন্টারন্যাশনাল ডেলিভারি',sup_orders:'সাপ্লায়ার অর্ডার',
+  tabLabels:{supevents:'সাপ্লায়ার ইভেন্ট',complaints:'প্রোডাক্ট কমপ্লেইন',ceoreply:'CEO রিপ্লাই / অর্ডার রিপোর্ট',api:'API অর্ডার',ceo:'CEO এস্কেলেশন ডেস্ক',dbz_api:'BD API Connection',dbz_products:'BD Supplier Products',dbz_cats:'BD Category Mapping',dbz_imported:'BD Imported Products',dbz_profit:'BD Profit Management',dbz_dups:'BD Duplicate Review',dbz_orders:'BD Supplier Orders',dbz_sync:'BD Sync & Logs',dbz_catsum:'BD Imported Categories',dbz_out:'BD Out of Stock',cj_api:'API Connections',cj_cats:'CJ Product Categories',cj_products:'All Supplier Products',cj_imported:'Imported Products',cj_bulk:'Bulk Import',cj_pricing:'Profit & Pricing Settings',cj_delivery:'Delivery Charge Settings',cj_sync:'Product Synchronization',cj_history:'Import History',subs:'প্রোডাক্ট অ্যাপ্রুভাল',mysubs:'আমার জমা দেওয়া পণ্য',team:'স্টাফ ও অ্যাক্সেস',reslinks:'রিসেলার লিংক',blocklist:'ফ্রড ও ব্লকলিস্ট',sup_keys:'API কী',sup_import:'পণ্য ইমপোর্ট',sup_intl:'ইন্টারন্যাশনাল ক্যাটাগরি',sup_ship:'ইন্টারন্যাশনাল ডেলিভারি',sup_orders:'সাপ্লায়ার অর্ডার',
     dashboard:'ড্যাশবোর্ড',upload:'পণ্য আপলোড',products:'সব পণ্য',categories:'ক্যাটাগরি',sections:'সেকশন',
     assignment:'পণ্য অ্যাসাইনমেন্ট',eid:'ঈদ কালেকশন',pinned:'পিন করা পণ্য',hanger:'হ্যাঙ্গার পণ্য',orders:'নতুন অর্ডার',ordpending:'পেন্ডিং',ordproc:'অর্ডার প্রসেসিং',delivered:'ডেলিভারি',cancelled:'বাতিল অর্ডার',history:'গ্রাহক ইতিহাস',reshist:'রিসেলার ইতিহাস',
     notifications:'নোটিফিকেশন',buttons:'কাস্টম বাটন',banners:'ব্যানার ও কভার',settings:'সেটিংস',fbmeta:'Facebook/Meta Settings',appcfg:'অ্যান্ড্রয়েড অ্যাপ',signupguard:'অ্যাকাউন্ট লিমিট (আইপি/ডিভাইস)',refpay:'রেফারেল পেআউট',appearance:'থিম ও কালার',
@@ -6125,14 +6618,14 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
     return this.fbOrders
       .filter(o=>!this.staff||!!o.resellerPhone)
       .filter(o=>this.ordKindOk(o))
-      .filter(o=>this.ordGroup(o)===want&&this.ordStageOk(o))
+      .filter(o=>(this.activeTab==='api'||this.ordGroup(o)===want)&&this.ordStageOk(o))
       .filter(o=>!this.orderSearch||o.customerName?.includes(this.orderSearch)||o.phone?.includes(this.orderSearch)||String(o.id).includes(this.orderSearch))
       .filter(o=>!this.orderSuspectOnly||!!this.orderSuspect(o));
   },
   get suspectCount(){return this.fbOrders.filter(o=>!!this.orderSuspect(o)).length},
   get unmigratedResellers(){return this.fbResellers.filter(r=>r.authMigrated!==true)},
-  get pendingCount(){return this.fbOrders.filter(o=>o.status==='পেন্ডিং'&&!o.verifiedAt).length},
-  get verifiedCount(){return this.fbOrders.filter(o=>o.status==='পেন্ডিং'&&o.verifiedAt).length},
+  get pendingCount(){return this.fbOrders.filter(o=>o.status==='পেন্ডিং'&&!o.verifiedAt&&!this.apiBooked(o)).length},
+  get verifiedCount(){return this.fbOrders.filter(o=>o.status==='পেন্ডিং'&&o.verifiedAt&&!this.apiBooked(o)).length},
   // ══ RESELLER / MLM GETTERS (NEW) ══
   get pendingResellers(){return this.fbResellers.filter(r=>r.status==='pending')},
   get approvedResellers(){return this.fbResellers.filter(r=>r.status==='approved'||r.status==='blocked')},
@@ -6152,7 +6645,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   // ══ ভেন্ডর/সাপ্লায়ার (NEW) ══
   vendorFinalPrice(v){const wp=Number(v.wholesalePrice)||0;return Math.round(wp*(1+(Number(v.platformFeePct)||0)/100+(Number(v.resellerMarginPct)||0)/100));},
   get pendingTickets(){return this.fbSupportTickets.filter(t=>t.status==='pending')},
-  get filteredTickets(){return this.fbSupportTickets.filter(t=>this.ticketF==='সব'||t.status===this.ticketF)},
+  get filteredTickets(){return this.fbSupportTickets.filter(t=>this.ticketF==='সব'||this.tStatus(t)===this.ticketF)},
   getResellerName(phone){const r=this.fbResellers.find(x=>x.fbKey===phone);return r?r.name||phone:phone},
   get totalRevenue(){return this.fbOrders.filter(o=>o.status==='ডেলিভার্ড').reduce((s,o)=>s+(o.total||0),0)},
   get orderStats(){
@@ -6253,7 +6746,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   hubs:[
     {id:'dashboard',label:'ড্যাশবোর্ড',ic:'fa-chart-line',tabs:['dashboard']},
     {id:'catalog',label:'পণ্য ও সাজানো',ic:'fa-boxes-stacked',tabs:['upload','products','categories','sections','assignment','eid','pinned','hanger','subs','mysubs']},
-    {id:'orders',label:'অর্ডার',ic:'fa-receipt',tabs:['orders','ordpending','ordproc','delivered','cancelled','history','reshist','blocklist']},
+    {id:'orders',label:'অর্ডার',ic:'fa-receipt',tabs:['orders','ordpending','ordproc','api','delivered','cancelled','history','reshist','blocklist']},
     {id:'money',label:'ওয়ালেট ও টাকা',ic:'fa-wallet',tabs:['custwallet','deposits','withdrawals','baladj']},
     {id:'supplier',label:'সাপ্লায়ার API',ic:'fa-plug',tabs:['sup_keys','sup_import','sup_intl','sup_ship','sup_orders']},
     {id:'dropship',label:'Dropshipping Management',ic:'fa-boxes-packing',tabs:['cj_api', 'cj_cats', 'cj_products', 'cj_imported', 'cj_bulk', 'cj_pricing', 'cj_delivery', 'cj_sync', 'cj_history']},
@@ -6261,10 +6754,12 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
     {id:'resell',label:'রিসেলিং',ic:'fa-store',tabs:['resellers','dues','reslinks','vendors','recharges','dprecharges','services','svcorders','resellcfg']},
     {id:'content',label:'কনটেন্ট ও সাপোর্ট',ic:'fa-bullhorn',tabs:['notifications','buttons','banners','tickets']},
     {id:'settings',label:'সেটিংস ও থিম',ic:'fa-gear',tabs:['settings','fbmeta','appearance','appcfg','signupguard']},
+    {id:'ceo',label:'অর্ডার সাপোর্ট / রিপোর্ট',ic:'fa-user-tie',tabs:['ceo','ceoreply','complaints','supevents']},
     {id:'team',label:'স্টাফ ও অ্যাক্সেস',ic:'fa-user-shield',tabs:['team']}
   ],
-  tabIcons:{dbz_api:'fa-plug',dbz_products:'fa-store',dbz_cats:'fa-sitemap',dbz_imported:'fa-box-open',dbz_profit:'fa-percent',dbz_dups:'fa-clone',dbz_orders:'fa-truck-fast',dbz_sync:'fa-rotate',dbz_catsum:'fa-layer-group',dbz_out:'fa-box-open',ordproc:'fa-gears',ordpending:'fa-hourglass-half',dues:'fa-hand-holding-dollar',cj_api:'fa-plug',cj_cats:'fa-sitemap',cj_products:'fa-store',cj_imported:'fa-box-open',cj_bulk:'fa-boxes-packing',cj_pricing:'fa-percent',cj_delivery:'fa-truck-fast',cj_sync:'fa-rotate',cj_history:'fa-clock-rotate-left',appcfg:'fa-mobile-screen-button',signupguard:'fa-shield-halved',fbmeta:'fa-bullhorn',refpay:'fa-users',subs:'fa-clipboard-check',mysubs:'fa-paper-plane',team:'fa-user-shield',delivered:'fa-truck-fast',cancelled:'fa-ban',history:'fa-clock-rotate-left',reshist:'fa-people-group',reslinks:'fa-link',blocklist:'fa-user-slash',sup_keys:'fa-key',sup_import:'fa-cloud-arrow-down',sup_intl:'fa-earth-asia',sup_ship:'fa-plane-departure',sup_orders:'fa-truck-arrow-right',dashboard:'fa-chart-line',upload:'fa-cloud-arrow-up',products:'fa-boxes-stacked',categories:'fa-tags',sections:'fa-layer-group',assignment:'fa-arrows-up-down-left-right',eid:'fa-moon',pinned:'fa-thumbtack',hanger:'fa-star',orders:'fa-receipt',custwallet:'fa-user-clock',deposits:'fa-arrow-down',withdrawals:'fa-arrow-up',resellers:'fa-store',vendors:'fa-industry',notifications:'fa-bell',buttons:'fa-hand-pointer',banners:'fa-images',tickets:'fa-headset',settings:'fa-gear',appearance:'fa-palette',recharges:'fa-mobile-screen',dprecharges:'fa-list-check',services:'fa-briefcase',svcorders:'fa-clipboard-list',resellcfg:'fa-sliders'},
+  tabIcons:{supevents:'fa-truck-fast',complaints:'fa-triangle-exclamation',ceoreply:'fa-file-circle-check',api:'fa-plug',ceo:'fa-user-tie',dbz_api:'fa-plug',dbz_products:'fa-store',dbz_cats:'fa-sitemap',dbz_imported:'fa-box-open',dbz_profit:'fa-percent',dbz_dups:'fa-clone',dbz_orders:'fa-truck-fast',dbz_sync:'fa-rotate',dbz_catsum:'fa-layer-group',dbz_out:'fa-box-open',ordproc:'fa-gears',ordpending:'fa-hourglass-half',dues:'fa-hand-holding-dollar',cj_api:'fa-plug',cj_cats:'fa-sitemap',cj_products:'fa-store',cj_imported:'fa-box-open',cj_bulk:'fa-boxes-packing',cj_pricing:'fa-percent',cj_delivery:'fa-truck-fast',cj_sync:'fa-rotate',cj_history:'fa-clock-rotate-left',appcfg:'fa-mobile-screen-button',signupguard:'fa-shield-halved',fbmeta:'fa-bullhorn',refpay:'fa-users',subs:'fa-clipboard-check',mysubs:'fa-paper-plane',team:'fa-user-shield',delivered:'fa-truck-fast',cancelled:'fa-ban',history:'fa-clock-rotate-left',reshist:'fa-people-group',reslinks:'fa-link',blocklist:'fa-user-slash',sup_keys:'fa-key',sup_import:'fa-cloud-arrow-down',sup_intl:'fa-earth-asia',sup_ship:'fa-plane-departure',sup_orders:'fa-truck-arrow-right',dashboard:'fa-chart-line',upload:'fa-cloud-arrow-up',products:'fa-boxes-stacked',categories:'fa-tags',sections:'fa-layer-group',assignment:'fa-arrows-up-down-left-right',eid:'fa-moon',pinned:'fa-thumbtack',hanger:'fa-star',orders:'fa-receipt',custwallet:'fa-user-clock',deposits:'fa-arrow-down',withdrawals:'fa-arrow-up',resellers:'fa-store',vendors:'fa-industry',notifications:'fa-bell',buttons:'fa-hand-pointer',banners:'fa-images',tickets:'fa-headset',settings:'fa-gear',appearance:'fa-palette',recharges:'fa-mobile-screen',dprecharges:'fa-list-check',services:'fa-briefcase',svcorders:'fa-clipboard-list',resellcfg:'fa-sliders'},
   get activeHub(){return this.visibleHubs.find(h=>h.tabs.includes(this.activeTab))||null},
+  get hubBarTabs(){const h=this.activeHub;if(!h)return[];return h.tabs.filter(t=>!(h.id==='orders'&&(t==='delivered'||t==='cancelled')))},
   goHub(h){const t=h.tabs.includes(this.activeTab)?this.activeTab:h.tabs[0];this.goTab(t)},
   // ══════════ কুরিয়ার ট্র্যাকিং (ম্যানুয়াল, API ছাড়া) ══════════
   dcPaid(o){if(!o)return false;const ship=Number(o.shipping)||0;if(ship<=0)return false;const p=Math.max(Number(o.prepaidAmount)||0,Number(o.advancePaid)||0);return p>0?p>=ship:!!(o.deliveryAdvance&&(o.trxId||o.paymentProof))},
@@ -6740,7 +7235,7 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     this.ic.saving=false;
   },
   async supRoute(k){try{await this.supApi('/orders/'+k+'/route',{method:'POST'});this.showToast('সাপ্লায়ারে পাঠানো হয়েছে ✅')}catch(e){this.showToast(e.message,'error')}},
-  tabBadge(t){const m={dues:this.dueResellers.length,subs:this.pendingSubs.length,orders:this.pendingCount,ordpending:this.verifiedCount,resellers:this.pendingResellers.length,withdrawals:this.pendingWithdrawals.length,deposits:this.pendingDeposits.length,tickets:this.pendingTickets.length,recharges:this.fbRecharges.filter(r=>r.status==='pending').length,svcorders:this.fbSvcOrders.filter(o=>o.status==='pending').length,custwallet:this.custPendingCount('deposit')+this.custPendingCount('withdraw')};return m[t]||0},
+  tabBadge(t){const m={api:this.apiBookedCount,ceo:this.ceoBadgeN,dues:this.dueResellers.length,subs:this.pendingSubs.length,orders:this.pendingCount,ordpending:this.verifiedCount,resellers:this.pendingResellers.length,withdrawals:this.pendingWithdrawals.length,deposits:this.pendingDeposits.length,tickets:this.pendingTickets.length,recharges:this.fbRecharges.filter(r=>r.status==='pending').length,svcorders:this.fbSvcOrders.filter(o=>o.status==='pending').length,custwallet:this.custPendingCount('deposit')+this.custPendingCount('withdraw'),complaints:Number(this.cmp.counts.pending)||0};return m[t]||0},
   hubBadge(h){return h.tabs.reduce((a,t)=>a+this.tabBadge(t),0)},
   // ══════════ গ্রাহক ওয়ালেট ══════════
   get filteredCust(){return [...this.fbCustDeposits,...this.fbCustWithdrawals].filter(r=>(this.custKind==='সব'||r.kind===this.custKind)&&(this.custF==='সব'||(this.custF==='pending'?r.status==='pending':r.status!=='pending'))).sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0))},
@@ -6779,14 +7274,15 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     {k:'resell',label:'রিসেলিং',desc:'রিসেলার, লিংক, ভেন্ডর, রিচার্জ, সার্ভিস ও রিসেলিং সেটিংস',tabs:['resellers','dues','reslinks','vendors','recharges','dprecharges','services','svcorders','resellcfg']},
     {k:'orders',label:'সব অর্ডার ম্যানেজমেন্ট',desc:'নরমাল ও রিসেলিং — সব অর্ডার দেখা, কল ও নোট, ভেরিফাই, প্রসেসিং, শিপিং, ডেলিভারি, রিটার্ন ও কাস্টমারকে স্ট্যাটাস মেসেজ',tabs:['orders','ordpending','ordproc','delivered','cancelled','history']},
     {k:'rsorders',label:'রিসেলিং অর্ডার ও ডেলিভারি',desc:'শুধু রিসেলিং প্রোডাক্ট অর্ডার দেখা ও ডেলিভারি স্ট্যাটাস বদলানো (অন্য অর্ডার দেখা যাবে না)',tabs:['orders','ordpending','ordproc']},
-    {k:'intl',label:'ইন্টারন্যাশনাল',desc:'বিদেশে পণ্য ও ডেলিভারি, ইন্টারন্যাশনাল ক্যাটাগরি',tabs:['sup_intl','sup_ship']}
+    {k:'intl',label:'ইন্টারন্যাশনাল',desc:'বিদেশে পণ্য ও ডেলিভারি, ইন্টারন্যাশনাল ক্যাটাগরি',tabs:['sup_intl','sup_ship']},
+    {k:'ceo',label:'CEO ডেস্ক',desc:'অর্ডার এস্কেলেশন — মেইন অ্যাডমিনের ইন্টারনাল নোট দেখা, রিপ্লাই, স্ট্যাটাস ও রিটার্ন কনফার্ম (অর্ডার ডেটা বদলায় না)',tabs:['ceo']}
   ],
   can(k){return !this.staff||(this.staff.perms||{})[k]===true},
   canTab(t){
     if(t==='shome')return !!this.staff;
     if(!this.staff)return t!=='mysubs';
     const P=this.staff.perms||{};
-    if(t==='ordpending')t='orders';
+    if(t==='ordpending')t='orders';if(t==='api')t='ordproc';if(t==='ceoreply')t='ceo';if(t==='complaints'||t==='supevents')t='ceo';
     if(t==='team'||t==='fbmeta'||t==='refpay'||t==='appcfg'||t==='signupguard')return false;
     if(t==='mysubs')return P.submit===true;
     if(t==='subs')return P.approve===true;
@@ -6889,10 +7385,11 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     window.$db.listenSupportTickets(ts=>this.fbSupportTickets=ts.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)));
   },
   // সার্ভার-সাইড সার্চ ও অর্ডার-মূল্য অডিট (শুধু পড়া; Render backend-এ)
+  _renderBase(){let v='';try{v=localStorage.getItem('dd_cj_api')||''}catch(e){}if(!v)v=(window.DD_CONFIG&&window.DD_CONFIG.renderUrl)||'';if(!v)v=(this.settings&&this.settings.apiBase)||'';return String(v).trim().replace(/\/+$/,'')},
   async _srchFetch(path){
-    if(!/^https:\/\/[^\s]+$/.test(this.api))throw new Error('Render backend URL সেট করুন (API Connections)');
+    const _b=this._renderBase();if(!/^https:\/\/[^\s]+$/.test(_b))throw new Error('Render backend URL সেট করুন (API Connections)');
     const tok=window.$adminTok?await window.$adminTok():null;if(!tok)throw new Error('আবার লগইন করুন');
-    const r=await fetch(this.api+path,{headers:{Authorization:'Bearer '+tok},credentials:'omit',cache:'no-store'});
+    const r=await fetch(_b+path,{headers:{Authorization:'Bearer '+tok},credentials:'omit',cache:'no-store'});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||j.ok===false)throw new Error(j.code||j.message||('HTTP '+r.status));
     return j;
@@ -6919,9 +7416,9 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     finally{s.busy=false}
   },
   async _admCall(path,body){
-    if(!/^https:\/\/[^\s]+$/.test(this.api))throw new Error('Render backend URL সেট করুন (API Connections)');
+    const _b=this._renderBase();if(!/^https:\/\/[^\s]+$/.test(_b))throw new Error('Render backend URL সেট করুন (API Connections)');
     const tok=window.$adminTok?await window.$adminTok():null;if(!tok)throw new Error('আবার লগইন করুন');
-    const r=await fetch(this.api+path,{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},credentials:'omit',cache:'no-store',body:JSON.stringify(body||{})});
+    const r=await fetch(_b+path,{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},credentials:'omit',cache:'no-store',body:JSON.stringify(body||{})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||j.ok===false)throw new Error(j.code||('HTTP '+r.status));
     return j;
@@ -6969,6 +7466,245 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     catch(e){s.err=String(e.message||e)}
     finally{s.busy=false}
   },
+  aplStLabel(s){return({pending:'পেন্ডিং (ডেলিভারি বাকি)',delivered:'ডেলিভার্ড (উপলব্ধ)',settled:'উত্তোলিত',returned:'রিটার্ন (প্রফিট মুক্ত)',cancelled:'বাতিল',return_after_delivery:'রিটার্ন-পরবর্তী (ডিডাকশন বাকি)'})[s]||s},
+  aplLeft(r){return Math.max(0,Math.round(((Number(r.proposedDeduct)||0)-(Number(r.applied)||0))*100)/100)},
+  get ceoIsOwner(){return !this.staff},
+  get ceoO(){const d=this.ceo.detail;return (d&&d.order)||(d&&d.note&&d.note.snap)||{}},
+  get ceoImg(){const i=this.ceoO.items&&this.ceoO.items[0];return (i&&i.image)||''},
+  get ceoBadgeN(){const c=this.ceo.counts||{};return this.staff?(c.unreadCeo||0):(c.unreadAdmin||0)},
+  ceoMineUnread(it){return this.staff?!!it.unreadCeo:!!it.unreadAdmin},
+  ceoAuto(){if(Date.now()-(this.ceo.lastLoad||0)>30000)this.ceoLoad(true)},
+  async ceoLoad(quiet){
+    const c=this.ceo;if(c.busy)return;c.busy=true;if(!quiet)c.err='';
+    try{
+      const r=await this._srchFetch('/api/admin/order-notes/queue?status='+encodeURIComponent(c.status||'open')+'&limit=200');
+      c.counts=r.counts||{open:0,unreadCeo:0,unreadAdmin:0};c.items=r.items||[];c.lastLoad=Date.now();
+    }catch(e){if(!quiet)c.err=String(e.message||e)}
+    finally{c.busy=false;c.lastLoad=Date.now()}
+  },
+  ceoSetStatus(st){this.ceo.status=st;this.ceo.detail=null;this.ceo.sel=null;this.ceoLoad()},
+  async ceoOpen(id){
+    const c=this.ceo;c.err='';
+    try{
+      const r=await this._srchFetch('/api/admin/order-notes/item/'+encodeURIComponent(id));
+      c.sel=id;c.detail=r;c.reply='';c.rtext=(r.note.ret&&r.note.ret.text)||'';c.rshare=!!r.note.resellerShare;c.cat=r.note.category||'';c.cOut=r.note.outcome||'Pending';c.rMiss=!!r.note.resellerMissingShare;
+      this.ceoLoad(true);
+    }catch(e){c.err=String(e.message||e)}
+  },
+  async _ceoPost(path,body,okMsg){
+    const c=this.ceo;if(c.saving)return null;c.saving=true;c.err='';
+    try{const r=await this._admCall(path,body);if(okMsg)this.showToast(okMsg);return r}
+    catch(e){c.err=String(e.message||e);return null}
+    finally{c.saving=false}
+  },
+  async ceoReply(quick){
+    const c=this.ceo;if(!c.sel)return;
+    const body={orderId:c.sel};
+    if(quick)body.quick=quick;else{body.text=String(c.reply||'').trim();if(!body.text)return}
+    const ok=await this._ceoPost('/api/admin/order-notes/reply',body,'পাঠানো হয়েছে');
+    if(ok){c.reply='';await this.ceoOpen(c.sel)}
+  },
+  async ceoSetState(st){
+    const c=this.ceo;if(!c.sel)return;
+    const ok=await this._ceoPost('/api/admin/order-notes/status',{orderId:c.sel,status:st},'স্ট্যাটাস আপডেট হয়েছে');
+    if(ok)await this.ceoOpen(c.sel);
+  },
+  async ceoReturnSave(){
+    const c=this.ceo;if(!c.sel)return;
+    const ok=await this._ceoPost('/api/admin/order-notes/return',{orderId:c.sel,text:String(c.rtext||'').trim(),share:!!c.rshare},'রিটার্ন নোট সেভ হয়েছে');
+    if(ok)await this.ceoOpen(c.sel);
+  },
+  async ceoReturnConfirm(){
+    const c=this.ceo;if(!c.sel)return;
+    if(!confirm('রিটার্ন নোট কনফার্ম করে মেইন অ্যাডমিনকে পাঠাবেন?'))return;
+    const ok=await this._ceoPost('/api/admin/order-notes/return-confirm',{orderId:c.sel},'মেইন অ্যাডমিনকে পাঠানো হয়েছে');
+    if(ok)await this.ceoOpen(c.sel);
+  },
+  async ceoShare(on){
+    const c=this.ceo;if(!c.sel)return;
+    const ok=await this._ceoPost('/api/admin/order-notes/share',{orderId:c.sel,share:!!on},on?'রিসেলারের ভিউতে শেয়ার চালু':'রিসেলারের ভিউ থেকে সরানো হয়েছে');
+    if(ok){c.rshare=!!on;await this.ceoOpen(c.sel)}
+    else c.rshare=!on;
+  },
+  async ceoCreate(orderId,text,cat){
+    const c=this.ceo;const t=String(text||'').trim();
+    if(t.length<3){c.err='নোট কমপক্ষে ৩ অক্ষরের হতে হবে';return}
+    const body={orderId:orderId,text:t};if(cat)body.category=cat;
+    const ok=await this._ceoPost('/api/admin/order-notes/create',body,'CEO-কে নোট পাঠানো হয়েছে');
+    if(ok){c.newText='';c.newCat='';this.ceoLoad(true)}
+  },
+  ceoLabel(k){const m={courier_note:'কুরিয়ার নোট',not_answering:'কাস্টমার কল ধরছে না',payment_reduce:'পেমেন্ট/টাকা কমানো',product_missing:'প্রোডাক্ট মিসিং',return:'রিটার্ন/নেবে না'};return m[k]||'ক্যাটাগরি নেই'},
+  get ceoCatList(){return [['courier_note','কুরিয়ার নোট'],['not_answering','কাস্টমার কল ধরছে না'],['payment_reduce','পেমেন্ট/টাকা কমানো'],['product_missing','প্রোডাক্ট মিসিং'],['return','রিটার্ন/নেবে না']]},
+  get ceoCatCounts(){const m={};(this.ceo.items||[]).forEach(it=>{const k=it.category||'none';m[k]=(m[k]||0)+1});return m},
+  async ceoSetMeta(){const c=this.ceo;if(!c.sel)return;const ok=await this._ceoPost('/api/admin/order-notes/meta',{orderId:c.sel,category:c.cat||null},'ক্যাটাগরি সেভ হয়েছে');if(ok)await this.ceoOpen(c.sel)},
+  ceoSupOpen(id){this.ceo.supOpen=true;this.ceo.cDec='';this.ceo.err='';this.ceoOpen(id)},
+  ceoSupClose(){this.ceo.supOpen=false;this.ceo.err=''},
+  ceoSupSubmit(){const c=this.ceo;if(!c.cDec){c.err='সিদ্ধান্ত বাছুন: নেবে / নেবে না / বাতিল';return}this.ceoConfirm()},
+  ceoDashPoll(){if(this.canTab('ceo'))this.ceoAuto();clearInterval(this._ceoDashT);this._ceoDashT=setInterval(()=>{if(this.canTab('ceo'))this.ceoAuto()},30000)},
+  ceoRepAuto(){if(Date.now()-(this.ceoRep.lastLoad||0)>30000)this.ceoRepLoad(true)},
+  async ceoRepLoad(quiet){
+    const R=this.ceoRep;if(R.busy)return;R.busy=true;if(!quiet)R.err='';
+    try{
+      const [a,b]=await Promise.all([this._srchFetch('/api/admin/order-notes/queue?status=open&limit=200'),this._srchFetch('/api/admin/order-notes/queue?status=resolved&limit=200')]);
+      const rows=[...(a.items||[]),...(b.items||[])].filter(x=>x&&x.confirmation);
+      rows.sort((x,y)=>(y.confirmation.at||0)-(x.confirmation.at||0));
+      R.items=rows;R.lastLoad=Date.now();
+    }catch(e){if(!quiet)R.err=String(e.message||e)}
+    finally{R.busy=false;R.lastLoad=Date.now()}
+  },
+  get cmpIsOwner(){return !!window.$owner},
+  get cmpIsCeo(){return !!(this.staff&&this.staff.perms&&this.staff.perms.ceo)},
+  cmpTime(v){return v?new Date(v).toLocaleString('bn-BD'):'—'},
+  cmpVisible(){const C=this.cmp;const q=String(C.q||'').trim().toLowerCase();return (C.items||[]).filter(c=>(C.tab==='all'||c.status===C.tab)&&(!q||[c.productName,c.productKey,c.orderId,c.text].some(v=>String(v||'').toLowerCase().includes(q))))},
+  sevPairs(e){return Object.entries((e&&e.fields)||{}).slice(0,16)},
+  sevAuto(){if(Date.now()-(this.sev.lastLoad||0)>30000)this.sevLoad(true)},
+  async sevLoad(quiet){
+    const S=this.sev;if(S.busy)return;S.busy=true;if(!quiet)S.err='';
+    try{const d=await this._srchFetch('/api/admin/order-notes/supplier-events?limit=300');S.items=d.items||[]}
+    catch(e){S.err='সাপ্লায়ার ইভেন্ট লোড হয়নি — আবার চেষ্টা করুন'}
+    finally{S.busy=false;S.lastLoad=Date.now()}
+  },
+  cmpAuto(){if(Date.now()-(this.cmp.lastLoad||0)>30000)this.cmpLoad(true)},
+  // হোম ড্যাশবোর্ডের কার্ড: প্রথমবার লোড + প্রতি ৩০ সেকেন্ডে রিফ্রেশ (একাধিক interval তৈরি হবে না)
+  cmpDashPoll(){if(this.canTab('complaints'))this.cmpAuto();clearInterval(this._cmpDashT);this._cmpDashT=setInterval(()=>{if(this.canTab('complaints'))this.cmpAuto()},30000)},
+  // হোম কার্ডের PENDING / COMPLETED বাটন: ফিল্টার সেট করে সম্পূর্ণ ট্যাবে যাওয়া
+  cmpOpen(tab){if(!this.canTab('complaints'))return;this.cmp.tab=tab;this.goTab('complaints')},
+  // হোম কার্ডে সর্বশেষ ৫টি PENDING কমপ্লেইন
+  cmpDashItems(){return (this.cmp.items||[]).filter(c=>c.status==='pending').slice(0,5)},
+  async cmpLoad(quiet){
+    const C=this.cmp;if(C.busy)return;C.busy=true;if(!quiet)C.err='';
+    try{
+      const [p,d]=await Promise.all([this._srchFetch('/api/admin/order-notes/complaint/list?status=pending&limit=100'),this._srchFetch('/api/admin/order-notes/complaint/list?status=completed&limit=100')]);
+      const rows=[...(p.items||[]),...(d.items||[])];
+      rows.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0));
+      C.items=rows;C.counts=p.counts||d.counts||{};C.err='';
+      const ceo=this.cmpIsCeo,own=this.cmpIsOwner;
+      rows.forEach(c=>{
+        if((ceo&&c.unreadCeo)||(own&&c.unreadAdmin)){
+          c.unreadCeo=ceo?false:c.unreadCeo;c.unreadAdmin=own?false:c.unreadAdmin;
+          this._admCall('/api/admin/order-notes/complaint/read',{id:c.id}).catch(()=>{});
+        }
+      });
+    }catch(e){C.err=String(e.message||e)}
+    finally{C.busy=false;C.lastLoad=Date.now()}
+  },
+  async cmpCreate(){
+    const C=this.cmp,F=C.form;C.formErr='';
+    const name=String(F.productName||'').trim(),key=String(F.productKey||'').trim(),oid=String(F.orderId||'').trim(),t=String(F.text||'').trim();
+    if(!name&&!key&&!oid){C.formErr='প্রোডাক্টের নাম, প্রোডাক্ট আইডি বা অর্ডার আইডির একটি দিন';return}
+    if(t.length<3){C.formErr='কমপ্লেইনের বিবরণ কমপক্ষে ৩ অক্ষরে লিখুন';return}
+    C.saving=true;
+    try{
+      await this._admCall('/api/admin/order-notes/complaint/create',{productName:name,productKey:key,orderId:oid,text:t});
+      this.showToast('কমপ্লেইন পাঠানো হয়েছে — CEO-র PENDING-এ যাবে','success');
+      C.form={productName:'',productKey:'',orderId:'',text:''};
+      await this.cmpLoad(true);
+    }catch(e){C.formErr=String(e.message||e)}
+    finally{C.saving=false}
+  },
+  async cmpFollow(c){
+    const C=this.cmp,t=String((C.fu||{})[c.id]||'').trim();
+    if(t.length<3){C.err='ফলো-আপ কমপক্ষে ৩ অক্ষরে লিখুন';return}
+    C.saving=true;
+    try{
+      await this._admCall('/api/admin/order-notes/complaint/followup',{id:c.id,text:t});
+      C.fu[c.id]='';this.showToast('ফলো-আপ পাঠানো হয়েছে — CEO-র PENDING-এ গেছে');
+      await this.cmpLoad(true);
+    }catch(e){C.err=String(e.message||e)}
+    finally{C.saving=false}
+  },
+  async cmpCeoSave(c,complete){
+    const C=this.cmp,t=String((C.cr||{})[c.id]||'').trim();
+    if(t.length<3){C.err='CEO-র নোট কমপক্ষে ৩ অক্ষরে লিখুন';return}
+    if(complete&&t.length<5){C.err='কমপ্লিট করতে চূড়ান্ত সমাধান রিপোর্ট কমপক্ষে ৫ অক্ষরে লিখুন';return}
+    if(complete&&!confirm('এটি COMPLETED হিসেবে জমা হবে এবং মেইন অ্যাডমিনের কার্ডে দেখাবে। নিশ্চিত?'))return;
+    C.saving=true;
+    try{
+      await this._admCall('/api/admin/order-notes/complaint/ceo',{id:c.id,text:t,complete:!!complete});
+      C.cr[c.id]='';
+      this.showToast(complete?'COMPLETED হিসেবে জমা হয়েছে ✅':'PENDING হিসেবে নোট রাখা হয়েছে','success');
+      await this.cmpLoad(true);
+    }catch(e){C.err=String(e.message||e)}
+    finally{C.saving=false}
+  },
+  ceoRepDecLabel(d){return ({accept:'নেবে',reject:'নেবে না',cancel:'বাতিল'})[d]||'—'},
+  ceoRepOpenOrder(id){const o=(this.fbOrders||[]).find(x=>String(x.id)===String(id));if(!o){this.showToast('এই অর্ডারটি এখন লোড নেই — অর্ডার লিস্ট থেকে খুঁজুন');return}this.viewOrder=o;this.orderDetailOpen=true},
+  async ceoConfirm(){
+    const c=this.ceo;if(!c.sel)return;
+    const t=String(c.cText||'').trim();
+    if(!c.cat){c.err='আগে ক্যাটাগরি বাছুন';return}
+    if(t.length<3){c.err='কী কথা হলো তা বর্ণনা করুন (৩ অক্ষরের বেশি)';return}
+    if(!confirm('এই কনফার্মেশন মেইন অ্যাডমিনকে পাঠাবেন?'))return;
+    const ok=await this._ceoPost('/api/admin/order-notes/confirm',{orderId:c.sel,text:t,category:c.cat,outcome:c.cOut,decision:c.cDec||null},'মেইন অ্যাডমিনকে পাঠানো হয়েছে');
+    if(ok){c.cText='';c.cDec='';await this.ceoOpen(c.sel)}
+  },
+  async ceoShareKind(kind,on){const c=this.ceo;if(!c.sel)return;const ok=await this._ceoPost('/api/admin/order-notes/share',{orderId:c.sel,share:!!on,kind:kind},on?'রিসেলারের ভিউতে শেয়ার চালু':'রিসেলারের ভিউ থেকে সরানো হয়েছে');if(ok)await this.ceoOpen(c.sel);else c.rMiss=!on},
+  ordTabPass(o){const t=this.ordSearchTab;if(t==='delivery')return o.status==='ডেলিভার্ড';if(t==='cancel')return ['বাতিল','রিটার্ন','রিজেক্ট'].includes(o.status);return true},
+  get srchOrdersTab(){return ((this.srch.res&&this.srch.res.orders)||[]).filter(o=>this.ordTabPass(o))},
+  get ordNameHits(){const q=String(this.ordNameQ||'').toLowerCase();if(q.length<2)return[];return (this.fbOrders||[]).filter(o=>this.ordTabPass(o)&&String(o.customerName||'').toLowerCase().includes(q)).slice(0,50)},
+  bookKeyFor(k,hash){this.bookKeys=this.bookKeys||{};const e=this.bookKeys[k];if(e&&e.hash===hash)return e.key;const key='bk-'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);this.bookKeys[k]={hash:hash,key:key};return key},
+  bookDone(k){if(this.bookKeys)delete this.bookKeys[k]},
+  async ceoCleanup(dry){
+    const c=this.ceo;const days=Number(c.cleanDays)||7;
+    let body={dryRun:true,days:days};
+    if(!dry){
+      if(!confirm('সমাধান-হওয়া পুরনো ইন্টারনাল নোট স্থায়ীভাবে মুছবে। অর্ডার, ব্যালেন্স ও স্টেটমেন্ট ডেটা অক্ষত থাকবে। নিশ্চিত?'))return;
+      body={dryRun:false,confirm:'CLEANUP',days:days};
+    }
+    const r=await this._ceoPost('/api/admin/order-notes/cleanup',body,dry?'':'পুরনো নোট মুছে ফেলা হয়েছে');
+    if(r){c.cleanRes=r;if(!dry)this.ceoLoad(true)}
+  },
+  ceoCopy(v){if(!v)return;try{navigator.clipboard.writeText(String(v))}catch(e){}this.showToast('কপি হয়েছে')},
+  aplNewId(p){return p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)},
+  async aplLoad(){
+    const a=this.apl;if(a.busy)return;a.busy=true;a.err='';
+    try{
+      const q='&q='+encodeURIComponent(a.q||''), st=a.status?'&status='+encodeURIComponent(a.status):'';
+      const [s,o,au]=await Promise.all([this._srchFetch('/api/admin/api-ledger/summary'),this._srchFetch('/api/admin/api-ledger/orders?limit=200'+st+q),this._srchFetch('/api/admin/api-ledger/audit?limit=40')]);
+      a.sum=s.summary;a.rows=o.rows||[];a.total=o.total||0;a.audit=au.rows||[];
+    }catch(e){a.err=String(e.message||e)}
+    finally{a.busy=false}
+  },
+  async aplBackfill(dry){
+    const a=this.apl;if(a.busy)return;
+    if(!dry&&!confirm('পুরনো অর্ডারগুলো এখন ওয়ালেটে যুক্ত হবে। dry-run রিপোর্ট দেখে নিশ্চিত হয়ে থাকলেই চালান। চালাবেন?'))return;
+    a.busy=true;a.err='';
+    try{const j=await this._admCall('/api/admin/api-ledger/backfill',dry?{dryRun:true}:{dryRun:false,confirm:'BACKFILL'});a.bf=j.report;this.showToast(dry?'dry-run শেষ — কিছু লেখা হয়নি':'backfill সম্পন্ন');if(!dry)await this.aplLoad()}
+    catch(e){a.err=String(e.message||e)}
+    finally{a.busy=false}
+  },
+  async aplSync(){
+    const a=this.apl;if(a.busy)return;a.busy=true;a.err='';
+    try{await this._admCall('/api/admin/api-ledger/sync',{});this.showToast('সিঙ্ক হয়েছে');await this.aplLoad()}
+    catch(e){a.err=String(e.message||e);a.busy=false}
+    finally{a.busy=false}
+  },
+  async aplWithdraw(){
+    const a=this.apl;if(a.busy)return;
+    const amt=Math.round((Number(a.wdAmt)||0)*100)/100;
+    if(!(amt>0)){a.err='পরিমাণ দিন';return}
+    if(String(a.wdNote||'').trim().length<3){a.err='নোট লিখুন (কমপক্ষে ৩ অক্ষর)';return}
+    if(!confirm('৳'+amt+' উত্তোলন হিসেবে রেকর্ড করবেন?'))return;
+    a.wdReq=a.wdReq||this.aplNewId('wd');
+    a.busy=true;a.err='';
+    try{await this._admCall('/api/admin/api-ledger/withdraw',{reqId:a.wdReq,amount:amt,note:String(a.wdNote).trim()});a.wdReq='';a.wdAmt='';a.wdNote='';this.showToast('উত্তোলন রেকর্ড হয়েছে');await this.aplLoad()}
+    catch(e){a.err='উত্তোলন হয়নি: '+String(e.message||e)}
+    finally{a.busy=false}
+  },
+  aplPrefillDeduct(r){const a=this.apl;a.dOrder=r.orderKey;a.dAmt=String(this.aplLeft(r));a.dNote='';a.dReq=''},
+  async aplDeduct(){
+    const a=this.apl;if(a.busy)return;
+    const amt=Math.round((Number(a.dAmt)||0)*100)/100;
+    if(!a.dOrder){a.err='রিটার্ন-পরবর্তী অর্ডার বেছে নিন';return}
+    if(!(amt>0)){a.err='ডিডাকশন পরিমাণ দিন';return}
+    if(String(a.dNote||'').trim().length<3){a.err='নোট লিখুন (কমপক্ষে ৩ অক্ষর)';return}
+    if(!confirm('অর্ডার #'+a.dOrder+' থেকে ৳'+amt+' ডিডাকশন প্রয়োগ করবেন?'))return;
+    a.dReq=a.dReq||this.aplNewId('dd');
+    a.busy=true;a.err='';
+    try{await this._admCall('/api/admin/api-ledger/deduct',{reqId:a.dReq,orderKey:a.dOrder,amount:amt,note:String(a.dNote).trim()});a.dReq='';a.dOrder='';a.dAmt='';a.dNote='';this.showToast('ডিডাকশন প্রয়োগ হয়েছে');await this.aplLoad()}
+    catch(e){a.err='ডিডাকশন হয়নি: '+String(e.message||e)}
+    finally{a.busy=false}
+  },
   async srchAudit(){
     const s=this.srch;if(s.busy)return;
     s.busy=true;s.err='';
@@ -6996,7 +7732,7 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     this.adminBanners=JSON.parse(JSON.stringify(this.banners));
     setTimeout(()=>{if(window.__fbReady&&!window.__fbBooted)window.dispatchEvent(new Event('firebase-ready'))},0);
     window.addEventListener('firebase-ready',()=>{
-      if(window.__fbBooted)return;window.__fbBooted=true;this.staff=window.$staff||null;try{this._staffListeners()}catch(e){}
+      if(window.__fbBooted)return;window.__fbBooted=true;this.staff=window.$staff||null;try{this._staffListeners();if(this.canTab('ceo'))this.ceoLoad(true);setInterval(()=>{if(this.canTab('ceo'))this.ceoLoad(true)},120000)}catch(e){}
       this._onOrders=orders=>{this.fbOrders=orders.sort((a,b)=>new Date(b.timestamp||0)-new Date(a.timestamp||0));this._ordersLoaded=true;this._csSchedule();this._arSchedule();this._tmSchedule()};
       window.$db.listenOrders(this._onOrders);
       /* প্রহরী: সার্ভারের সর্বশেষ অর্ডার স্ক্রিনে না থাকলে (লাইভ সংযোগ ঘুমিয়ে থাকলে) নিজে থেকেই পুরো তালিকা এনে দেখায় — প্রতিবার মাত্র ১টি অর্ডারের ডাটা খরচ */
@@ -7792,10 +8528,14 @@ async uploadSecImage(e){
   ordKind(o){const rs=o.orderType==='reseller'||o.orderType==='referral',g=!!(o.globalOrder||o.intlDest||o.globalDest||this._ordGlobalItem(o));return rs?(g?'rglobal':'reseller'):(g?'global':'normal')},
   ordKindMeta(k){return({normal:{t:'সাধারণ অর্ডার',i:'🛍',bg:'#F1F5F9',c:'#334155',b:'#CBD5E1'},global:{t:'গ্লোবাল অর্ডার',i:'🌍',bg:'#CCFBF1',c:'#0F766E',b:'#99F6E4'},reseller:{t:'রিসেলার অর্ডার',i:'🏪',bg:'#EFF6FF',c:'#1D4ED8',b:'#BFDBFE'},rglobal:{t:'রিসেলার গ্লোবাল',i:'🌐',bg:'#F3E8FF',c:'#7E22CE',b:'#E9D5FF'}})[k]||{t:'',i:'',bg:'#F1F5F9',c:'#334155',b:'#CBD5E1'}},
   ordKindStyle(o){const m=this.ordKindMeta(this.ordKind(o));return 'background:'+m.bg+';color:'+m.c+';border:1px solid '+m.b},
+  get aplRowsF(){const f=this.apl.sf||'all';if(f==='all')return this.apl.rows;if(f==='due')return this.apl.rows.filter(r=>this.aplLeft(r)>0);return this.apl.rows.filter(r=>r.status===f)},
+  get aplDues(){return this.apl.rows.filter(r=>this.aplLeft(r)>0)},
+  aplCsv(){const cols=[['অর্ডার','orderNumber'],['API কস্ট','cost'],['সেল','sell'],['মার্কআপ','markup'],['আমাদের মার্জিন','ourMargin'],['রিসেলার অংশ','resellerShare'],['স্ট্যাটাস','status'],['বাকি','remaining']];const esc=v=>{const t=String(v==null?'':v);return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};const rows=this.aplRowsF.map(r=>cols.map(([,k])=>esc(k==='orderNumber'?(r.orderNumber||r.orderKey):k==='status'?this.aplStLabel(r.status):r[k])).join(','));const csv='\uFEFF'+cols.map(c=>c[0]).join(',')+'\n'+rows.join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='api-orders-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},0);this.showToast('CSV ডাউনলোড হচ্ছে','success')},
+  get apiOrdStat(){const L=(this.fbOrders||[]).filter(o=>this.isApiOrd(o));const R=this.ordRec||{};const st=o=>(R[o.fbKey]&&R[o.fbKey].state)||'';return {total:L.length,placed:L.filter(o=>st(o)==='placed').length,submitting:L.filter(o=>st(o)==='submitting').length,attention:L.filter(o=>st(o)==='failed'||st(o)==='unknown').length,notBooked:L.filter(o=>!st(o)).length}},
   isApiOrd(o){try{const it=Array.isArray(o.items)?o.items:Object.values(o.items||{});return it.some(i=>String((i&&(i.id||i.productKey))||'').startsWith('dbz_'))}catch(e){return false}},
   ordKindText(o){const m=this.ordKindMeta(this.ordKind(o));return m.i+' '+m.t},
   ordKindOk(o){const k=this.ordKind(o),g=this.ordGrp,s=this.ordSub;if(g==='all')return true;if(g==='normal')return s==='all'?(k==='normal'||k==='global'):(k===(s==='global'?'global':'normal'));return s==='all'?(k==='reseller'||k==='rglobal'):(k===(s==='global'?'rglobal':'reseller'))},
-  get ordCounts(){const want=this.activeTab==='delivered'?'delivered':(this.activeTab==='cancelled'?'cancelled':'active'),c={normal:0,global:0,reseller:0,rglobal:0};this.fbOrders.filter(o=>(!this.staff||!!o.resellerPhone)&&this.ordGroup(o)===want&&this.ordStageOk(o)).forEach(o=>{c[this.ordKind(o)]++});return c},
+  get ordCounts(){const want=this.activeTab==='delivered'?'delivered':(this.activeTab==='cancelled'?'cancelled':'active'),c={normal:0,global:0,reseller:0,rglobal:0};this.fbOrders.filter(o=>(!this.staff||!!o.resellerPhone)&&(this.activeTab==='api'||this.ordGroup(o)===want)&&this.ordStageOk(o)).forEach(o=>{c[this.ordKind(o)]++});return c},
   get ordGrpList(){const c=this.ordCounts;return[{k:'all',t:'সব অর্ডার',i:'fa-layer-group',n:c.normal+c.global+c.reseller+c.rglobal},{k:'normal',t:'নরমাল সাইট',i:'fa-bag-shopping',n:c.normal+c.global},{k:'reseller',t:'রিসেলিং সাইট',i:'fa-store',n:c.reseller+c.rglobal}]},
   get ordSubList(){const c=this.ordCounts;if(this.ordGrp==='normal')return[{k:'all',t:'সব',n:c.normal+c.global},{k:'main',t:'সাধারণ প্রোডাক্ট',n:c.normal},{k:'global',t:'🌍 গ্লোবাল সেকশন',n:c.global}];if(this.ordGrp==='reseller')return[{k:'all',t:'সব',n:c.reseller+c.rglobal},{k:'main',t:'রিসেলার প্রোডাক্ট',n:c.reseller},{k:'global',t:'🌐 রিসেলার গ্লোবাল',n:c.rglobal}];return[]},
   ordItems(o){return Array.isArray(o.items)?o.items:Object.values(o.items||{})},
@@ -8047,16 +8787,38 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
     try{await this.updateOrderStatus(r.o.fbKey,'বাতিল',{reason});if(this.viewOrder&&this.viewOrder.fbKey===r.o.fbKey)this.viewOrder.status='বাতিল';this.rejM={open:false,o:null,reason:'',busy:false}}
     finally{r.busy=false}
   },
+  rcmOpen(key,o){
+    const ship=Math.max(0,Number(o&&o.shipping)||0);
+    Object.assign(this.rcm,{open:true,key,o,ship,ans:'',amt:ship>0?String(ship):'',busy:false,err:''});
+  },
+  rcmClose(){if(this.rcm.busy)return;this.rcm.open=false;this.rcm.o=null},
+  async rcmSubmit(){
+    const r=this.rcm;if(r.busy)return;
+    if(r.ans!=='yes'&&r.ans!=='no'){r.err='হ্যাঁ বা না বাছুন';return}
+    r.busy=true;
+    try{
+      if(r.ans==='no'){r.open=false;await this.updateOrderStatus(r.key,'রিটার্ন',{custAns:'no'});return}
+      const rec=Math.round((Number(r.amt)||0)*100)/100;
+      if(r.amt===''||!isFinite(Number(r.amt))||rec<0||rec>5000){r.err='কাস্টমার যত টাকা দিয়েছে তার পরিমাণ লিখুন (০–৫০০০)';return}
+      const ship=Math.round(Math.max(0,Number(r.ship)||0)*100)/100;
+      if(rec>ship){r.err='কাস্টমার মূল ডেলিভারি চার্জের (৳'+ship+') বেশি দিতে পারে না';return}
+      const diff=Math.round((ship-rec)*100)/100;
+      r.open=false;
+      await this.updateOrderStatus(r.key,'রিটার্ন',{custAns:'yes',custRet:{byCustomer:true,originalCharge:ship,received:rec,difference:diff,at:Date.now(),by:'admin'}});
+    }finally{r.busy=false;if(!r.open)r.o=null}
+  },
   async updateOrderStatus(key,status,opts){
     opts=opts||{};
     try{
       const d={status};
+      if(opts.custAns==='yes'&&opts.custRet)d.retCust=opts.custRet;
       // স্ট্যাটাস বদলালে কাস্টমারের কাছে স্বয়ংক্রিয় আপডেট (ট্র্যাকিং লগ → পপআপ/নোটিফিকেশন)
       let _auto={'প্রসেসিং':'✅ আপনার অর্ডার গ্রহণ করা হয়েছে — পণ্য এখন প্যাকিং করা হচ্ছে। (এখন বাতিল/পরিবর্তনের জন্য সাপোর্টে যোগাযোগ করুন)','পাঠানো হচ্ছে':'📦 আপনার পণ্য প্যাক করে কুরিয়ারের কাছে হস্তান্তর করা হয়েছে।','ডেলিভার্ড':'🎉 ডেলিভারি সম্পন্ন হয়েছে — ধন্যবাদ!','রিটার্ন':'↩️ অর্ডার রিটার্ন হয়েছে — পণ্য ফেরত এসেছে।'}[status];
       const _now=Date.now(),_rs=String(opts.reason||'').trim().slice(0,500);
       const _cur=(this.fbOrders||[]).find(o=>o.fbKey===key);const _prev=_cur&&_cur.status;
+      if(status==='রিটার্ন'&&_cur&&_prev!=='রিটার্ন'&&!opts.fromIt&&!opts.custAns&&!this.isApiOrd(_cur)){this.rcmOpen(key,_cur);return false}
       if(status==='প্রসেসিং'&&_cur&&_prev!=='প্রসেসিং'&&!(await this._dbzBook(_cur)))return false;   // BD অর্ডার: আগে DropBazarBD-তে বুকিং, সফল হলেই প্রসেসিং
-      if(!opts.fromIt&&_cur&&this._itRes(_cur)&&((status==='ডেলিভার্ড'&&_prev!=='ডেলিভার্ড')||(status==='রিটার্ন'&&_prev!=='রিটার্ন'))){this.itOpen(status==='ডেলিভার্ড'?'deliver':'return','all',_cur,'order');return false}
+      if(!opts.fromIt&&opts.custAns!=='yes'&&_cur&&this._itRes(_cur)&&((status==='ডেলিভার্ড'&&_prev!=='ডেলিভার্ড')||(status==='রিটার্ন'&&_prev!=='রিটার্ন'))){this.itOpen(status==='ডেলিভার্ড'?'deliver':'return','all',_cur,'order');return false}
       if(status==='বাতিল'&&_cur&&(_rs||_cur.orderType!=='reseller')){_auto='❌ আপনার অর্ডারটি বাতিল/রিজেক্ট করা হয়েছে।'+(_rs?' কারণ: '+_rs:'');if(_rs)d.cancelReason=_rs}
       // রিসেলার ব্যালেন্স থেকে হোল্ড করা পেমেন্ট: অর্ডার পেন্ডিং থেকে সরলে এখন ব্যালেন্স থেকে কাটবে
       if(_cur&&Number(_cur.balanceHold)>0&&!_cur.balanceTaken&&status!=='পেন্ডিং'&&status!=='বাতিল'){
@@ -8072,7 +8834,7 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
       if(this.viewOrder&&this.viewOrder.fbKey===key)Object.assign(this.viewOrder,d);
       this._csSchedule();
       try{const _c0=(this.fbOrders||[]).find(o=>o.fbKey===key);const _h0=_c0?(Array.isArray(_c0.statusHistory)?_c0.statusHistory:Object.values(_c0.statusHistory||{})):[];
-        const ex={statusHistory:[..._h0,{s:status,t:Date.now(),by:'admin'}].slice(-30)};
+        const _hn=(opts.custAns==='yes'&&opts.custRet)?{note:'কাস্টমার ডেলিভারি চার্জ ৳'+opts.custRet.received+' দিয়ে রিটার্ন (মূল ৳'+opts.custRet.originalCharge+', পার্থক্য ৳'+opts.custRet.difference+')'}:{};const ex={statusHistory:[..._h0,{s:status,t:Date.now(),by:'admin',..._hn}].slice(-30)};
         if(status==='ডেলিভার্ড')ex.deliveredAt=Date.now();else if(status==='বাতিল')ex.cancelledAt=(_c0&&_c0.cancelledAt)||Date.now();
         await window.$db.updateOrder(key,ex)}catch(e){console.warn('statusHistory',e)}
       try{await this._opAfterStatus(_cur,key,status,_prev)}catch(e){console.warn('opAfter',e)}
@@ -8080,7 +8842,7 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
         const order=this.fbOrders.find(o=>o.fbKey===key);
         if(order){if(this._itMode(order)){await this.itSettleAll(order,'delivered')}else{await this.creditReferralCommissions(order,key);try{await this.sendProfitInbox(order,key)}catch(e){console.warn("profit inbox",e)}}}
       }
-      if(status==='রিটার্ন'){const _ro=(this.fbOrders||[]).find(o=>o.fbKey===key);if(_ro){if(this._itRes(_ro)){try{await this.itSettleAll(_ro,'returned')}catch(e){console.warn('item return',e)}}if(opts.retCharge)await this.applyReturnDueCustom(_ro,key,opts.retCharge);else if(!opts.fromIt)await this.applyReturnDue(_ro,key)}}
+      if(status==='রিটার্ন'){const _ro=(this.fbOrders||[]).find(o=>o.fbKey===key);if(_ro){if(this._itRes(_ro)){try{await this.itSettleAll(_ro,'returned')}catch(e){console.warn('item return',e)}}if(opts.custAns==='yes'){}else if(opts.retCharge)await this.applyReturnDueCustom(_ro,key,opts.retCharge);else if(!opts.fromIt)await this.applyReturnDue(_ro,key)}}
       this.showToast('স্ট্যাটাস আপডেট! ✅','success')
     }catch{this.showToast('আপডেট ব্যর্থ!','error')}
   },
@@ -8385,7 +9147,7 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
   // প্রিসেট: সিইও = সব সেকশন; ম্যানেজার = প্রোডাক্ট/রিসেলিং/অর্ডার/ইন্টারন্যাশনাল; সাপোর্ট = শুধু রিসেলিং অর্ডার
   async teamUploadPhoto(e){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;this.team.upPct=1;try{this.team.form.photo=await this._uploadImg(f,'staff',p=>{this.team.upPct=Math.max(1,Number(p)||1)});this.team.upPct=100;this.showToast('ছবি আপলোড হয়েছে ✅','success');setTimeout(()=>{this.team.upPct=0},1000)}catch(err){this.team.upPct=0;this.showToast((err&&err.message)||'আপলোড ব্যর্থ','error')}},
   async teamUploadMemberPhoto(e,m){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;m._up=1;try{m.photo=await this._uploadImg(f,'staff',p=>{m._up=Math.max(1,Number(p)||1)});m._up=100;await this.teamSaveProfile(m);setTimeout(()=>{m._up=0},1000)}catch(err){m._up=0;this.showToast((err&&err.message)||'আপলোড ব্যর্থ','error')}},
-  get quickTiles(){const B={ordpending:this.pendingCount,resellers:this.resellPendingCount};const Q=[['upload','নতুন পণ্য','fa-cloud-arrow-up','#E8320A','#FF6B45'],['orders','অর্ডার','fa-receipt','#2563EB','#60A5FA'],['ordpending','পেন্ডিং','fa-hourglass-half','#D97706','#FBBF24'],['ordproc','প্রসেসিং','fa-gears','#7C3AED','#A78BFA'],['delivered','ডেলিভারি','fa-truck-fast','#059669','#34D399'],['products','সব পণ্য','fa-boxes-stacked','#0891B2','#22D3EE'],['categories','ক্যাটাগরি','fa-tags','#DB2777','#F472B6'],['resellers','রিসেলার','fa-store','#9333EA','#C084FC'],['withdrawals','উইথড্র','fa-arrow-up','#DC2626','#F87171'],['deposits','ডিপোজিট','fa-arrow-down','#16A34A','#4ADE80'],['banners','ব্যানার','fa-images','#EA580C','#FB923C'],['notifications','নোটিফিকেশন','fa-bell','#CA8A04','#FACC15'],['tickets','সাপোর্ট','fa-headset','#0D9488','#2DD4BF'],['team','স্টাফ','fa-user-shield','#4F46E5','#818CF8'],['appearance','থিম','fa-palette','#C026D3','#E879F9'],['settings','সেটিংস','fa-gear','#475569','#94A3B8']];return Q.filter(q=>this.canTab(q[0])).map(q=>({t:q[0],label:q[1],ic:q[2],c1:q[3],c2:q[4],badge:Number(B[q[0]])||0}))},
+  get quickTiles(){const B={ordpending:this.pendingCount,resellers:this.resellPendingCount,complaints:Number(this.cmp.counts.pending)||0};const Q=[['complaints','প্রোডাক্ট কমপ্লেইন','fa-triangle-exclamation','#B91C1C','#F87171'],['upload','নতুন পণ্য','fa-cloud-arrow-up','#E8320A','#FF6B45'],['orders','অর্ডার','fa-receipt','#2563EB','#60A5FA'],['ordpending','পেন্ডিং','fa-hourglass-half','#D97706','#FBBF24'],['ordproc','প্রসেসিং','fa-gears','#7C3AED','#A78BFA'],['delivered','ডেলিভারি','fa-truck-fast','#059669','#34D399'],['products','সব পণ্য','fa-boxes-stacked','#0891B2','#22D3EE'],['categories','ক্যাটাগরি','fa-tags','#DB2777','#F472B6'],['resellers','রিসেলার','fa-store','#9333EA','#C084FC'],['withdrawals','উইথড্র','fa-arrow-up','#DC2626','#F87171'],['deposits','ডিপোজিট','fa-arrow-down','#16A34A','#4ADE80'],['banners','ব্যানার','fa-images','#EA580C','#FB923C'],['notifications','নোটিফিকেশন','fa-bell','#CA8A04','#FACC15'],['tickets','সাপোর্ট','fa-headset','#0D9488','#2DD4BF'],['team','স্টাফ','fa-user-shield','#4F46E5','#818CF8'],['appearance','থিম','fa-palette','#C026D3','#E879F9'],['settings','সেটিংস','fa-gear','#475569','#94A3B8']];return Q.filter(q=>this.canTab(q[0])).map(q=>({t:q[0],label:q[1],ic:q[2],c1:q[3],c2:q[4],badge:Number(B[q[0]])||0}))},
   get hubTiles(){return this.visibleHubs.filter(h=>h.id!=='dashboard')},
   teamPreset(k){
     const all=this.staffPerms.map(x=>x.k);
@@ -8830,7 +9592,7 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
     const features={...def.features,...(c.features||{})};
     const withdraw={...def.withdraw,...(c.withdraw||{})};withdraw.methods=arr(withdraw.methods);withdraw.methodsText=withdraw.methods.join(', ');
     const deposit={...def.deposit,...(c.deposit||{})};deposit.methods=arr(deposit.methods).map(m=>({name:'',number:'',type:'',...m}));
-    this.rcfg={...d,...c,homeCats:{on:!!(c.homeCats&&c.homeCats.on),groups:arr(c.homeCats&&c.homeCats.groups).map(g=>({title:'',...g,cats:arr(g&&g.cats)}))},pages,learning:arr(c.learning).map(v=>({title:'',url:'',cat:'',order:0,active:true,isNew:false,openIn:'new',...v})),faq:arr(c.faq),workVideo:{active:false,url:'',thumb:'',title:'',sub:'',...(c.workVideo||{})},pendingVideo:{active:false,url:'',thumb:'',title:'',sub:'',...(c.pendingVideo||{})},marketing:{title:'',sub:'',...(c.marketing||{}),items:arr((c.marketing||{}).items).map(v=>({...v}))},msgCenter:{cats:arr((c.msgCenter||{}).cats).map(x=>({id:'c'+Math.random().toString(36).slice(2,8),icon:'💬',name:'',active:true,...x,items:arr(x&&x.items).map(m=>({id:'m'+Math.random().toString(36).slice(2,8),t:'',b:'',active:true,...m}))}))},buttons:arr(c.buttons).map(b=>({...b})),builtinOverrides:ov,contact,announce,features,withdraw,deposit,referral:{...def.referral,...(c.referral||{})}};
+    this.rcfg={...d,...c,homeCats:{on:!!(c.homeCats&&c.homeCats.on),groups:arr(c.homeCats&&c.homeCats.groups).map(g=>({title:'',...g,cats:arr(g&&g.cats)}))},pages,learning:arr(c.learning).map(v=>({title:'',url:'',thumb:'',cat:'',order:0,active:true,isNew:false,openIn:'new',...v})),faq:arr(c.faq),workVideo:{active:false,url:'',thumb:'',title:'',sub:'',...(c.workVideo||{})},pendingVideo:{active:false,url:'',thumb:'',title:'',sub:'',...(c.pendingVideo||{})},marketing:{title:'',sub:'',...(c.marketing||{}),items:arr((c.marketing||{}).items).map(v=>({...v}))},msgCenter:{cats:arr((c.msgCenter||{}).cats).map(x=>({id:'c'+Math.random().toString(36).slice(2,8),icon:'💬',name:'',active:true,...x,items:arr(x&&x.items).map(m=>({id:'m'+Math.random().toString(36).slice(2,8),t:'',b:'',active:true,...m}))}))},buttons:arr(c.buttons).map(b=>({...b})),builtinOverrides:ov,contact,announce,features,withdraw,deposit,referral:{...def.referral,...(c.referral||{})}};
     window.__popSig=this._popSig(announce.popup);window.__popUpd=Number(announce.popup.updatedAt)||0;
   },
   addHelpline(){this.rcfg.contact.helplines.push({label:'',number:'',whatsapp:'',active:true})},
@@ -8852,6 +9614,7 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
     fix(c.announce.popup,'btnLink','পপআপ বাটন লিংক');fix(c.announce.popup,'image','পপআপ ছবি');
     Object.keys(c.pages||{}).forEach(k=>fix(c.pages[k],'btnLink','পেজ '+k+' বাটন লিংক'));
     (c.learning||[]).forEach((v,i)=>fix(v,'url','ভিডিও #'+(i+1)+' লিংক'));
+    (c.learning||[]).forEach((v,i)=>fix(v,'thumb','ভিডিও #'+(i+1)+' থাম্বনেইল'));
     (c.buttons||[]).forEach((b,i)=>{if(b.type==='link')fix(b,'target','বাটন "'+(b.label||i+1)+'" লিংক');else if(b.type==='whatsapp'||b.type==='tel')b.target=String(b.target||'').replace(/[^\d+]/g,'')});
     [['workVideo','কাজের ভিডিও'],['pendingVideo','পেন্ডিং পেজের ভিডিও']].forEach(([k,lb])=>{const w=c[k];if(!w)return;w.url=String(w.url||'').trim();w.title=String(w.title||'').trim().slice(0,120);w.sub=String(w.sub||'').trim().slice(0,160);fix(w,'thumb',lb+'র থাম্বনেইল');fix(w,'url',lb+' লিংক');if(w.url&&!this.wvYtId(w.url))bad.push(lb+' (সঠিক ইউটিউব ভিডিও লিংক দিন)');if(w.active&&!w.url)bad.push(lb+' (চালু করতে লিংক দিন)')});
     if(c.marketing){const m=c.marketing;m.title=String(m.title||'').trim().slice(0,80);m.sub=String(m.sub||'').trim().slice(0,120);m.items=(Array.isArray(m.items)?m.items:[]).filter(v=>v&&(String(v.url||'').trim()||String(v.title||'').trim())).map(v=>{delete v._up;v.order=Number(v.order)||0;v.active=v.active!==false;v.title=String(v.title||'').trim().slice(0,80);v.url=String(v.url||'').trim();fix(v,'thumb','মার্কেটিং ভিডিওর থাম্বনেইল');fix(v,'url','মার্কেটিং ভিডিও লিংক');if(v.url&&!this.wvYtId(v.url))bad.push('মার্কেটিং ভিডিও (সঠিক ইউটিউব লিংক দিন)');if(!v.url)bad.push('মার্কেটিং ভিডিও (লিংক খালি)');return v})}
@@ -8935,7 +9698,7 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
     }
   },
   // ══ অর্ডার ওয়ার্কফ্লো: কল → ভেরিফাই → পেন্ডিং → প্রসেসিং → আপডেট ══
-  ordStageOk(o){if(this.activeTab!=='orders'&&this.activeTab!=='ordpending')return true;const st=o.status==='প্রসেসিং'||o.status==='পাঠানো হচ্ছে'?'proc':(o.status==='পেন্ডিং'&&o.verifiedAt?'ordpending':'orders');return st===this.activeTab},
+  ordStageOk(o){if(this.activeTab==='api')return this.isApiOrd(o)&&this.apiInnerOk(o);if(this.activeTab!=='orders'&&this.activeTab!=='ordpending')return true;if(o.status==='পেন্ডিং'&&this.isApiOrd(o)&&this.apiBooked(o))return false;const st=o.status==='প্রসেসিং'||o.status==='পাঠানো হচ্ছে'?'proc':(o.status==='পেন্ডিং'&&o.verifiedAt?'ordpending':'orders');return st===this.activeTab},
   _wfList(v){return Array.isArray(v)?v:Object.values(v||{})},
   _wfOrder(){return (this.fbOrders||[]).find(o=>o.fbKey===this.wf.key)},
   _wfTime(t){return t?new Date(t).toLocaleString('bn-BD',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''},
@@ -9069,10 +9832,17 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
     await this._wfSave(o,this._wfTrack(o,t),'ইউজার সাইটে আপডেট পাঠানো হয়েছে ✅')},
   // অর্ডার প্রসেসিং ট্যাব
   opStatuses:['প্রসেসিং','পাঠানো হচ্ছে'],
+  get opSubList(){return [['প্রসেসিং','প্রসেসিং','fa-gears'],['কনফার্মড','কনফার্মড (API বুকিং)','fa-circle-check'],['পাঠানো হচ্ছে','পাঠানো হয়েছে — ডেলিভারির অপেক্ষায়','fa-truck-fast'],['ডেলিভার্ড','ডেলিভার্ড / সফল','fa-box-open'],['রিটার্ন','রিটার্ন','fa-rotate-left'],['রিজেক্ট','রিজেক্ট','fa-ban'],['বাতিল','বাতিল','fa-xmark']].map(([k,t,ic])=>({k,t,ic,n:this.opSubCount(k)}))},
+  opSubCount(k){return (this.fbOrders||[]).filter(o=>o&&this.opSubMatch(o,k)).length},
+  opSubMatch(o,k){const s=String(o.status||'');switch(k){case 'প্রসেসিং':return s==='প্রসেসিং';case 'কনফার্মড':return this.isApiOrd(o)&&this.apiBooked(o)&&this.ordGroup(o)==='active';case 'পাঠানো হচ্ছে':return s==='পাঠানো হচ্ছে';case 'ডেলিভার্ড':return s==='ডেলিভার্ড';case 'রিটার্ন':return s==='রিটার্ন'||s==='return_after_delivery';case 'রিজেক্ট':return /রিজেক্ট|reject/i.test(s);case 'বাতিল':return s==='বাতিল'||(o.cancelledBy==='reseller'&&!/রিটার্ন|ফেরত|রিজেক্ট|reject|return/i.test(s));default:return false}},
+  apiBooked(o){const r=this.ordRec&&this.ordRec[o.fbKey];return !!r&&r.state==='placed'},
+  apiInnerOk(o,k){if(!this.isApiOrd(o))return false;const s=String(o.status||''),g=this.ordGroup(o);switch(k||this.apiTab){case 'booked':return g==='active'&&s==='পেন্ডিং'&&this.apiBooked(o);case 'proc':return s==='প্রসেসিং';case 'shipped':return s==='পাঠানো হচ্ছে';case 'delivered':return s==='ডেলিভার্ড';case 'ret':return g==='cancelled'||s==='return_after_delivery';default:return false}},
+  get apiInnerList(){return [['booked','বুকড / পেন্ডিং'],['proc','প্রসেসিং'],['shipped','পাঠানো হয়েছে'],['delivered','ডেলিভার্ড'],['ret','রিটার্ন / বাতিল']].map(([k,t])=>({k,t,n:(this.fbOrders||[]).filter(o=>this.apiInnerOk(o,k)).length}))},
+  get apiBookedCount(){return (this.fbOrders||[]).filter(o=>this.apiInnerOk(o,'booked')).length},
   opCount(st){return (this.fbOrders||[]).filter(o=>o&&o.status===st).length},
   get opOrders(){
     const q=String(this.op.q||'').trim().toLowerCase();
-    return (this.fbOrders||[]).filter(o=>o&&(q?this.opStatuses.includes(o.status):o.status===this.op.f)&&(!q||String(o.id).includes(q)||String(o.phone||'').includes(q)||String(o.customerName||'').toLowerCase().includes(q)||String(o.resellerPhone||'').includes(q)))
+    return (this.fbOrders||[]).filter(o=>o&&(q?this.opStatuses.includes(o.status):this.opSubMatch(o,this.op.f))&&(!q||String(o.id).includes(q)||String(o.phone||'').includes(q)||String(o.customerName||'').toLowerCase().includes(q)||String(o.resellerPhone||'').includes(q)))
       .sort((x,y)=>(Date.parse(y.timestamp)||0)-(Date.parse(x.timestamp)||0));
   },
   opPrior(o){
@@ -9474,6 +10244,7 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
   hcMove(i,d){const g=this.rcfg.homeCats.groups,j=i+d;if(j<0||j>=g.length)return;const t=g[i];g[i]=g[j];g[j]=t},
   hcToggle(g,n){const i=g.cats.indexOf(n);if(i>=0)g.cats.splice(i,1);else g.cats.push(n)},
   hcCatMove(g,i,d){const j=i+d;if(j<0||j>=g.cats.length)return;const t=g.cats[i];g.cats[i]=g.cats[j];g.cats[j]=t},
+  learnMove(i,d){const L=this.rcfg.learning;const j=i+d;if(!Array.isArray(L)||j<0||j>=L.length)return;const t=L[i];L[i]=L[j];L[j]=t;L.forEach((v,k)=>{v.order=k+1})},
   async saveRcfg(){
     try{
       const c=JSON.parse(JSON.stringify(this.rcfg));
@@ -9527,7 +10298,10 @@ await window.$db.updateServiceOrder(o.fbKey,{status:'completed',doneAt:Date.now(
     this.showToast('ভেন্ডরের হিসাব অনুযায়ী দাম বসানো হয়েছে, চাইলে এডিট করুন','success');
   },
   // ══════════ SUPPORT TICKETS (NEW) ══════════
-  async resolveTicket(t){try{await window.$db.saveSupportTicket({status:'resolved'},t.fbKey);this.showToast('টিকেট সমাধান হয়েছে! ✅','success')}catch{this.showToast('ব্যর্থ!','error')}},
+  tStatus(t){return t&&t.status==='resolved'?'delivered':(t&&t.status)},
+  async processTicket(t){try{await window.$db.saveSupportTicket({status:'processing'},t.fbKey);this.showToast('টিকেট প্রসেসিংয়ে নেওয়া হয়েছে ✅','success')}catch{this.showToast('ব্যর্থ!','error')}},
+  async replyTicket(t){const txt=String((this.ticketReply||{})[t.fbKey]||'').trim();if(!txt)return this.showToast('উত্তর লিখুন!','error');try{await window.$db.saveSupportTicket({adminReply:txt.slice(0,1000),repliedAt:Date.now()},t.fbKey);this.ticketReply[t.fbKey]='';this.showToast('উত্তর পাঠানো হয়েছে ✅','success')}catch{this.showToast('ব্যর্থ!','error')}},
+  async resolveTicket(t){try{await window.$db.saveSupportTicket({status:'delivered'},t.fbKey);this.showToast('ডেলিভারি কমপ্লিট হয়েছে ✅','success')}catch{this.showToast('ব্যর্থ!','error')}},
   async cancelTicket(t){if(!confirm('টিকেট বাতিল করবেন?'))return;try{await window.$db.saveSupportTicket({status:'cancelled'},t.fbKey);this.showToast('বাতিল হয়েছে','success')}catch{this.showToast('ব্যর্থ!','error')}},
   // ══════════ RESELLER INBOX MESSAGING (NEW) ══════════
   openMsgModal(r){this.msgModal={open:true,resellerPhone:r.fbKey,resellerName:r.name||r.fbKey,text:'',amount:''}},
@@ -10299,7 +11073,7 @@ function dbzMgr(){return{
   async autoBook(k){const L=this.loc[k]||{};const pr=(await this.call('POST','/orders/prepare',{orderKey:k,district_id:L.district_id||undefined,thana_id:L.thana_id||undefined})).prep;
     if(!pr.ok){this.loc[k]=this.loc[k]||{district_id:'',thana_id:''};this.prep={...this.prep,[k]:pr};return{ok:false,need:!!(pr.needDistrict||pr.needThana),msg:(pr.errors||[]).join(' • ')}}
     if(pr.needsAck){this.prep={...this.prep,[k]:pr};return{ok:false,need:false,msg:'⚠ '+(pr.warnings||[]).join(' • ')+' — BD Supplier Orders ট্যাবে যাচাই করে কনফার্ম দিন'}}
-    await this.call('POST','/orders/submit',{orderKey:k,hash:pr.hash,district_id:L.district_id||undefined,thana_id:L.thana_id||undefined,remember:true});return{ok:true}},
+    await this.call('POST','/orders/submit',{orderKey:k,hash:pr.hash,district_id:L.district_id||undefined,thana_id:L.thana_id||undefined,remember:true,idempotencyKey:this.bookKeyFor(k,pr.hash)});this.bookDone(k);return{ok:true}},
   get impCatOpts(){const c=(this.imp&&this.imp.cats)||{},seen=new Set(),out=[];const add=n=>{if(!n||seen.has(n))return;seen.add(n);out.push({name:n,label:n+' ('+(c[n]||0)+')'})};Object.keys(c).filter(k=>k!=='__none'&&c[k]>0).sort((a,b)=>c[b]-c[a]).forEach(add);(this.banaCats||[]).forEach(b=>add(b.name));if(c.__none)out.push({name:'__none',label:'(ক্যাটাগরি নেই) ('+c.__none+')'});return out},
   async loadImported(){const my=this._impSeq=(this._impSeq||0)+1;await this.run(async()=>{const q=new URLSearchParams({page:this.impPage,size:30,q:this.impQ,filter:this.impFilter,cat:this.impCat});const j=await this.call('GET','/imported?'+q);if(my!==this._impSeq)return;this.imp=j;if(!j.rows.length&&j.total>0&&this.impPage>1){this.impPage=1;const j2=await this.call('GET','/imported?'+new URLSearchParams({page:1,size:30,q:this.impQ,filter:this.impFilter,cat:this.impCat}));if(my===this._impSeq)this.imp=j2}})},
   async reconcileImported(){await this.run(async()=>{const j=await this.call('POST','/imported/reconcile',{});await this.loadImported();alert(j.total?'🧹 '+j.total+' টি পুরনো/মৃত রেকর্ড পরিষ্কার হয়েছে। এখন সাপ্লায়ার লিস্ট থেকে নিশ্চিন্তে আবার ইনপুট করতে পারবেন।':'✅ কোনো পুরনো রেকর্ড নেই — সব পরিষ্কার।')})},
@@ -10348,7 +11122,7 @@ function dbzMgr(){return{
   async prepare(o){const k=o.fbKey;this.loc[k]=this.loc[k]||{district_id:'',thana_id:'',address:''};await this.run(async()=>{const L=this.loc[k];this.prep={...this.prep,[k]:(await this.call('POST','/orders/prepare',{orderKey:k,district_id:L.district_id||undefined,thana_id:L.thana_id||undefined,address:(L.address||'').trim()||undefined})).prep}})},
   async quickBook(o){await this.prepare(o);const p=this.prep[o.fbKey];if(!p||!p.ok){alert('⚠ এখনই বুক হচ্ছে না — অর্ডার কার্ডের নিচের লাল মেসেজ দেখে ঠিকানা/জেলা/থানা ঠিক করে আবার চাপুন।');return}await this.submit(o)},
   async submit(o){const k=o.fbKey,p=this.prep[k];if(!p||!p.ok)return;if(!confirm((p.needsAck?'⚠ '+(p.warnings||[]).join('\n⚠ ')+'\n\nগরমিল জেনেও '+'':'')+'Submit this order to DropBazarBD now? It will be placed at the supplier (COD to the customer).'))return;
-    await this.run(async()=>{const L=this.loc[k]||{};await this.call('POST','/orders/submit',{orderKey:k,hash:p.hash,district_id:L.district_id||undefined,thana_id:L.thana_id||undefined,address:(L.address||'').trim()||undefined,remember:!!this.conf[k],ack:!!p.needsAck});delete this.prep[k];await this.loadOrders()},'Order submitted to DropBazarBD')},
+    this.bookBusy=this.bookBusy||{};if(this.bookBusy[k])return;this.bookBusy[k]=true;try{await this.run(async()=>{const L=this.loc[k]||{};await this.call('POST','/orders/submit',{orderKey:k,hash:p.hash,district_id:L.district_id||undefined,thana_id:L.thana_id||undefined,address:(L.address||'').trim()||undefined,remember:!!this.conf[k],ack:!!p.needsAck,idempotencyKey:this.bookKeyFor(k,p.hash)});this.bookDone(k);delete this.prep[k];await this.loadOrders()},'Order submitted to DropBazarBD')}finally{this.bookBusy[k]=false}},
   async refreshOrd(o){await this.run(async()=>{await this.call('POST','/orders/refresh',{orderKey:o.fbKey});await this.loadOrders()},'Refreshed')},
   async cancelOrd(o){if(!confirm('Cancel this order at DropBazarBD? (BANA order status is not changed automatically.)'))return;await this.run(async()=>{await this.call('POST','/orders/cancel',{orderKey:o.fbKey});await this.loadOrders()},'Cancelled at supplier')},
   async applyStatus(o){if(o.dbz&&o.dbz.review)return this.openApproval(o);const s=o.dbz&&o.dbz.suggestedBanaStatus;if(!s)return;if(!confirm('Set BANA order status to “'+s+'”? This runs the normal status flow (customer message, commissions, dues).'))return;

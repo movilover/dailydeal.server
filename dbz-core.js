@@ -87,6 +87,13 @@ function detectDuplicate(sp, idx) {
   return { level: confirmed ? 'confirmed' : 'review', matches: matches.slice(0, 5) };
 }
 
+// অর্ডারের স্ট্যাটাস/পেমেন্ট যে ইভেন্টে বদলায় (এগুলো বদলায় applyOrderUpdate)
+const ORDER_STATE_EVENTS = ['order.placed', 'order.status_changed', 'order.payment_status_changed'];
+// যেসব ইভেন্ট অর্ডার-সম্পর্কিত ধরে সংরক্ষণ হয় (প্রোডাক্ট/ক্যাটালগ ইভেন্ট বাদ — তাদের id অর্ডার আইডির সাথে মিলে যেতে পারে)
+const ORDER_EVENT_RE = /^(order|courier|shipment|parcel|return|refund)/i;
+// ইভেন্টের নোট/কারণ — যেকোনো ফিল্ড নামে এলেও ধরা হয়
+const noteOf = (d) => txt(d.note || d.status_note || d.reason || d.cancel_reason || d.return_reason || d.hold_reason || d.message || '', 500);
+
 /* ───────── স্ট্যাটাস ম্যাপিং (ডকুমেন্টেশনের টেবিল হুবহু) ───────── */
 const PROCESS_TO_PUBLIC = {
   pending: 'placed', accepted: 'processing', collected: 'processing', booked: 'processing', packed: 'processing',
@@ -1176,6 +1183,55 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
   const listOrders0 = async () => Object.values((await store.get(E('orders'))) || {}).filter(Boolean).sort((a, b) => N(b.placedAt || b.attemptAt) - N(a.placedAt || a.attemptAt)).slice(0, 300);
 
   /* ───────── ওয়েবহুক ───────── */
+  /* ───────── সাপ্লায়ার/কুরিয়ার অর্ডার-ইভেন্ট রেকর্ড (CEO-only, serverState/dbz/supplierEvents) ───────── */
+  // ফোন/ঠিকানা/ইমেইল/টোকেন কখনো সংরক্ষণ হয় না; শুধু স্কেলার ফিল্ড (টাকা, নোট, স্ট্যাটাস, কুরিয়ার তথ্য) রাখা হয়
+  const EVT_SENSITIVE = /token|secret|password|phone|mobile|address|email/i;
+  const EVT_KEEP = 300;
+  async function recordSupplierEvent({ id, evt, d, okey, at }) {
+    const fields = {};
+    const put = (src, pre) => {
+      for (const [key, v] of Object.entries(src || {})) {
+        if (Object.keys(fields).length >= 60) return;
+        if (EVT_SENSITIVE.test(key)) continue;
+        const k = pre + sk(key);
+        if (typeof v === 'string') fields[k] = txt(v, 300);
+        else if (typeof v === 'number' && Number.isFinite(v)) fields[k] = v;
+        else if (typeof v === 'boolean') fields[k] = v;
+      }
+    };
+    put(d, '');
+    put(d.courier && typeof d.courier === 'object' ? d.courier : null, 'courier_');
+    const ord = (await store.get('orders/' + okey)) || {};
+    const note = noteOf(d);
+    const rec = clean({
+      at: now(), occurredAt: txt(at, 40) || null, event: txt(evt, 60), orderKey: okey,
+      orderNumber: txt(ord.orderNumber || '', 40) || null,
+      status: txt(d.status, 40) || null, orderProcess: txt(d.order_process, 40) || null, paymentStatus: txt(d.payment_status, 40) || null,
+      note: note || null, fields,
+    });
+    await store.set(E('supplierEvents/' + id), rec);
+    return rec;
+  }
+  // রিসেলারের ইনভয়েসে দেখানো লেখা: নোট + টাকার তথ্য (রিটার্ন/COD/চার্জ)
+  const MONEY_KEY_RE = /cod|collect|refund|return|charge|price|amount|total|payable|due|paid|deduct/i;
+  const moneyLabel = (k) => (/cod|collect/i.test(k) ? 'কালেকশন (COD)' : /refund|return/i.test(k) ? 'রিটার্নের টাকা' : /charge|shipping/i.test(k) ? 'ডেলিভারি চার্জ' : /price|total|payable/i.test(k) ? 'মূল্য' : 'টাকা') + ` (${k})`;
+  function trackEventText(fields, note) {
+    const lines = [];
+    if (note) lines.push('সাপ্লায়ার নোট: ' + note);
+    const money = Object.entries(fields || {}).filter(([k, v]) => typeof v === 'number' && MONEY_KEY_RE.test(k)).slice(0, 6).map(([k, v]) => moneyLabel(k) + ': ৳' + v);
+    if (money.length) lines.push(money.join(' · '));
+    return lines.join('\n');
+  }
+  // অর্ডারের ট্র্যাক-লগে (রিসেলার ইনভয়েসে দেখায়) একটি লাইন যোগ; একই লেখা পরপর দু'বার যায় না
+  async function appendTrackNote(okey, text) {
+    if (!text) return false;
+    const ord = (await store.get('orders/' + okey)) || {};
+    const old = Array.isArray(ord.trackLog) ? ord.trackLog : Object.values(ord.trackLog || {});
+    if (old.length && old[old.length - 1].text === text) return false;
+    const t = now();
+    await store.update('orders/' + okey, { trackLog: [...old, { t, text }].slice(-40), trackNote: text, trackUpdatedAt: t });
+    return true;
+  }
   async function handleWebhook({ raw, headers }) {
     const st = await loadSettings(), sec = await secrets();
     const v = verifySignature({ header: headers['x-webhook-signature'], raw, secret: sec.webhook, nowMs: now(), toleranceSec: st.webhook.toleranceSec });
@@ -1187,10 +1243,15 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     if (!claim.committed) return { status: 200, body: { ok: true, duplicate: true } };                    // রিট্রাই/রিপ্লে — আবার প্রসেস নয়
     try {
       const d = p.data || {}; const evt = String(p.event || '');
-      if (!['order.placed', 'order.status_changed', 'order.payment_status_changed'].includes(evt)) { await store.update(E('webhooks/' + id), { state: 'ignored' }); return { status: 200, body: { ok: true, ignored: 'event' } }; }
+      if (!evt || !ORDER_EVENT_RE.test(evt)) { await store.update(E('webhooks/' + id), { state: 'ignored' }); return { status: 200, body: { ok: true, ignored: 'event' } }; }
       let okey = d.external_order_id ? await store.get(E('orderByExt/' + sk(d.external_order_id))) : null; if (!okey && d.id) okey = await store.get(E('orderById/' + toInt(d.id)));
       if (!okey) { await store.update(E('webhooks/' + id), { state: 'unmatched' }); return { status: 200, body: { ok: true, unmatched: true } }; }       // DropBazar-এ অন্যভাবে দেওয়া অর্ডার
-      await applyOrderUpdate(okey, d, { source: 'webhook:' + evt, occurredAt: p.occurred_at }); await store.update(E('webhooks/' + id), { state: 'done', orderKey: okey });
+      // অর্ডারের স্ট্যাটাস/পেমেন্ট শুধু পরিচিত ইভেন্টে বদলায় (আর্থিক লজিক সুরক্ষিত)
+      if (ORDER_STATE_EVENTS.includes(evt)) await applyOrderUpdate(okey, d, { source: 'webhook:' + evt, occurredAt: p.occurred_at });
+      // বাকি সব অর্ডার-ইভেন্ট (রাইডারের নোট, রিটার্ন, রিটার্ন-টাকা, দাম/COD সমন্বয়) CEO-র জন্য সংরক্ষণ — ইউজার/রিসেলার দেখে না
+      const rec = await recordSupplierEvent({ id, evt, d, okey, at: p.occurred_at });
+      await appendTrackNote(okey, trackEventText(rec.fields, rec.note));   // রিসেলার ইনভয়েসে নোট ও টাকার লাইন
+      await store.update(E('webhooks/' + id), { state: 'done', orderKey: okey });
       return { status: 200, body: { ok: true } };
     } catch (e) { await store.remove(E('webhooks/' + id)).catch(() => {}); slog('error', 'dbz-webhook', { err: String(e.message).slice(0, 160) }); return { status: 500, body: { ok: false, code: 'ERR' } }; }   // ক্লেইম ছেড়ে দিই যেন সাপ্লায়ারের রিট্রাই কাজ করে
   }
@@ -1198,6 +1259,8 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     const cut = now() - 14 * 86400e3; const w = (await store.get(E('webhooks'))) || {}; for (const [k, v] of Object.entries(w)) if (v && N(v.at) < cut) await store.remove(E('webhooks/' + k));
     const tr = (await store.get(E('trash'))) || {}; for (const [k, v] of Object.entries(tr)) if (v && N(v.at) < now() - 30 * 86400e3) await store.remove(E('trash/' + k));
     const l = (await store.get(E('logs'))) || {}, ks = Object.keys(l); if (ks.length > 600) for (const k of ks.sort((a, b) => N(l[a].t) - N(l[b].t)).slice(0, ks.length - 400)) await store.remove(E('logs/' + k));
+    const se = (await store.get(E('supplierEvents'))) || {}, sek = Object.entries(se).sort((a, b) => N(a[1] && a[1].at) - N(b[1] && b[1].at));
+    if (sek.length > EVT_KEEP) for (const [k] of sek.slice(0, sek.length - EVT_KEEP)) await store.remove(E('supplierEvents/' + k));   // শুধু সর্বশেষ EVT_KEEP টি (Firebase খরচ কম রাখতে)
   }
 
   /* ───────── ড্যাশবোর্ড ───────── */

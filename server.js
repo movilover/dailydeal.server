@@ -40,6 +40,10 @@ catch (e) { console.error('API ওয়ালেট ফাইল লোড ব�
 let mountOrderNotes = null;
 try { ({ mountOrderNotes } = await import('./order-notes.js')); }
 catch (e) { console.error('CEO ডেস্ক ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
+// Facebook Pixel/CAPI + Meta প্যানেল (/api/facebook/*) — ESM default export; ফাইল ভাঙলেও বাকি সার্ভার চলে
+let mountMeta = null;
+try { ({ default: mountMeta } = await import('./facebook-meta.js')); }
+catch (e) { console.error('Facebook ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
 try { ({ mountPayout } = await import('./route-payout.js')); }
 catch (e) { console.error('পেআউট অ্যাকাউন্ট ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
 try { ({ mountCustomerWithdraw } = await import('./route-customer-withdraw.js')); }
@@ -80,6 +84,10 @@ const extra = (app) => {
   if (mountOrderNotes) try {
     mountOrderNotes(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), store: rtdbStore(admin.database()), adminEmail: cfg.adminEmail });
   } catch (e) { console.error('CEO ডেস্ক মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
+  // Facebook (/api/facebook/*) — সেটিংস/ইভেন্ট/ক্যাটালগ; ব্যর্থ হলেও বাকি সার্ভার চলে
+  if (mountMeta) try {
+    mountMeta(app, { admin, adminEmail: cfg.adminEmail });
+  } catch (e) { console.error('Facebook মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
   // DropBazarBD বাংলাদেশ রিসেলিং API (/api/admin/dbz/*, /api/webhooks/dropbazar) — আলাদা; ব্যর্থ হলেও OTP/রেফারেল/CJ চলতেই থাকবে
   const dbzFail = (msg) => { console.error('DropBazarBD মাউন্ট ব্যর্থ: ' + msg); app.get('/api/dbz/ping', (_q, res) => res.status(200).json({ ok: false, module: 'dropbazarbd', error: msg })); };
   if (!mountDbz) dbzFail(dbzLoadErr || 'route-dbz.js লোড হয়নি');

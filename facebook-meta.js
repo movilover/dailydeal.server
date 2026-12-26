@@ -4,7 +4,7 @@
  * ---------------------------------------------------------------------------
  * Drop this file next to your Railway server.js and add TWO lines:
  *
- *     const mountMeta = require('./facebook-meta');
+ *     import mountMeta from './facebook-meta.js';   // ESM (server.js এ লোড হয়)
  *     mountMeta(app, { admin });          // `admin` = your initialised firebase-admin
  *
  * Needs Node 18+ (global fetch) and `express` (already used by your server).
@@ -27,10 +27,10 @@
  *     "_serverPrivate": { ".read": false, ".write": false }
  *   (firebase-admin ignores rules, so the server can still use it.)
  */
-const crypto = require('crypto');
-const express = require('express');
+import crypto from 'crypto';
+import express from 'express';
 
-module.exports = function mountMeta(app, opts) {
+export default function mountMeta(app, opts) {
   opts = opts || {};
   const admin = opts.admin;
   if (!admin) throw new Error('facebook-meta: pass { admin } (firebase-admin)');
