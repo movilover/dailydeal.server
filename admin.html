@@ -730,7 +730,7 @@ window.$db={
 };
 // অ্যাডমিন Firebase-এ সাইন-ইন সম্পন্ন হওয়ার পরেই লিসেনার চালু (আগে চালু হলে রুলস পড়তে দেয় না ও লিসেনার বাতিল হয়ে যায়)
 {let _fired=false;const _fire=()=>{if(_fired)return;_fired=true;window.__fbReady=true;window.dispatchEvent(new Event('firebase-ready'))};
-onAuthStateChanged(auth,u=>{if(u&&u.email==='omor.faruk.sojol.2@gmail.com')_fire()});window.addEventListener('dd-staff-change',()=>{if(window.$staff)_fire()});}
+onAuthStateChanged(auth,async u=>{if(u&&u.email==='omor.faruk.sojol.2@gmail.com'){try{await u.getIdToken()}catch(e){}_fire()}});window.addEventListener('dd-staff-change',()=>{if(window.$staff)_fire()});}
 </script>
 
 <style>
