@@ -1155,6 +1155,98 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
 .szp-add{padding:10px;border-radius:13px;border:1px dashed var(--border)}.szp-addr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.szp-addr .dd-input{flex:1;min-width:90px}</style>
 </head>
 <body :class="'theme-'+activeTheme" class="theme-light">
+    <!-- ══ রিপোর্ট ইনভয়েস (একটি রিপোর্টের সম্পূর্ণ বিবরণ + সিদ্ধান্ত) ══ -->
+    <div x-show="rp.inv" x-cloak class="fixed inset-0 z-[9999] flex items-stretch sm:items-center justify-center sm:p-3" style="background:rgba(0,0,0,.5)" @click.self="rpClose()">
+      <div class="w-full h-full sm:h-auto sm:max-w-xl sm:rounded-2xl overflow-hidden flex flex-col" style="background:#fff;max-height:100vh;color:#111">
+        <div class="flex items-center gap-2 px-4 py-3" style="border-bottom:1px solid #E5E7EB">
+          <b class="flex-1 text-base">রিপোর্ট ইনভয়েস</b>
+          <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:#FEF3C7;color:#92400E" x-text="rpStageLabel()"></span>
+          <button type="button" class="btn-ghost text-xs" aria-label="বন্ধ" @click="rpClose()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="overflow-auto p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span><b>অর্ডার নং:</b> <span x-text="ceoO.orderNo||ceo.sel"></span></span>
+            <span x-show="ceoO.orderStatus" x-text="'স্ট্যাটাস: '+(ceoO.orderStatus||'')"></span>
+          </div>
+          <div class="rounded-xl p-3" style="border:1.5px solid #E5E7EB">
+            <p class="text-[11px] font-bold mb-1" style="color:#6B7280">গ্রাহক</p>
+            <p class="font-bold text-sm" x-text="ceoO.customerName||'—'"></p>
+            <div class="flex items-center gap-2 mt-2 flex-wrap">
+              <a :href="'tel:'+ceoO.phone" x-show="ceoO.phone" class="inline-flex items-center gap-2 text-sm font-bold px-3 py-2 rounded-xl" style="background:#15803D;color:#fff"><i class="fa-solid fa-phone"></i> <span x-text="ceoO.phone"></span></a>
+              <span class="text-xs" x-show="!ceoO.phone" style="color:#6B7280">ফোন নম্বর নেই</span>
+            </div>
+            <p class="text-xs mt-2" style="white-space:pre-line"><b>ঠিকানা:</b> <span x-text="ceoO.address||'—'"></span></p>
+            <p class="text-xs"><b>জেলা / বিভাগ:</b> <span x-text="(ceoO.district||'—')+' · '+(ceoO.division||'—')"></span></p>
+            <p class="text-xs" x-show="ceoO.payMethod"><b>পেমেন্ট:</b> <span x-text="ceoO.payMethod"></span></p>
+            <div class="flex items-stretch gap-2 mt-2" x-show="ceoO.resellerPhone">
+              <button type="button" class="flex-1 min-w-0 flex items-center gap-3 rounded-xl p-2.5 text-left" style="background:#EFF6FF;border:1.5px solid #BFDBFE" @click="rpClose();openRP(ceoO.resellerPhone)">
+                <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:#1E3A8A;color:#fff"><i class="fa-solid fa-id-card"></i></span>
+                <span class="flex-1 min-w-0"><span class="block text-[11px] font-bold" style="color:#1E3A8A">রিসেলার</span><span class="block text-sm font-bold truncate" style="color:#111" x-text="getResellerName(ceoO.resellerPhone)||ceoO.resellerPhone"></span></span>
+                <span class="text-xs font-bold" style="color:#1E3A8A">প্রোফাইল ›</span>
+              </button>
+              <a :href="'tel:'+ceoO.resellerPhone" class="inline-flex items-center justify-center w-12 rounded-xl" style="border:1.5px solid #15803D;color:#15803D" aria-label="রিসেলারকে কল করুন"><i class="fa-solid fa-phone"></i></a>
+            </div>
+          </div>
+          <div class="rounded-xl p-3" style="border:1.5px solid #E5E7EB">
+            <p class="text-[11px] font-bold mb-2" style="color:#6B7280">পণ্য</p>
+            <template x-for="(it,i) in (ceoO.items||[])" :key="'ii'+i">
+              <div class="flex items-center gap-2 py-1 text-xs">
+                <img :src="it.image" x-show="it.image" class="w-10 h-10 rounded-lg object-cover" style="border:1px solid #E5E7EB" alt="">
+                <span class="flex-1" x-text="it.name||'—'"></span>
+                <span x-text="'× '+(it.qty||1)"></span>
+              </div>
+            </template>
+            <p class="text-xs" x-show="!(ceoO.items||[]).length" style="color:#6B7280">পণ্যের তথ্য নেই</p>
+            <div class="flex justify-between text-sm font-bold mt-2 pt-2" style="border-top:1px dashed #D1D5DB"><span>মোট</span><span x-text="'৳'+(ceoO.total||0)"></span></div>
+          </div>
+          <div class="rounded-xl p-3 space-y-2" style="border:1.5px solid #E5E7EB">
+            <div class="flex items-center gap-3 flex-wrap">
+              <div class="flex-1 min-w-0"><p class="text-[11px] font-bold" style="color:#6B7280">ডেলিভারি রাইডার / কুরিয়ার নাম্বার</p>
+                <p class="text-sm font-bold font-mono" x-show="ceoRiderPhone" x-text="ceoRiderPhone"></p>
+                <p class="text-sm" style="color:#9CA3AF" x-show="!ceoRiderPhone">নাম্বার দেওয়া হয়নি</p></div>
+              <a x-show="ceoRiderPhone" :href="'tel:'+ceoRiderPhone" class="inline-flex items-center gap-2 text-sm font-bold px-3 py-2 rounded-xl" style="background:#15803D;color:#fff"><i class="fa-solid fa-phone"></i> কল করুন</a>
+            </div>
+            <div class="flex gap-2" x-show="ceoIsOwner">
+              <input class="dd-input flex-1" x-model="rpRiderIn" placeholder="রাইডারের নাম্বার (খালি রাখলে মুছে যাবে)" inputmode="tel"/>
+              <button type="button" class="btn-primary text-xs" :disabled="ceo.saving" @click="rpRiderSave()"><i class="fa-solid fa-motorcycle"></i> সেভ</button>
+            </div>
+          </div>
+          <div class="rounded-xl p-3" style="background:#FEF3C7;border:1px solid #FCD34D">
+            <p class="text-[11px] font-bold" style="color:#92400E">কুরিয়ার নোট</p>
+            <p class="text-sm" style="color:#78350F;white-space:pre-wrap" x-text="ceoO.courierNote||'—'"></p>
+            <p class="text-[11px] font-bold mt-2" style="color:#92400E">মেইন অ্যাডমিনের নির্দেশ</p>
+            <p class="text-sm" style="color:#78350F;white-space:pre-wrap" x-text="(ceo.detail&&ceo.detail.note&&ceo.detail.note.instruction)||'—'"></p>
+          </div>
+          <div class="space-y-2 max-h-56 overflow-auto" x-show="ceo.detail&&ceo.detail.note">
+            <template x-for="m in ((ceo.detail&&ceo.detail.note&&ceo.detail.note.thread)||[])" :key="'ivt'+m.id">
+              <div class="p-2 rounded-xl text-sm" :style="m.sys?'background:#F3F4F6;color:#6B7280;font-style:italic':(m.by==='ceo'?'background:#EFF6FF;border:1px solid #BFDBFE':'background:#FFFBEB;border:1px solid #FDE68A')">
+                <p class="text-[11px] font-bold" x-text="(m.by==='ceo'?'CEO':'মেইন অ্যাডমিন')+' · '+fmtTime(m.at)"></p>
+                <p style="white-space:pre-wrap" x-text="m.text"></p>
+              </div>
+            </template>
+          </div>
+          <div class="rounded-xl p-3 space-y-2" style="border:1.5px solid #93C5FD;background:#EFF6FF" x-show="!ceoIsOwner">
+            <p class="text-sm font-bold" style="color:#1E3A8A">আপনার সিদ্ধান্ত</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='accept'?'background:#15803D;color:#fff':'border:1.5px solid #15803D;color:#15803D;background:#fff'" @click="ceo.cDec='accept'"><i class="fa-solid fa-check"></i> নেবে</button>
+              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='reject'?'background:#B45309;color:#fff':'border:1.5px solid #B45309;color:#B45309;background:#fff'" @click="ceo.cDec='reject'"><i class="fa-solid fa-xmark"></i> নেবে না</button>
+              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='cancel'?'background:#B91C1C;color:#fff':'border:1.5px solid #B91C1C;color:#B91C1C;background:#fff'" @click="ceo.cDec='cancel'"><i class="fa-solid fa-ban"></i> বাতিল (অর্ডার বাতিলের অনুরোধ)</button>
+              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='notans'?'background:#7C3AED;color:#fff':'border:1.5px solid #7C3AED;color:#7C3AED;background:#fff'" @click="ceo.cDec='notans'"><i class="fa-solid fa-phone-slash"></i> কাস্টমার কল ধরেনি</button>
+              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='none'?'background:#6B7280;color:#fff':'border:1.5px solid #6B7280;color:#6B7280;background:#fff'" @click="ceo.cDec='none'"><i class="fa-solid fa-hourglass-half"></i> পেন্ডিং (পরে কথা বলবে)</button>
+            </div>
+            <select class="dd-input" x-model="ceo.cat"><option value="">— ক্যাটাগরি বাছুন —</option><template x-for="k in ceoCatList" :key="'rpc'+k[0]"><option :value="k[0]" x-text="k[1]"></option></template></select>
+            <textarea class="dd-input" rows="3" x-model="ceo.cText" placeholder="কী কথা হলো — যেমন: কাস্টমারের সাথে কথা হয়েছে, একটু বিজি ছিল, কাল নেবে"></textarea>
+            <p class="text-[11px]" style="color:#1E3A8A">নেবে → কমপ্লিট · নেবে না / বাতিল → রিটার্ন · কল ধরেনি / পেন্ডিং → পেন্ডিং</p>
+            <p class="text-xs font-bold" style="color:#B91C1C" x-show="ceo.err" x-text="ceo.err"></p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn-primary text-xs" :disabled="ceo.saving" @click="rpSubmit()"><i class="fa-solid fa-paper-plane"></i> মেইন অ্যাডমিনকে পাঠান</button>
+              <button type="button" class="btn-ghost text-xs" @click="rpClose()">বন্ধ করুন</button>
+            </div>
+          </div>
+          <div x-show="ceoIsOwner" class="flex justify-end"><button type="button" class="btn-ghost text-xs" @click="rpClose()">বন্ধ করুন</button></div>
+        </div>
+      </div>
+    </div>
 
 <!-- LOGIN -->
 <div x-show="!authenticated" x-cloak class="login-bg">
@@ -3841,98 +3933,6 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
         <div class="py-2" style="border-left:1px solid #FECACA"><b class="block text-base" style="color:#15803D" x-text="rpCounts.done"></b>ডেলিভারি</div>
       </div>
     </section>
-    <!-- ══ রিপোর্ট ইনভয়েস (একটি রিপোর্টের সম্পূর্ণ বিবরণ + সিদ্ধান্ত) ══ -->
-    <div x-show="rp.inv" x-cloak class="fixed inset-0 z-[9999] flex items-stretch sm:items-center justify-center sm:p-3" style="background:rgba(0,0,0,.5)" @click.self="rpClose()">
-      <div class="w-full h-full sm:h-auto sm:max-w-xl sm:rounded-2xl overflow-hidden flex flex-col" style="background:#fff;max-height:100vh;color:#111">
-        <div class="flex items-center gap-2 px-4 py-3" style="border-bottom:1px solid #E5E7EB">
-          <b class="flex-1 text-base">রিপোর্ট ইনভয়েস</b>
-          <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:#FEF3C7;color:#92400E" x-text="rpStageLabel()"></span>
-          <button type="button" class="btn-ghost text-xs" aria-label="বন্ধ" @click="rpClose()"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="overflow-auto p-4 space-y-3">
-          <div class="flex items-center justify-between text-xs">
-            <span><b>অর্ডার নং:</b> <span x-text="ceoO.orderNo||ceo.sel"></span></span>
-            <span x-show="ceoO.orderStatus" x-text="'স্ট্যাটাস: '+(ceoO.orderStatus||'')"></span>
-          </div>
-          <div class="rounded-xl p-3" style="border:1.5px solid #E5E7EB">
-            <p class="text-[11px] font-bold mb-1" style="color:#6B7280">গ্রাহক</p>
-            <p class="font-bold text-sm" x-text="ceoO.customerName||'—'"></p>
-            <div class="flex items-center gap-2 mt-2 flex-wrap">
-              <a :href="'tel:'+ceoO.phone" x-show="ceoO.phone" class="inline-flex items-center gap-2 text-sm font-bold px-3 py-2 rounded-xl" style="background:#15803D;color:#fff"><i class="fa-solid fa-phone"></i> <span x-text="ceoO.phone"></span></a>
-              <span class="text-xs" x-show="!ceoO.phone" style="color:#6B7280">ফোন নম্বর নেই</span>
-            </div>
-            <p class="text-xs mt-2" style="white-space:pre-line"><b>ঠিকানা:</b> <span x-text="ceoO.address||'—'"></span></p>
-            <p class="text-xs"><b>জেলা / বিভাগ:</b> <span x-text="(ceoO.district||'—')+' · '+(ceoO.division||'—')"></span></p>
-            <p class="text-xs" x-show="ceoO.payMethod"><b>পেমেন্ট:</b> <span x-text="ceoO.payMethod"></span></p>
-            <div class="flex items-stretch gap-2 mt-2" x-show="ceoO.resellerPhone">
-              <button type="button" class="flex-1 min-w-0 flex items-center gap-3 rounded-xl p-2.5 text-left" style="background:#EFF6FF;border:1.5px solid #BFDBFE" @click="rpClose();openRP(ceoO.resellerPhone)">
-                <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:#1E3A8A;color:#fff"><i class="fa-solid fa-id-card"></i></span>
-                <span class="flex-1 min-w-0"><span class="block text-[11px] font-bold" style="color:#1E3A8A">রিসেলার</span><span class="block text-sm font-bold truncate" style="color:#111" x-text="getResellerName(ceoO.resellerPhone)||ceoO.resellerPhone"></span></span>
-                <span class="text-xs font-bold" style="color:#1E3A8A">প্রোফাইল ›</span>
-              </button>
-              <a :href="'tel:'+ceoO.resellerPhone" class="inline-flex items-center justify-center w-12 rounded-xl" style="border:1.5px solid #15803D;color:#15803D" aria-label="রিসেলারকে কল করুন"><i class="fa-solid fa-phone"></i></a>
-            </div>
-          </div>
-          <div class="rounded-xl p-3" style="border:1.5px solid #E5E7EB">
-            <p class="text-[11px] font-bold mb-2" style="color:#6B7280">পণ্য</p>
-            <template x-for="(it,i) in (ceoO.items||[])" :key="'ii'+i">
-              <div class="flex items-center gap-2 py-1 text-xs">
-                <img :src="it.image" x-show="it.image" class="w-10 h-10 rounded-lg object-cover" style="border:1px solid #E5E7EB" alt="">
-                <span class="flex-1" x-text="it.name||'—'"></span>
-                <span x-text="'× '+(it.qty||1)"></span>
-              </div>
-            </template>
-            <p class="text-xs" x-show="!(ceoO.items||[]).length" style="color:#6B7280">পণ্যের তথ্য নেই</p>
-            <div class="flex justify-between text-sm font-bold mt-2 pt-2" style="border-top:1px dashed #D1D5DB"><span>মোট</span><span x-text="'৳'+(ceoO.total||0)"></span></div>
-          </div>
-          <div class="rounded-xl p-3 space-y-2" style="border:1.5px solid #E5E7EB">
-            <div class="flex items-center gap-3 flex-wrap">
-              <div class="flex-1 min-w-0"><p class="text-[11px] font-bold" style="color:#6B7280">ডেলিভারি রাইডার / কুরিয়ার নাম্বার</p>
-                <p class="text-sm font-bold font-mono" x-show="ceoRiderPhone" x-text="ceoRiderPhone"></p>
-                <p class="text-sm" style="color:#9CA3AF" x-show="!ceoRiderPhone">নাম্বার দেওয়া হয়নি</p></div>
-              <a x-show="ceoRiderPhone" :href="'tel:'+ceoRiderPhone" class="inline-flex items-center gap-2 text-sm font-bold px-3 py-2 rounded-xl" style="background:#15803D;color:#fff"><i class="fa-solid fa-phone"></i> কল করুন</a>
-            </div>
-            <div class="flex gap-2" x-show="ceoIsOwner">
-              <input class="dd-input flex-1" x-model="rpRiderIn" placeholder="রাইডারের নাম্বার (খালি রাখলে মুছে যাবে)" inputmode="tel"/>
-              <button type="button" class="btn-primary text-xs" :disabled="ceo.saving" @click="rpRiderSave()"><i class="fa-solid fa-motorcycle"></i> সেভ</button>
-            </div>
-          </div>
-          <div class="rounded-xl p-3" style="background:#FEF3C7;border:1px solid #FCD34D">
-            <p class="text-[11px] font-bold" style="color:#92400E">কুরিয়ার নোট</p>
-            <p class="text-sm" style="color:#78350F;white-space:pre-wrap" x-text="ceoO.courierNote||'—'"></p>
-            <p class="text-[11px] font-bold mt-2" style="color:#92400E">মেইন অ্যাডমিনের নির্দেশ</p>
-            <p class="text-sm" style="color:#78350F;white-space:pre-wrap" x-text="(ceo.detail&&ceo.detail.note&&ceo.detail.note.instruction)||'—'"></p>
-          </div>
-          <div class="space-y-2 max-h-56 overflow-auto" x-show="ceo.detail&&ceo.detail.note">
-            <template x-for="m in ((ceo.detail&&ceo.detail.note&&ceo.detail.note.thread)||[])" :key="'ivt'+m.id">
-              <div class="p-2 rounded-xl text-sm" :style="m.sys?'background:#F3F4F6;color:#6B7280;font-style:italic':(m.by==='ceo'?'background:#EFF6FF;border:1px solid #BFDBFE':'background:#FFFBEB;border:1px solid #FDE68A')">
-                <p class="text-[11px] font-bold" x-text="(m.by==='ceo'?'CEO':'মেইন অ্যাডমিন')+' · '+fmtTime(m.at)"></p>
-                <p style="white-space:pre-wrap" x-text="m.text"></p>
-              </div>
-            </template>
-          </div>
-          <div class="rounded-xl p-3 space-y-2" style="border:1.5px solid #93C5FD;background:#EFF6FF" x-show="!ceoIsOwner">
-            <p class="text-sm font-bold" style="color:#1E3A8A">আপনার সিদ্ধান্ত</p>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='accept'?'background:#15803D;color:#fff':'border:1.5px solid #15803D;color:#15803D;background:#fff'" @click="ceo.cDec='accept'"><i class="fa-solid fa-check"></i> নেবে</button>
-              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='reject'?'background:#B45309;color:#fff':'border:1.5px solid #B45309;color:#B45309;background:#fff'" @click="ceo.cDec='reject'"><i class="fa-solid fa-xmark"></i> নেবে না</button>
-              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='cancel'?'background:#B91C1C;color:#fff':'border:1.5px solid #B91C1C;color:#B91C1C;background:#fff'" @click="ceo.cDec='cancel'"><i class="fa-solid fa-ban"></i> বাতিল (অর্ডার বাতিলের অনুরোধ)</button>
-              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='notans'?'background:#7C3AED;color:#fff':'border:1.5px solid #7C3AED;color:#7C3AED;background:#fff'" @click="ceo.cDec='notans'"><i class="fa-solid fa-phone-slash"></i> কাস্টমার কল ধরেনি</button>
-              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='none'?'background:#6B7280;color:#fff':'border:1.5px solid #6B7280;color:#6B7280;background:#fff'" @click="ceo.cDec='none'"><i class="fa-solid fa-hourglass-half"></i> পেন্ডিং (পরে কথা বলবে)</button>
-            </div>
-            <select class="dd-input" x-model="ceo.cat"><option value="">— ক্যাটাগরি বাছুন —</option><template x-for="k in ceoCatList" :key="'rpc'+k[0]"><option :value="k[0]" x-text="k[1]"></option></template></select>
-            <textarea class="dd-input" rows="3" x-model="ceo.cText" placeholder="কী কথা হলো — যেমন: কাস্টমারের সাথে কথা হয়েছে, একটু বিজি ছিল, কাল নেবে"></textarea>
-            <p class="text-[11px]" style="color:#1E3A8A">নেবে → কমপ্লিট · নেবে না / বাতিল → রিটার্ন · কল ধরেনি / পেন্ডিং → পেন্ডিং</p>
-            <p class="text-xs font-bold" style="color:#B91C1C" x-show="ceo.err" x-text="ceo.err"></p>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn-primary text-xs" :disabled="ceo.saving" @click="rpSubmit()"><i class="fa-solid fa-paper-plane"></i> মেইন অ্যাডমিনকে পাঠান</button>
-              <button type="button" class="btn-ghost text-xs" @click="rpClose()">বন্ধ করুন</button>
-            </div>
-          </div>
-          <div x-show="ceoIsOwner" class="flex justify-end"><button type="button" class="btn-ghost text-xs" @click="rpClose()">বন্ধ করুন</button></div>
-        </div>
-      </div>
-    </div>
     <!-- ══ প্রোডাক্ট রিপোর্ট / কমপ্লেইন — হোমেই সরাসরি দৃশ্যমান (CEO ও মেইন অ্যাডমিন) ══ -->
     <section class="dd-card-sm p-3 mb-4" id="dash-complaints" x-show="canTab('complaints')" x-cloak x-init="cmpDashPoll()">
       <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -4599,6 +4599,35 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
 
   <!-- ══ অর্ডার লিস্ট: সব অর্ডার / ডেলিভার্ড / বাতিল (এই মার্কআপ আগের ফাইলে ছিল না, তাই তালিকা দেখাত না) ══ -->
   <div x-show="['orders','ordpending','delivered','cancelled','api'].includes(activeTab)" x-cloak class="animate-fade-in space-y-3">
+    <section class="dd-card-sm p-3" id="ceo-order-reports" x-show="canTab('ceo')" x-cloak x-init="ceoRepAuto()" style="border:1.5px solid #FCA5A5">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <b class="text-sm flex-1" style="color:#991B1B"><i class="fa-solid fa-user-tie mr-1"></i>CEO রিপোর্ট — অর্ডার সিদ্ধান্ত</b>
+        <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background:#DC2626;color:#fff" x-show="ceoRepCounts.pending>0" x-text="ceoRepCounts.pending+' নতুন'"></span>
+        <button type="button" class="btn-ghost text-xs" aria-label="রিফ্রেশ" @click="ceoRepLoad()"><i class="fa-solid fa-rotate"></i></button>
+      </div>
+      <div class="grid grid-cols-4 gap-2 mb-3">
+        <template x-for="t in [['pending','পেন্ডিং'],['processing','প্রসেসিং'],['done','ডেলিভারি'],['cancel','বাতিল']]" :key="'oct'+t[0]">
+          <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceoRep.tab===t[0]?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoRep.tab=t[0]"><span x-text="t[1]"></span> <b x-text="ceoRepCounts[t[0]]||0"></b></button>
+        </template>
+      </div>
+      <p class="text-xs" x-show="!ceoRepVisible.length" style="color:var(--fg3)">এই ট্যাবে কোনো রিপোর্ট নেই।</p>
+      <template x-for="r in ceoRepVisible" :key="'ocr'+r.orderId">
+        <div class="rounded-xl p-3 mb-2" style="border:1.5px solid var(--border);background:var(--card)">
+          <div class="flex items-start gap-3">
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <p class="text-sm font-bold" style="color:var(--fg)">অর্ডার #<span x-text="(r.snap&&r.snap.orderNo)||r.orderId"></span> · <span class="font-normal" x-text="(r.snap&&r.snap.customerName)||'—'"></span></p>
+              <p class="text-[11px] font-bold" style="color:#1E3A8A" x-text="ceoLabel(r.category)+' · '+(r.confirmation?ceoRepDecLabel(r.confirmation.decision):'CEO সিদ্ধান্ত দেয়নি')"></p>
+              <p class="text-xs rounded-lg px-2 py-1.5" style="background:#EFF6FF;color:#1E3A8A;border:1px solid #BFDBFE;word-break:break-word" x-show="r.confirmation" x-text="'CEO: '+((r.confirmation&&r.confirmation.text)||'')"></p>
+              <p class="text-xs rounded-lg px-2 py-1.5" style="background:#FEF2F2;color:#991B1B;border:1px solid #FCA5A5;word-break:break-word" x-show="!r.confirmation&&(r.last||r.instruction)" x-text="r.last?r.last.text:(r.instruction||'')"></p>
+            </div>
+            <div class="flex flex-col gap-1.5 shrink-0">
+              <button type="button" class="btn-primary text-xs" @click="ceoRepOpenOrder(r.orderId)"><i class="fa-solid fa-eye"></i> ওপেন</button>
+              <button type="button" class="btn-danger text-xs" x-show="ceoRepCanCancel(r)" @click="ceoRepCancel(r.orderId)"><i class="fa-solid fa-ban"></i> রিজেক্ট / বাতিল</button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </section>
     <div x-show="activeTab==='api'" x-cloak class="dd-card-sm p-3"><p class="text-xs font-bold mb-2" style="color:var(--fg)">🔌 API অর্ডার — সাপ্লায়ার বুকিং ও স্ট্যাটাস</p><div class="flex flex-wrap gap-2"><template x-for="a in apiInnerList" :key="'api'+a.k"><button type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold" style="cursor:pointer" :style="apiTab===a.k?'background:var(--accent);color:#fff;border:1px solid var(--accent)':'background:var(--card);color:var(--fg2);border:1px solid var(--border)'" @click="apiTab=a.k"><span x-text="a.t"></span> <span x-text="'('+a.n+')'"></span></button></template></div></div>
     <div class="dd-card-sm p-3" style="border-left:4px solid var(--accent)"><p class="text-xs font-bold" style="color:var(--fg)" x-text="ordTabSummary()"></p></div>
     <button type="button" x-show="opCount('পাঠানো হচ্ছে')>0&&(activeTab==='delivered'||activeTab==='orders')" @click="op.f='পাঠানো হচ্ছে';op.q='';goTab('ordproc')" class="w-full text-left p-3 rounded-xl text-xs font-bold" style="background:#FFF7ED;border:1.5px solid #F59E0B;color:#B45309;cursor:pointer"><i class="fa-solid fa-truck-fast mr-1"></i><span x-text="'🚚 '+opCount('পাঠানো হচ্ছে')+' টি অর্ডার পাঠানো হয়েছে, ডেলিভারির অপেক্ষায় — দেখতে ও ডেলিভার্ড করে প্রফিট যোগ করতে এখানে চাপুন'"></span></button>
@@ -7847,7 +7876,10 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     if(!String(c.cText||'').trim()&&!c.err){this.rp.inv=false;this.rpLoad(true)}
     else{c.cDec=orig}
   },
-  ceoRepOpenOrder(id){const o=(this.fbOrders||[]).find(x=>String(x.id)===String(id));if(!o){this.showToast('এই অর্ডারটি এখন লোড নেই — অর্ডার লিস্ট থেকে খুঁজুন');return}this.viewOrder=o;this.orderDetailOpen=true},
+  ceoRepFindOrder(id){const k=String(id);return (this.fbOrders||[]).find(x=>String(x.fbKey)===k)||(this.fbOrders||[]).find(x=>String(x.id)===k)||null},
+  ceoRepCanCancel(r){const o=this.ceoRepFindOrder(r&&r.orderId);return !!o&&this.ordCanCancel(o)},
+  async ceoRepCancel(id){const o=this.ceoRepFindOrder(id);if(!o)return this.showToast('এই অর্ডারটি এখন লোড নেই — অর্ডার লিস্ট থেকে খুঁজুন','error');return this.opCancel(o)},
+  ceoRepOpenOrder(id){const o=this.ceoRepFindOrder(id);if(!o){this.showToast('এই অর্ডারটি এখন লোড নেই — অর্ডার লিস্ট থেকে খুঁজুন');return}this.viewOrder=o;this.orderDetailOpen=true},
   async ceoConfirm(){
     const c=this.ceo;if(!c.sel)return;
     const t=String(c.cText||'').trim();

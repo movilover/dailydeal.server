@@ -7,7 +7,15 @@ export function rtdbStore(db) {
     set: (p, v) => r(p).set(v),
     update: (p, v) => r(p).update(v),
     remove: (p) => r(p).remove(),
-    async transaction(p, fn) { const res = await r(p).transaction((cur) => fn(cur)); return { committed: res.committed, value: res.snapshot.val() }; },
+    // Admin SDK's first pass sees null (no local cache). A callback that returns undefined on that pass aborts
+    // before the server value arrives, so seed the first pass with the real value read once up front.
+    async transaction(p, fn) {
+      const node = r(p);
+      const seed = (await node.get()).val() ?? null;
+      let attempt = 0;
+      const res = await node.transaction((cur) => { attempt++; return fn(attempt === 1 && cur === null ? seed : cur); });
+      return { committed: res.committed, value: res.snapshot.val() };
+    },
     // সীমাহীন ফিল্টার-কোয়েরি: সার্ভার শুধু মিলে যাওয়া রেকর্ড পাঠায় (পুরো নোড নামে না)। child নেস্টেড পাথ হতে পারে, যেমন 'source/supplierId'
     async queryAll(p, child, value) {
       const s = await r(p).orderByChild(child).equalTo(value).get();
