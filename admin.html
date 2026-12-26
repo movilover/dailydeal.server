@@ -1710,7 +1710,11 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       <div x-show="ordCeo.note&&ordCeo.note.confirmation" class="text-xs p-2 rounded-lg" style="background:#ECFDF5;border:1px solid #86EFAC;color:#166534">
         <b>CEO-র সমাধান:</b> <span x-text="ordCeo.note&&ordCeo.note.confirmation?ordCeo.note.confirmation.text:''"></span>
       </div>
-      <div class="text-xs space-y-1" style="color:var(--fg2)" x-show="ordCeo.note&&(ordCeo.note.thread||[]).length">
+      <div class="text-xs p-2 rounded-lg space-y-2" style="background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B" x-show="ordCeo.note&&ordCeo.note.decision==='cancel'" x-cloak>
+      <p><b>CEO বাতিলের অনুরোধ পাঠিয়েছেন।</b> <span x-show="!ordCanCancel(viewOrder)">এখনকার স্ট্যাটাসে সরাসরি বাতিল করা যাবে না।</span></p>
+      <button type="button" class="btn-danger text-xs" x-show="ordCanCancel(viewOrder)" :disabled="op.busy===viewOrder.fbKey" @click="opCancel(viewOrder)"><i class="fa-solid fa-ban"></i> অর্ডার বাতিল করুন</button>
+    </div>
+    <div class="text-xs space-y-1" style="color:var(--fg2)" x-show="ordCeo.note&&(ordCeo.note.thread||[]).length">
         <template x-for="(m,i) in ((ordCeo.note&&ordCeo.note.thread)||[]).slice(-4)" :key="'ct'+i">
           <p><b x-text="m.by==='ceo'?'CEO: ':'অ্যাডমিন: '"></b><span x-text="m.text"></span></p>
         </template>
@@ -3806,22 +3810,104 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       <div class="dd-card-sm p-3" x-show="canTab('orders')"><p class="text-xs" style="color:var(--fg3)"><i class="fa-solid fa-receipt mr-1"></i>আজকের অর্ডার</p><p class="font-display text-2xl" style="color:var(--fg)" x-text="shOrdersToday.toLocaleString('bn-BD')"></p></div>
       <div class="dd-card-sm p-3" x-show="canTab('dues')"><p class="text-xs" style="color:var(--fg3)"><i class="fa-solid fa-hand-holding-dollar mr-1"></i>মোট বাকি</p><p class="font-display text-2xl" :style="totalResellerDue>0?'color:#DC2626':'color:var(--fg)'" x-text="'৳'+totalResellerDue.toLocaleString('bn-BD')"></p></div>
     </div>
-    <!-- ══ অর্ডার সাপোর্ট (CEO ড্যাশবোর্ড) ══ -->
-    <section class="dd-card-sm p-3 mb-4" x-show="canTab('ceo')" x-cloak x-init="ceoDashPoll()">
-      <div class="flex items-center gap-2 mb-2"><b class="text-sm flex-1" style="color:var(--fg)"><i class="fa-solid fa-user-tie mr-1"></i>অর্ডার সাপোর্ট</b><button type="button" class="btn-ghost text-xs" @click="goTab('ceo')">সব দেখুন</button></div>
-      <p class="text-xs mb-2" style="color:var(--fg3)">খোলা: <b x-text="ceo.counts.open||0"></b> · CEO-র কাছে নতুন: <b x-text="ceo.counts.unreadCeo||0"></b></p>
-      <p class="text-xs" x-show="!(ceo.items||[]).length" style="color:var(--fg3)">এখন কোনো রিপোর্ট নেই।</p>
-      <template x-for="it in (ceo.items||[]).slice(0,12)" :key="'sup'+it.orderId">
-        <div class="flex items-start gap-2 p-2 rounded-xl mb-2" style="background:var(--bg2)">
+    <!-- ══ রিপোর্ট (CEO ড্যাশবোর্ড): পেন্ডিং / প্রসেসিং / ডেলিভারি ══ -->
+    <section class="dd-card-sm p-3 mb-4" id="ceo-reports" x-show="canTab('ceo')" x-cloak x-init="rpPoll()">
+      <div class="flex items-center gap-2 mb-3">
+        <b class="text-sm flex-1" style="color:var(--fg)"><i class="fa-solid fa-file-invoice mr-1"></i>রিপোর্ট</b>
+        <button type="button" class="btn-ghost text-xs" aria-label="রিফ্রেশ" @click="rpLoad()"><i class="fa-solid fa-rotate"></i></button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="rp.tab==='pending'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="rp.tab='pending'">পেন্ডিং <b x-text="rpCounts.pending"></b></button>
+        <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="rp.tab==='processing'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="rp.tab='processing'">প্রসেসিং <b x-text="rpCounts.processing"></b></button>
+        <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="rp.tab==='done'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="rp.tab='done'">ডেলিভারি <b x-text="rpCounts.done"></b></button>
+      </div>
+      <p class="text-xs font-bold mb-2" style="color:#B91C1C" x-show="rp.err" x-text="rp.err"></p>
+      <p class="text-xs" x-show="!rpVisible.length" style="color:var(--fg3)">এই ট্যাবে কোনো রিপোর্ট নেই।</p>
+      <template x-for="it in rpVisible.slice(0,30)" :key="'rp'+it.orderId">
+        <button type="button" class="w-full text-left p-2 rounded-xl mb-2 flex items-start gap-2" style="background:var(--bg2)" @click="rpOpen(it.orderId)">
           <div class="flex-1 min-w-0">
-            <p class="text-xs font-bold" style="color:var(--fg)">অর্ডার আইডি: <span x-text="it.orderId"></span></p>
-            <p class="text-xs truncate" style="color:var(--fg2)" x-text="(it.snap&&it.snap.courierNote)||(it.last&&it.last.text)||'নোট নেই'"></p>
-            <p class="text-[11px]" style="color:var(--fg3)"><span x-text="it.status==='open'?'খোলা':'সমাধান হয়েছে'"></span> · <span x-text="(it.snap&&it.snap.orderStatus)||'—'"></span></p>
+            <p class="text-xs font-bold" style="color:var(--fg)">অর্ডার #<span x-text="(it.snap&&it.snap.orderNo)||it.orderId"></span> · <span x-text="(it.snap&&it.snap.customerName)||'—'"></span></p>
+            <p class="text-[11px] truncate" style="color:var(--fg2)" x-text="ceoLabel(it.category)+' · '+((it.last&&it.last.text)||it.instruction||'')"></p>
           </div>
-          <button type="button" class="btn-ghost text-xs" aria-label="সামারি দেখুন" @click="ceoSupOpen(it.orderId)"><i class="fa-solid fa-eye"></i></button>
-        </div>
+          <span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background:#DC2626" x-show="ceoMineUnread(it)"></span>
+        </button>
       </template>
     </section>
+    <!-- ══ রিপোর্ট ইনভয়েস (একটি রিপোর্টের সম্পূর্ণ বিবরণ + সিদ্ধান্ত) ══ -->
+    <div x-show="rp.inv" x-cloak class="fixed inset-0 z-[9999] flex items-center justify-center p-3" style="background:rgba(0,0,0,.5)" @click.self="rpClose()">
+      <div class="w-full max-w-xl rounded-2xl overflow-hidden flex flex-col" style="background:#fff;max-height:92vh;color:#111">
+        <div class="flex items-center gap-2 px-4 py-3" style="border-bottom:1px solid #E5E7EB">
+          <b class="flex-1 text-base">রিপোর্ট ইনভয়েস</b>
+          <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:#FEF3C7;color:#92400E" x-text="rpStageLabel()"></span>
+          <button type="button" class="btn-ghost text-xs" aria-label="বন্ধ" @click="rpClose()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="overflow-auto p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span><b>অর্ডার নং:</b> <span x-text="ceoO.orderNo||ceo.sel"></span></span>
+            <span x-show="ceoO.orderStatus" x-text="'স্ট্যাটাস: '+(ceoO.orderStatus||'')"></span>
+          </div>
+          <div class="rounded-xl p-3" style="border:1.5px solid #E5E7EB">
+            <p class="text-[11px] font-bold mb-1" style="color:#6B7280">গ্রাহক</p>
+            <p class="font-bold text-sm" x-text="ceoO.customerName||'—'"></p>
+            <div class="flex items-center gap-2 mt-2 flex-wrap">
+              <a :href="'tel:'+ceoO.phone" x-show="ceoO.phone" class="inline-flex items-center gap-2 text-sm font-bold px-3 py-2 rounded-xl" style="background:#15803D;color:#fff"><i class="fa-solid fa-phone"></i> <span x-text="ceoO.phone"></span></a>
+              <span class="text-xs" x-show="!ceoO.phone" style="color:#6B7280">ফোন নম্বর নেই</span>
+            </div>
+            <p class="text-xs mt-2" style="white-space:pre-line"><b>ঠিকানা:</b> <span x-text="ceoO.address||'—'"></span></p>
+            <p class="text-xs"><b>জেলা / বিভাগ:</b> <span x-text="(ceoO.district||'—')+' · '+(ceoO.division||'—')"></span></p>
+            <p class="text-xs" x-show="ceoO.payMethod"><b>পেমেন্ট:</b> <span x-text="ceoO.payMethod"></span></p>
+            <div class="flex items-center gap-2 mt-2 flex-wrap" x-show="ceoO.resellerPhone">
+              <span class="text-xs"><b>রিসেলার:</b></span>
+              <a :href="'tel:'+ceoO.resellerPhone" class="inline-flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-xl" style="border:1.5px solid #15803D;color:#15803D"><i class="fa-solid fa-phone"></i> <span x-text="ceoO.resellerPhone"></span></a>
+            </div>
+          </div>
+          <div class="rounded-xl p-3" style="border:1.5px solid #E5E7EB">
+            <p class="text-[11px] font-bold mb-2" style="color:#6B7280">পণ্য</p>
+            <template x-for="(it,i) in (ceoO.items||[])" :key="'ii'+i">
+              <div class="flex items-center gap-2 py-1 text-xs">
+                <img :src="it.image" x-show="it.image" class="w-10 h-10 rounded-lg object-cover" style="border:1px solid #E5E7EB" alt="">
+                <span class="flex-1" x-text="it.name||'—'"></span>
+                <span x-text="'× '+(it.qty||1)"></span>
+              </div>
+            </template>
+            <p class="text-xs" x-show="!(ceoO.items||[]).length" style="color:#6B7280">পণ্যের তথ্য নেই</p>
+            <div class="flex justify-between text-sm font-bold mt-2 pt-2" style="border-top:1px dashed #D1D5DB"><span>মোট</span><span x-text="'৳'+(ceoO.total||0)"></span></div>
+          </div>
+          <div class="rounded-xl p-3" style="background:#FEF3C7;border:1px solid #FCD34D">
+            <p class="text-[11px] font-bold" style="color:#92400E">কুরিয়ার নোট</p>
+            <p class="text-sm" style="color:#78350F;white-space:pre-wrap" x-text="ceoO.courierNote||'—'"></p>
+            <p class="text-[11px] font-bold mt-2" style="color:#92400E">মেইন অ্যাডমিনের নির্দেশ</p>
+            <p class="text-sm" style="color:#78350F;white-space:pre-wrap" x-text="(ceo.detail&&ceo.detail.note&&ceo.detail.note.instruction)||'—'"></p>
+          </div>
+          <div class="space-y-2 max-h-56 overflow-auto" x-show="ceo.detail&&ceo.detail.note">
+            <template x-for="m in ((ceo.detail&&ceo.detail.note&&ceo.detail.note.thread)||[])" :key="'ivt'+m.id">
+              <div class="p-2 rounded-xl text-sm" :style="m.sys?'background:#F3F4F6;color:#6B7280;font-style:italic':(m.by==='ceo'?'background:#EFF6FF;border:1px solid #BFDBFE':'background:#FFFBEB;border:1px solid #FDE68A')">
+                <p class="text-[11px] font-bold" x-text="(m.by==='ceo'?'CEO':'মেইন অ্যাডমিন')+' · '+fmtTime(m.at)"></p>
+                <p style="white-space:pre-wrap" x-text="m.text"></p>
+              </div>
+            </template>
+          </div>
+          <div class="rounded-xl p-3 space-y-2" style="border:1.5px solid #93C5FD;background:#EFF6FF" x-show="!ceoIsOwner">
+            <p class="text-sm font-bold" style="color:#1E3A8A">আপনার সিদ্ধান্ত</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='accept'?'background:#15803D;color:#fff':'border:1.5px solid #15803D;color:#15803D;background:#fff'" @click="ceo.cDec='accept'"><i class="fa-solid fa-check"></i> নেবে</button>
+              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='reject'?'background:#B45309;color:#fff':'border:1.5px solid #B45309;color:#B45309;background:#fff'" @click="ceo.cDec='reject'"><i class="fa-solid fa-xmark"></i> নেবে না</button>
+              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='cancel'?'background:#B91C1C;color:#fff':'border:1.5px solid #B91C1C;color:#B91C1C;background:#fff'" @click="ceo.cDec='cancel'"><i class="fa-solid fa-ban"></i> বাতিল (অর্ডার বাতিলের অনুরোধ)</button>
+              <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceo.cDec==='none'?'background:#6B7280;color:#fff':'border:1.5px solid #6B7280;color:#6B7280;background:#fff'" @click="ceo.cDec='none'"><i class="fa-solid fa-hourglass-half"></i> সিদ্ধান্ত বাকি</button>
+            </div>
+            <select class="dd-input" x-model="ceo.cat"><option value="">— ক্যাটাগরি বাছুন —</option><template x-for="k in ceoCatList" :key="'rpc'+k[0]"><option :value="k[0]" x-text="k[1]"></option></template></select>
+            <textarea class="dd-input" rows="3" x-model="ceo.cText" placeholder="কী কথা হলো — যেমন: কাস্টমারের সাথে কথা হয়েছে, একটু বিজি ছিল, কাল নেবে"></textarea>
+            <p class="text-[11px]" style="color:#1E3A8A">নেবে → কমপ্লিট · নেবে না / বাতিল → রিটার্ন · বাকি → পেন্ডিং</p>
+            <p class="text-xs font-bold" style="color:#B91C1C" x-show="ceo.err" x-text="ceo.err"></p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn-primary text-xs" :disabled="ceo.saving" @click="rpSubmit()"><i class="fa-solid fa-paper-plane"></i> মেইন অ্যাডমিনকে পাঠান</button>
+              <button type="button" class="btn-ghost text-xs" @click="rpClose()">বন্ধ করুন</button>
+            </div>
+          </div>
+          <div x-show="ceoIsOwner" class="flex justify-end"><button type="button" class="btn-ghost text-xs" @click="rpClose()">বন্ধ করুন</button></div>
+        </div>
+      </div>
+    </div>
     <!-- ══ প্রোডাক্ট রিপোর্ট / কমপ্লেইন — হোমেই সরাসরি দৃশ্যমান (CEO ও মেইন অ্যাডমিন) ══ -->
     <section class="dd-card-sm p-3 mb-4" id="dash-complaints" x-show="canTab('complaints')" x-cloak x-init="cmpDashPoll()">
       <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -6526,7 +6612,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   totalUsers:0,productCount:0,
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
-  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',apiTab:'booked',ceoRep:{items:[],busy:false,err:'',lastLoad:0},sev:{items:[],busy:false,err:'',lastLoad:0},ordCeo:{key:'',note:null,busy:false,err:'',lastLoad:0},cmp:{tab:'all',items:[],counts:{},busy:false,saving:false,err:'',formErr:'',q:'',lastLoad:0,form:{productName:'',productKey:'',orderId:'',text:''},fu:{},cr:{}},rcm:{open:false,key:'',o:null,ship:0,ans:'',amt:'',busy:false,err:''},archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
+  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',apiTab:'booked',ceoRep:{items:[],busy:false,err:'',lastLoad:0},rp:{tab:'pending',items:[],busy:false,err:'',lastLoad:0,inv:false},sev:{items:[],busy:false,err:'',lastLoad:0},ordCeo:{key:'',note:null,busy:false,err:'',lastLoad:0},cmp:{tab:'all',items:[],counts:{},busy:false,saving:false,err:'',formErr:'',q:'',lastLoad:0,form:{productName:'',productKey:'',orderId:'',text:''},fu:{},cr:{}},rcm:{open:false,key:'',o:null,ship:0,ans:'',amt:'',busy:false,err:''},archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
   orderDetailOpen:false,viewOrder:null,
   msgM:{kind:'custom',text:'',busy:false},rejM:{open:false,o:null,reason:'',busy:false},
   msgKinds:[
@@ -7664,6 +7750,43 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     finally{C.saving=false}
   },
   ceoRepDecLabel(d){return ({accept:'নেবে',reject:'নেবে না',cancel:'বাতিল'})[d]||'—'},
+  // ── রিপোর্ট সেকশন (CEO হোম): পেন্ডিং = CEO এখনো কনফার্ম করেনি · প্রসেসিং = কনফার্ম হয়েছে, খোলা · ডেলিভারি = সমাধান/বন্ধ
+  rpStage(it){return !it?'pending':(it.status==='resolved'?'done':(it.confirmation?'processing':'pending'))},
+  rpStageLabel(){const n=this.ceo.detail&&this.ceo.detail.note;if(!n)return '';return ({pending:'পেন্ডিং',processing:'প্রসেসিং',done:'ডেলিভারি'})[this.rpStage(n)]||''},
+  get rpCounts(){const c={pending:0,processing:0,done:0};(this.rp.items||[]).forEach(it=>{c[this.rpStage(it)]++});return c},
+  get rpVisible(){return (this.rp.items||[]).filter(it=>this.rpStage(it)===this.rp.tab)},
+  rpPoll(){if(this.canTab('ceo'))this.rpLoad(true);clearInterval(this._rpT);this._rpT=setInterval(()=>{if(this.canTab('ceo'))this.rpLoad(true)},30000)},
+  async rpLoad(quiet){
+    const R=this.rp;if(R.busy||!this.canTab('ceo'))return;R.busy=true;if(!quiet)R.err='';
+    try{
+      const [a,b]=await Promise.all([this._srchFetch('/api/admin/order-notes/queue?status=open&limit=200'),this._srchFetch('/api/admin/order-notes/queue?status=resolved&limit=200')]);
+      const rows=[...(a.items||[]),...(b.items||[])].filter(Boolean);
+      rows.sort((x,y)=>(y.updatedAt||0)-(x.updatedAt||0));
+      R.items=rows;R.lastLoad=Date.now();
+    }catch(e){if(!quiet)R.err=String(e.message||e)}
+    finally{R.busy=false;R.lastLoad=Date.now()}
+  },
+  async rpOpen(id){
+    const c=this.ceo;c.cDec='';c.cText='';c.cat='';c.err='';
+    this.rp.inv=true;
+    await this.ceoOpen(id);
+    if(this.ceo.detail&&this.ceo.detail.note)c.cat=this.ceo.detail.note.category||'';
+  },
+  rpClose(){this.rp.inv=false;this.ceo.err='';this.ceo.cDec=''},
+  // সিদ্ধান্ত → আউটকাম: নেবে = Completed; নেবে না / বাতিল = Returned; বাকি = Pending
+  rpDecOutcome(d){return d==='accept'?'Completed':((d==='reject'||d==='cancel')?'Returned':'Pending')},
+  async rpSubmit(){
+    const c=this.ceo;if(!c.sel)return;
+    if(!c.cDec){c.err='আগে একটি সিদ্ধান্ত বাছুন: নেবে / নেবে না / বাতিল / বাকি';return}
+    if(!c.cat){c.err='আগে ক্যাটাগরি বাছুন';return}
+    if(String(c.cText||'').trim().length<3){c.err='কী কথা হলো তা লিখুন (৩ অক্ষরের বেশি)';return}
+    const dec=c.cDec==='none'?'':c.cDec;
+    c.cDec=dec;c.cOut=this.rpDecOutcome(dec||null);
+    await this.ceoConfirm();
+    // সফল হলে ceoConfirm cText খালি করে; কনফার্ম ডায়ালগ বাতিল হলে বা এরর হলে মডাল খোলা থাকবে
+    if(!String(c.cText||'').trim()&&!c.err){this.rp.inv=false;this.rpLoad(true)}
+    else if(dec===''){c.cDec='none'}
+  },
   ceoRepOpenOrder(id){const o=(this.fbOrders||[]).find(x=>String(x.id)===String(id));if(!o){this.showToast('এই অর্ডারটি এখন লোড নেই — অর্ডার লিস্ট থেকে খুঁজুন');return}this.viewOrder=o;this.orderDetailOpen=true},
   async ceoConfirm(){
     const c=this.ceo;if(!c.sel)return;

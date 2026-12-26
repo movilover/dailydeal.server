@@ -71,6 +71,10 @@ function publicOrder(o) {
   if (!o) return null;
   return {
     ...snapOf(o),
+    // ইনভয়েস/রিপোর্টের জন্য CEO-কে পূর্ণ গ্রাহক তথ্য: ঠিকানা, পেমেন্ট, ডেলিভারি চার্জ (রিসেলারকে যায় না)
+    address: sv(o.address, 400) || null,
+    payMethod: sv(o.payMethod, 40) || null,
+    shipping: nv(o.shipping),
     items: itemsOf(o).slice(0, 20).map((it) => ({
       name: sv(it?.name, 200),
       qty: nv(it?.qty) ?? 1,
