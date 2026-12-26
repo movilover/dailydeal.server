@@ -1290,6 +1290,13 @@
         "status",
         "updatedAt"
       ]
+    },
+    "adminProfile": {
+      ".read": "auth!=null",
+      "photo": {
+        ".write": "auth!=null && auth.token.email==='omor.faruk.sojol.2@gmail.com'",
+        ".validate": "newData.isString() && newData.val().length<=500 && newData.val().matches(/^https:\\/\\/[^\\s]{8,490}$/)"
+      }
     }
   }
 }

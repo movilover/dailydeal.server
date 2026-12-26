@@ -548,6 +548,8 @@ window.$createStaffAuth=async(email,pw)=>{const sec=initializeApp(app.options,'s
 window.$db={
   // অ্যান্ড্রয়েড অ্যাপ (appConfig = পাবলিক সেটিংস, appInstalls = অ্যাপ ইউজার, appClicks = ডাউনলোড বাটন ক্লিক)
   listenAppConfig:(cb)=>onValue(ref(db,'appConfig'),s=>cb(s.val()||{}),()=>cb({})),
+  listenAdminPhoto:(cb)=>onValue(ref(db,'adminProfile/photo'),s=>cb(String(s.val()||'')),()=>cb('')),
+  saveAdminPhoto:async(url)=>set(ref(db,'adminProfile/photo'),url||null),
   saveAppConfig:async(d)=>set(ref(db,'appConfig'),d),
   listenAppInstalls:(cb)=>_get(ref(db,'appInstalls')).then(s=>{const v=s.val();cb(v?Object.entries(v).map(([k,d])=>({fbKey:k,...d})):[])}).catch(()=>cb([])),
   listenAppClicks:(cb)=>_get(ref(db,'appClicks')).then(s=>{const v=s.val();cb(v?Object.entries(v).map(([k,d])=>({fbKey:k,...d})):[])}).catch(()=>cb([])),
@@ -1126,7 +1128,7 @@ html.sb-lock,html.sb-lock body{overflow:hidden!important;height:100%!important}
 <script>(function(){function sync(){var a=document.querySelector('aside.sidebar');document.documentElement.classList.toggle('sb-lock',!!(a&&a.classList.contains('open')&&window.innerWidth<=768))}
 ['click','touchend','keyup'].forEach(function(e){document.addEventListener(e,function(){setTimeout(sync,60)},true)});window.addEventListener('resize',sync)})();</script>
 <script>/* Render backend. Set renderUrl ONCE (e.g. 'https://your-app.onrender.com'); empty = integration disabled, site behaves exactly as before. */
-window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};</script>
+window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onrender.com',keepAlive:true,frameBust:true};</script>
 <script defer src="assets/security/site-security.js"></script>
 <style id="szp-css">.szp{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--border)}.szp-s{font-size:11.5px;color:var(--fg3);margin:2px 0 0}
 .szp-grid{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:900px){.szp-grid{grid-template-columns:1fr 1fr}}
@@ -2616,6 +2618,16 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     </div>
     <button type="button" class="btn-primary text-xs mt-3" @click="saveOwnProfile(p)"><i class="fa-solid fa-floppy-disk"></i> প্রোফাইল সেভ</button>
     <p class="text-xs mt-2" style="color:var(--fg3)">প্রোফাইল এই ব্রাউজারে সেভ থাকে। অন্য ডিভাইসের লগইন স্ক্রিনে নাম ও পদবি লিংক থেকে আসবে।</p>
+    <div class="mt-4 pt-4" style="border-top:1px solid var(--line,#e5e5e5)">
+      <p class="font-bold text-sm mb-2"><i class="fa-solid fa-image mr-2" style="color:var(--accent)"></i>মেইন অ্যাডমিনের ছবি (সব ডিভাইসে একই দেখাবে)</p>
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="pro-avatar" style="width:56px;height:56px;font-size:20px"><span x-text="myProfile.initial"></span><img x-show="myProfile.photo" :src="myProfile.photo" alt="" onerror="this.remove()"/></div>
+        <label class="btn-ghost text-xs cursor-pointer" :class="adminPhotoBusy&&'opacity-50 pointer-events-none'"><i class="fa-solid fa-upload"></i> ছবি আপলোড<input type="file" accept="image/*" class="hidden" @change="adminPhotoUpload($event)"/></label>
+        <button type="button" class="btn-ghost text-xs" x-show="adminPhotoRemote" @click="saveAdminPhoto('')"><i class="fa-solid fa-trash"></i> ছবি সরান</button>
+        <span class="text-xs" x-show="adminPhotoBusy" style="color:var(--fg3)">আপলোড হচ্ছে… <span x-text="adminPhotoPct+'%'"></span></span>
+      </div>
+      <div class="flex gap-2 mt-3"><input class="dd-input flex-1" x-model="adminPhotoInput" placeholder="অথবা ছবির https লিংক"/><button type="button" class="btn-primary text-xs" @click="saveAdminPhoto(adminPhotoInput)"><i class="fa-solid fa-floppy-disk"></i> সেভ</button></div>
+    </div>
   </div>
     <div class="dd-card p-4 mb-4 space-y-3">
       <p class="font-bold text-sm"><i class="fa-solid fa-user-plus mr-2" style="color:var(--accent)"></i>নতুন স্টাফ যোগ করুন</p>
@@ -6638,7 +6650,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   totalUsers:0,productCount:0,
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
-  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',apiTab:'booked',ceoRep:{items:[],busy:false,err:'',lastLoad:0,tab:'pending'},rp:{tab:'pending',items:[],busy:false,err:'',lastLoad:0,inv:false},sev:{items:[],busy:false,err:'',lastLoad:0},ordCeo:{key:'',note:null,busy:false,err:'',lastLoad:0,rider:''},cmp:{tab:'all',items:[],counts:{},busy:false,saving:false,err:'',formErr:'',q:'',lastLoad:0,form:{productName:'',productKey:'',orderId:'',text:''},fu:{},cr:{}},rcm:{open:false,key:'',o:null,ship:0,ans:'',amt:'',busy:false,err:''},archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
+  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',apiTab:'booked',ceoRep:{items:[],busy:false,err:'',lastLoad:0,tab:'pending'},adminPhotoRemote:'',adminPhotoInput:'',adminPhotoBusy:false,adminPhotoPct:0,rp:{tab:'pending',items:[],busy:false,err:'',lastLoad:0,inv:false},sev:{items:[],busy:false,err:'',lastLoad:0},ordCeo:{key:'',note:null,busy:false,err:'',lastLoad:0,rider:''},cmp:{tab:'all',items:[],counts:{},busy:false,saving:false,err:'',formErr:'',q:'',lastLoad:0,form:{productName:'',productKey:'',orderId:'',text:''},fu:{},cr:{}},rcm:{open:false,key:'',o:null,ship:0,ans:'',amt:'',busy:false,err:''},archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
   orderDetailOpen:false,viewOrder:null,
   msgM:{kind:'custom',text:'',busy:false},rejM:{open:false,o:null,reason:'',busy:false},
   msgKinds:[
@@ -7926,7 +7938,7 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     this.adminBanners=JSON.parse(JSON.stringify(this.banners));
     setTimeout(()=>{if(window.__fbReady&&!window.__fbBooted)window.dispatchEvent(new Event('firebase-ready'))},0);
     window.addEventListener('firebase-ready',()=>{
-      if(window.__fbBooted)return;window.__fbBooted=true;this.staff=window.$staff||null;try{this._staffListeners();if(this.canTab('ceo'))this.ceoLoad(true);setInterval(()=>{if(this.canTab('ceo'))this.ceoLoad(true)},120000)}catch(e){}
+      if(window.__fbBooted)return;window.__fbBooted=true;this.staff=window.$staff||null;try{this._staffListeners();try{window.$db.listenAdminPhoto(u=>{this.adminPhotoRemote=String(u||'');this.profTick=(this.profTick||0)+1})}catch(e){}if(this.canTab('ceo'))this.ceoLoad(true);setInterval(()=>{if(this.canTab('ceo'))this.ceoLoad(true)},120000)}catch(e){}
       this._onOrders=orders=>{this.fbOrders=orders.sort((a,b)=>new Date(b.timestamp||0)-new Date(a.timestamp||0));this._ordersLoaded=true;this._csSchedule();this._arSchedule();this._tmSchedule()};
       window.$db.listenOrders(this._onOrders);
       /* প্রহরী: সার্ভারের সর্বশেষ অর্ডার স্ক্রিনে না থাকলে (লাইভ সংযোগ ঘুমিয়ে থাকলে) নিজে থেকেই পুরো তালিকা এনে দেখায় — প্রতিবার মাত্র ১টি অর্ডারের ডাটা খরচ */
@@ -9331,8 +9343,10 @@ const title=k.title||('অর্ডার #'+o.id+' — আপডেট');
     if(s){p={name:s.name||s.email||'স্টাফ',title:s.title||'স্টাফ',photo:s.photo||''}}
     else{try{p=JSON.parse(localStorage.getItem('dd_admin_profile')||'{}')||{}}catch(e){p={}}}
     const name=String(p.name||(s?'স্টাফ':'অ্যাডমিন'));const h=new Date().getHours();
-    return{name:name,title:String(p.title||(s?'স্টাফ':'মেইন অ্যাডমিন')),photo:/^https:\/\//.test(p.photo||'')?p.photo:'',initial:(name.trim()[0]||'A').toUpperCase(),greet:h<12?'শুভ সকাল':h<17?'শুভ দুপুর':h<19?'শুভ বিকাল':'শুভ সন্ধ্যা'};
+    return{name:name,title:String(p.title||(s?'স্টাফ':'মেইন অ্যাডমিন')),photo:(!s&&/^https:\/\//.test(this.adminPhotoRemote||''))?this.adminPhotoRemote:(/^https:\/\//.test(p.photo||'')?p.photo:''),initial:(name.trim()[0]||'A').toUpperCase(),greet:h<12?'শুভ সকাল':h<17?'শুভ দুপুর':h<19?'শুভ বিকাল':'শুভ সন্ধ্যা'};
   },
+  async adminPhotoUpload(e){const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;this.adminPhotoBusy=true;this.adminPhotoPct=1;try{const url=await this._uploadImg(f,'adminProfile',p=>{this.adminPhotoPct=Math.max(1,Number(p)||1)});this.adminPhotoInput=url;await this.saveAdminPhoto(url)}catch(err){this.showToast((err&&err.message)||'আপলোড ব্যর্থ','error')}finally{this.adminPhotoBusy=false}},
+  async saveAdminPhoto(url){const u=String(url||'').trim().slice(0,500);if(u&&!/^https:\/\/[^\s]{8,490}$/.test(u)){this.showToast('https:// দিয়ে শুরু হওয়া সঠিক লিংক দিন','error');return}if(!window.$db||!window.$db.saveAdminPhoto){this.showToast('ডাটাবেস এখনো প্রস্তুত নয়','error');return}try{await window.$db.saveAdminPhoto(u);this.adminPhotoRemote=u;this.adminPhotoInput=u;this.profTick=(this.profTick||0)+1;this.showToast(u?'অ্যাডমিনের ছবি সেভ হয়েছে ✅':'ছবি সরানো হয়েছে','success')}catch(err){this.showToast('সেভ ব্যর্থ — অনুমতি বা নেটওয়ার্ক সমস্যা','error')}},
   saveOwnProfile(p){
     const o={name:String(p.name||'').trim().slice(0,60),title:String(p.title||'').trim().slice(0,60),photo:/^https:\/\//.test(p.photo||'')?String(p.photo).trim().slice(0,500):''};
     try{localStorage.setItem('dd_admin_profile',JSON.stringify(o))}catch(e){}
