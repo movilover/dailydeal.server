@@ -1161,6 +1161,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
         <div class="flex items-center gap-2 px-4 py-3" style="border-bottom:1px solid #E5E7EB">
           <b class="flex-1 text-base">রিপোর্ট ইনভয়েস</b>
           <span class="text-xs font-bold px-2 py-1 rounded-full" style="background:#FEF3C7;color:#92400E" x-text="rpStageLabel()"></span>
+          <button type="button" class="text-xs font-bold px-2.5 py-1.5 rounded-lg" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5" x-show="canTab('ceo')" @click="ceoDelete(ceo.sel)" aria-label="নোট ডিলিট"><i class="fa-solid fa-trash"></i></button>
           <button type="button" class="btn-ghost text-xs" aria-label="বন্ধ" @click="rpClose()"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="overflow-auto p-4 space-y-3">
@@ -5003,19 +5004,22 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
     <div class="grid md:grid-cols-2 gap-4">
       <div class="dd-card-sm p-2 space-y-2" style="max-height:72vh;overflow:auto">
         <template x-for="it in ceo.items" :key="it.orderId">
-          <div role="button" tabindex="0" @click="rpOpen(it.orderId)" @keydown.enter="rpOpen(it.orderId)" class="w-full text-left p-3 rounded-2xl cursor-pointer" :style="ceo.sel===it.orderId?'border:2px solid var(--accent);background:var(--bg2)':'border:1.5px solid var(--border);background:var(--card)'">
-            <div class="flex items-start gap-3">
-              <div class="flex-1 min-w-0 space-y-1.5">
+          <div role="button" tabindex="0" @click="rpOpen(it.orderId)" @keydown.enter="rpOpen(it.orderId)" class="w-full text-left p-3 rounded-2xl cursor-pointer flex flex-col" style="height:12.5rem;overflow:hidden" :style="ceo.sel===it.orderId?'height:12.5rem;border:2px solid var(--accent);background:var(--bg2)':'height:12.5rem;border:1.5px solid var(--border);background:var(--card)'">
+            <div class="flex items-start gap-3 flex-1 min-h-0">
+              <div class="flex-1 min-w-0 h-full flex flex-col gap-1.5">
                 <div class="flex items-center gap-2 flex-wrap">
                   <b class="text-sm" style="color:var(--fg)" x-text="'অর্ডার #'+((it.snap&&it.snap.orderNo)||it.orderId)"></b>
                   <span class="w-2 h-2 rounded-full" style="background:#DC2626" x-show="ceoMineUnread(it)"></span>
                   <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background:#DBEAFE;color:#1E3A8A" x-show="it.category" x-text="ceoLabel(it.category)+' · '+(it.outcome||'Pending')"></span>
                 </div>
-                <p class="text-xs" style="color:var(--fg2)" x-text="(it.snap&&it.snap.customerName)||'—'"></p>
-                <p class="text-xs rounded-lg px-2 py-1.5" style="background:#FEF2F2;color:#991B1B;border:1px solid #FCA5A5;word-break:break-word" x-show="it.last||it.instruction" x-text="it.last?it.last.text:(it.instruction||'')"></p>
-                <p class="text-[11px] font-bold" style="color:#B45309" x-show="it.ret" x-text="it.ret&&it.ret.confirmed?'রিটার্ন — অ্যাডমিনে পাঠানো':'রিটার্ন — কনফার্ম বাকি'"></p>
+                <p class="text-xs truncate" style="color:var(--fg2)" x-text="(it.snap&&it.snap.customerName)||'—'"></p>
+                <p class="text-xs rounded-lg px-2 py-1.5 line-clamp-3 flex-1" style="background:#FEF2F2;color:#991B1B;border:1px solid #FCA5A5;word-break:break-word;min-height:3.5rem" x-text="(it.last?it.last.text:(it.instruction||''))||'কোনো নোট নেই'"></p>
+                <p class="text-[11px] font-bold truncate" style="color:#B45309" x-show="it.ret" x-text="it.ret&&it.ret.confirmed?'রিটার্ন — অ্যাডমিনে পাঠানো':'রিটার্ন — কনফার্ম বাকি'"></p>
               </div>
-              <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style="background:var(--accent);color:#fff"><i class="fa-solid fa-eye"></i> ওপেন</span>
+              <div class="shrink-0 flex flex-col gap-1.5">
+                <span class="inline-flex items-center justify-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style="background:var(--accent);color:#fff"><i class="fa-solid fa-eye"></i> ওপেন</span>
+                <button type="button" class="inline-flex items-center justify-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5" @click.stop="ceoDelete(it.orderId)" aria-label="নোট ডিলিট"><i class="fa-solid fa-trash"></i> ডিলিট</button>
+              </div>
             </div>
           </div>
         </template>
@@ -7674,10 +7678,23 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
       this.ceoLoad(true);
     }catch(e){c.err=String(e.message||e)}
   },
+  async ceoDelete(id){
+    if(!id)return;
+    if(!confirm('এই নোটটি স্থায়ীভাবে মুছে যাবে (রিসেলারের দেখা কপিও মুছবে)। নিশ্চিত?'))return;
+    const ok=await this._ceoPost('/api/admin/order-notes/delete',{orderId:String(id)},'নোট মুছে ফেলা হয়েছে');
+    if(!ok)return;
+    const k=String(id);
+    if(this._ceoCache)delete this._ceoCache[k];
+    this.ceo.items=(this.ceo.items||[]).filter(x=>String(x.orderId)!==k);
+    this.rp.items=(this.rp.items||[]).filter(x=>String(x.orderId)!==k);
+    this.ceoRep.items=(this.ceoRep.items||[]).filter(x=>String(x.orderId)!==k);
+    if(String(this.ceo.sel)===k){this.ceo.sel=null;this.ceo.detail=null;this.rp.inv=false}
+    this.ceoLoad(true);this.rpLoad(true);
+  },
   async _ceoPost(path,body,okMsg){
     const c=this.ceo;if(c.saving)return null;c.saving=true;c.err='';
     try{const r=await this._admCall(path,body);if(okMsg)this.showToast(okMsg);return r}
-    catch(e){c.err=String(e.message||e);return null}
+    catch(e){const code=String(e.message||e);const MSG={NOTE_NOT_FOUND:'এই নোটটি সার্ভারে পাওয়া যায়নি (মুছে গেলে বা সার্ভার পুরনো থাকলে এমন হয়)। লিস্ট রিফ্রেশ হচ্ছে',BAD_PHONE:'সঠিক নম্বর দিন',TEXT_LEN:'লেখা খুব ছোট বা খুব বড়',BAD_CATEGORY:'ক্যাটাগরি বাছুন'};c.err=MSG[code]||code;if(code==='NOTE_NOT_FOUND')this.ceoLoad(true);return null}
     finally{c.saving=false}
   },
   async ceoReply(quick){

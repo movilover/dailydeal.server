@@ -461,6 +461,19 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
   }));
 
   // CEO কনফার্মেশন: বর্ণনা + ক্যাটাগরি + আউটকাম; মেইন অ্যাডমিনের সেকশনে স্পষ্টভাবে দেখাবে
+  // নোট ডিলিট (owner/CEO): নোট + রিসেলারের দেখা কপি (রিটার্ন/মিসিং নোট) দুটোই মুছে যায়
+  app.post(`${B}/delete`, limiter, guard, only('owner', 'ceo'), jsonOnly, wrap(async (req, res) => {
+    const { orderId } = req.body || {};
+    if (!isKey(orderId)) return E(res, 400, 'BAD_ID');
+    const path = `${NOTES_ROOT}/${orderId}`;
+    const n = await store.get(path);
+    if (!n) return E(res, 404, 'NOTE_NOT_FOUND');
+    await store.remove(path);
+    await store.remove(`orders/${orderId}/resellerReturnNote`);
+    await store.remove(`orders/${orderId}/resellerMissingNote`);
+    res.json({ ok: true });
+  }));
+
   app.post(`${B}/confirm`, limiter, guard, only('ceo'), jsonOnly, wrap(async (req, res) => {
     const { orderId, text, category, outcome, decision } = req.body || {};
     if (!isKey(orderId)) return E(res, 400, 'BAD_ID');
