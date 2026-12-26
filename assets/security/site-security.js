@@ -51,7 +51,8 @@
     if (cacheKey && opts.cache && memo[cacheKey] && memo[cacheKey].exp > Date.now()) return memo[cacheKey].val;
 
     var timeout = opts.timeout || (opts.patient ? 45000 : 15000);
-    var retries = opts.retries == null ? 1 : Math.max(0, opts.retries | 0);
+    // POST/PUT/PATCH/DELETE-এ ডিফল্টে রিট্রাই নেই — টাইমআউটের পর আবার পাঠালে অর্ডার/পেমেন্ট দুইবার হতে পারে
+    var retries = opts.retries == null ? (method === 'GET' ? 1 : 0) : Math.max(0, opts.retries | 0);
     var last = null;
 
     for (var attempt = 0; attempt <= retries; attempt++) {

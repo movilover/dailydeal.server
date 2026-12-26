@@ -1693,6 +1693,39 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     </div>
       <template x-if="viewOrder">
       <div class="space-y-4 od-bd">
+<!-- ══ CEO রিপোর্ট (শুধু মেইন অ্যাডমিন): এই অর্ডারের লাইভ স্ট্যাটাস + CEO-র সমাধান + পাঠানোর ফর্ম — উপরে ══ -->
+<section class="od-card ceo-box" id="ceo-send" x-show="ceoIsOwner&&viewOrder" x-cloak x-init="ordCeoLoad();$watch('viewOrder',()=>ordCeoLoad())">
+  <div class="od-ch"><span class="od-ic"><i class="fa-solid fa-user-tie"></i></span><b>CEO রিপোর্ট</b>
+    <button type="button" class="od-copy" @click="ordCeoLoad()"><i class="fa-solid fa-rotate"></i> রিফ্রেশ</button></div>
+  <div class="ceo-body">
+    <p class="text-xs" x-show="ordCeo.busy" style="color:var(--fg3)"><i class="fa-solid fa-spinner fa-spin"></i> লাইভ স্ট্যাটাস লোড হচ্ছে…</p>
+    <p class="text-xs font-bold" style="color:#B91C1C" x-show="ordCeo.err" x-text="ordCeo.err"></p>
+    <p class="text-xs" style="color:var(--fg3)" x-show="!ordCeo.busy&&!ordCeo.err&&!ordCeo.note">এই অর্ডারের জন্য এখনো CEO রিপোর্ট নেই। নিচে লিখে পাঠান।</p>
+    <div class="space-y-2" x-show="ordCeo.note" x-cloak>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold px-2 py-1 rounded-full" :style="(ordCeo.note&&ordCeo.note.status==='resolved')?'background:#DCFCE7;color:#166534':'background:#FEF3C7;color:#92400E'" x-text="(ordCeo.note&&ordCeo.note.status==='resolved')?'কমপ্লিট':'PENDING'"></span>
+        <span class="text-xs" style="color:var(--fg2)" x-show="ordCeo.note&&ordCeo.note.category" x-text="ordCeo.note&&ordCeo.note.category?ceoLabel(ordCeo.note.category):''"></span>
+        <span class="text-xs" style="color:var(--fg2)" x-show="ordCeo.note&&ordCeo.note.decision" x-text="ordCeo.note&&ordCeo.note.decision?'সিদ্ধান্ত: '+ceoRepDecLabel(ordCeo.note.decision):''"></span>
+      </div>
+      <div x-show="ordCeo.note&&ordCeo.note.confirmation" class="text-xs p-2 rounded-lg" style="background:#ECFDF5;border:1px solid #86EFAC;color:#166534">
+        <b>CEO-র সমাধান:</b> <span x-text="ordCeo.note&&ordCeo.note.confirmation?ordCeo.note.confirmation.text:''"></span>
+      </div>
+      <div class="text-xs space-y-1" style="color:var(--fg2)" x-show="ordCeo.note&&(ordCeo.note.thread||[]).length">
+        <template x-for="(m,i) in ((ordCeo.note&&ordCeo.note.thread)||[]).slice(-4)" :key="'ct'+i">
+          <p><b x-text="m.by==='ceo'?'CEO: ':'অ্যাডমিন: '"></b><span x-text="m.text"></span></p>
+        </template>
+      </div>
+    </div>
+    <p class="ceo-hint"><i class="fa-solid fa-lock"></i> শুধু মেইন অ্যাডমিন ও CEO দেখবেন। রিসেলার বা ইনভয়েসে যাবে না।</p>
+    <select class="dd-input" x-model="ceo.newCat"><option value="">ক্যাটাগরি (ঐচ্ছিক)</option><template x-for="k in ceoCatList" :key="'nc'+k[0]"><option :value="k[0]" x-text="k[1]"></option></template></select>
+    <textarea class="dd-input" rows="3" x-model="ceo.newText" placeholder="যেমন: কাস্টমার কল ধরছেন না — কথা বলে কনফার্ম করো"></textarea>
+    <div class="ceo-foot">
+      <span class="ceo-fb" style="color:#B91C1C" x-show="ceo.err" x-text="ceo.err"></span>
+      <span class="ceo-fb" style="color:var(--fg3)" x-show="ceo.saving"><i class="fa-solid fa-spinner fa-spin"></i> পাঠানো হচ্ছে…</span>
+      <button type="button" class="btn-primary text-xs" :disabled="ceo.saving||!(ceo.newText||'').trim()" @click="ceoCreate(viewOrder.fbKey, ceo.newText, ceo.newCat)"><i class="fa-solid fa-paper-plane"></i> <span x-text="ordCeo.note?'CEO-কে আপডেট পাঠান':'CEO-কে পাঠান'"></span></button>
+    </div>
+  </div>
+</section>
 <div x-show="viewOrder&&viewOrder.retCust" class="dd-card-sm p-3" style="border:1px solid var(--border)">
   <p class="text-xs font-bold mb-1" style="color:var(--fg)"><i class="fa-solid fa-rotate-left mr-1"></i>রিটার্ন রেকর্ড — কাস্টমার ডেলিভারি চার্জ দিয়েছে</p>
   <p class="text-xs" style="color:var(--fg2)">মূল ডেলিভারি চার্জ: ৳<span x-text="(viewOrder&&viewOrder.retCust||{}).originalCharge||0"></span> · কাস্টমার দিয়েছে: ৳<span x-text="(viewOrder&&viewOrder.retCust||{}).received||0"></span> · পার্থক্য: ৳<span x-text="(viewOrder&&viewOrder.retCust||{}).difference||0"></span></p>
@@ -1711,19 +1744,6 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
 <p class="text-xs" x-show="viewOrder.senderNo" x-text="'পাঠানো নম্বর: '+viewOrder.senderNo"></p>
 <a x-show="viewOrder.paymentProof" :href="viewOrder.paymentProof" target="_blank" rel="noopener" class="text-xs font-bold" style="color:#1D4ED8;text-decoration:underline">পেমেন্টের স্ক্রিনশট দেখুন</a>
 </div>
-<section class="od-card ceo-box" x-show="ceoIsOwner&&viewOrder" x-cloak>
-  <div class="od-ch"><span class="od-ic"><i class="fa-solid fa-user-tie"></i></span><b>CEO-কে ইন্টারনাল নোট</b></div>
-  <div class="ceo-body">
-    <p class="ceo-hint"><i class="fa-solid fa-lock"></i> শুধু মেইন অ্যাডমিন ও CEO দেখবেন। রিসেলার বা ইনভয়েসে যাবে না।</p>
-    <select class="dd-input" x-model="ceo.newCat"><option value="">ক্যাটাগরি (ঐচ্ছিক)</option><template x-for="k in ceoCatList" :key="'nc'+k[0]"><option :value="k[0]" x-text="k[1]"></option></template></select>
-    <textarea class="dd-input" rows="3" x-model="ceo.newText" placeholder="যেমন: কাস্টমার কল ধরছেন না — কথা বলে কনফার্ম করো"></textarea>
-    <div class="ceo-foot">
-      <span class="ceo-fb" style="color:#B91C1C" x-show="ceo.err" x-text="ceo.err"></span>
-      <span class="ceo-fb" style="color:var(--fg3)" x-show="ceo.saving"><i class="fa-solid fa-spinner fa-spin"></i> পাঠানো হচ্ছে…</span>
-      <button type="button" class="btn-primary text-xs" :disabled="ceo.saving||!(ceo.newText||'').trim()" @click="ceoCreate(viewOrder.fbKey, ceo.newText, ceo.newCat)"><i class="fa-solid fa-paper-plane"></i> CEO-কে পাঠান</button>
-    </div>
-  </div>
-</section>
 <section class="od-card" id="od-cust">
   <div class="od-ch"><span class="od-ic"><i class="fa-solid fa-user"></i></span><b>গ্রাহকের তথ্য</b>
     <button @click="copyTxt(orderCopyText(viewOrder))" class="od-copy"><i class="fa-regular fa-copy"></i> কপি</button></div>
@@ -6506,7 +6526,7 @@ vendorModal:{open:false,editKey:null,form:{name:'',wholesalePrice:0,platformFeeP
   totalUsers:0,productCount:0,
 
   prodSearch:'',prodSectionF:'',prodCatF:'',
-  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',apiTab:'booked',ceoRep:{items:[],busy:false,err:'',lastLoad:0},sev:{items:[],busy:false,err:'',lastLoad:0},cmp:{tab:'all',items:[],counts:{},busy:false,saving:false,err:'',formErr:'',q:'',lastLoad:0,form:{productName:'',productKey:'',orderId:'',text:''},fu:{},cr:{}},rcm:{open:false,key:'',o:null,ship:0,ans:'',amt:'',busy:false,err:''},archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
+  orderSearch:'',oFilt:'সব',wf:{m:'',key:'',busy:false,f:null,text:'',result:'',show:true},ordGrp:'all',ordSub:'all',apiTab:'booked',ceoRep:{items:[],busy:false,err:'',lastLoad:0},sev:{items:[],busy:false,err:'',lastLoad:0},ordCeo:{key:'',note:null,busy:false,err:'',lastLoad:0},cmp:{tab:'all',items:[],counts:{},busy:false,saving:false,err:'',formErr:'',q:'',lastLoad:0,form:{productName:'',productKey:'',orderId:'',text:''},fu:{},cr:{}},rcm:{open:false,key:'',o:null,ship:0,ans:'',amt:'',busy:false,err:''},archVer:0,arch:{denied:false,last:0,written:0,count:0},histQ:'',histSel:'',histOpen:{},rhQ:'',rhSel:'',rhOpen:{},orderSuspectOnly:false,custStats:{busy:false,msg:'',last:0},_ordersLoaded:false,unmigOpen:false,
   orderDetailOpen:false,viewOrder:null,
   msgM:{kind:'custom',text:'',busy:false},rejM:{open:false,o:null,reason:'',busy:false},
   msgKinds:[
@@ -7531,12 +7551,28 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
     if(t.length<3){c.err='নোট কমপক্ষে ৩ অক্ষরের হতে হবে';return}
     const body={orderId:orderId,text:t};if(cat)body.category=cat;
     const ok=await this._ceoPost('/api/admin/order-notes/create',body,'CEO-কে নোট পাঠানো হয়েছে');
-    if(ok){c.newText='';c.newCat='';this.ceoLoad(true)}
+    if(ok){c.newText='';c.newCat='';this.ceoLoad(true);this.ordCeoLoad()}
   },
   ceoLabel(k){const m={courier_note:'কুরিয়ার নোট',not_answering:'কাস্টমার কল ধরছে না',payment_reduce:'পেমেন্ট/টাকা কমানো',product_missing:'প্রোডাক্ট মিসিং',return:'রিটার্ন/নেবে না'};return m[k]||'ক্যাটাগরি নেই'},
   get ceoCatList(){return [['courier_note','কুরিয়ার নোট'],['not_answering','কাস্টমার কল ধরছে না'],['payment_reduce','পেমেন্ট/টাকা কমানো'],['product_missing','প্রোডাক্ট মিসিং'],['return','রিটার্ন/নেবে না']]},
   get ceoCatCounts(){const m={};(this.ceo.items||[]).forEach(it=>{const k=it.category||'none';m[k]=(m[k]||0)+1});return m},
   async ceoSetMeta(){const c=this.ceo;if(!c.sel)return;const ok=await this._ceoPost('/api/admin/order-notes/meta',{orderId:c.sel,category:c.cat||null},'ক্যাটাগরি সেভ হয়েছে');if(ok)await this.ceoOpen(c.sel)},
+  // অর্ডার ডিটেইলসের CEO রিপোর্ট: এই অর্ডারের নোটের লাইভ অবস্থা (PENDING/কমপ্লিট, CEO-র সমাধান, থ্রেড)
+  async ordCeoLoad(){
+    const o=this.viewOrder,S=this.ordCeo;
+    if(!o||!o.fbKey||!this.ceoIsOwner){S.key='';S.note=null;S.err='';S.busy=false;return}
+    const key=o.fbKey;S.key=key;S.busy=true;S.err='';
+    try{
+      const r=await this._srchFetch('/api/admin/order-notes/item/'+encodeURIComponent(key));
+      if(S.key===key){S.note=r.note||null;S.lastLoad=Date.now()}
+    }catch(e){
+      if(S.key!==key)return;
+      S.note=null;
+      // NOTE_NOT_FOUND মানে এই অর্ডারের কোনো CEO রিপোর্ট এখনো নেই — এটি এরর নয়
+      if(String(e.message||'')!=='NOTE_NOT_FOUND')S.err=String(e.message||e);
+    }
+    finally{if(S.key===key)S.busy=false}
+  },
   ceoSupOpen(id){this.ceo.supOpen=true;this.ceo.cDec='';this.ceo.err='';this.ceoOpen(id)},
   ceoSupClose(){this.ceo.supOpen=false;this.ceo.err=''},
   ceoSupSubmit(){const c=this.ceo;if(!c.cDec){c.err='সিদ্ধান্ত বাছুন: নেবে / নেবে না / বাতিল';return}this.ceoConfirm()},

@@ -443,6 +443,85 @@
         "uid"
       ]
     },
+    "orderNotes": {
+      ".read": "auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('ceo').val()===true))",
+      ".indexOn": [
+        "status",
+        "updatedAt"
+      ],
+      "$id": {
+        ".write": "auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('ceo').val()===true))",
+        "orderId": {
+          ".validate": "newData.isString()&&newData.val().length<=80"
+        },
+        "status": {
+          ".validate": "newData.isString()&&(newData.val()==='open'||newData.val()==='resolved')"
+        },
+        "instruction": {
+          ".validate": "newData.isString()&&newData.val().length<=1000"
+        },
+        "snap": {
+          ".validate": "newData.hasChildren()||!newData.exists()"
+        },
+        "category": {
+          ".validate": "!newData.exists()||(newData.isString()&&(newData.val()==='courier_note'||newData.val()==='not_answering'||newData.val()==='payment_reduce'||newData.val()==='product_missing'||newData.val()==='return'))"
+        },
+        "outcome": {
+          ".validate": "!newData.exists()||(newData.isString()&&(newData.val()==='Pending'||newData.val()==='Completed'||newData.val()==='Returned'))"
+        },
+        "resellerShare": {
+          ".validate": "!newData.exists()||newData.isBoolean()"
+        },
+        "resellerMissingShare": {
+          ".validate": "!newData.exists()||newData.isBoolean()"
+        },
+        "unreadCeo": {
+          ".validate": "!newData.exists()||newData.isBoolean()"
+        },
+        "unreadAdmin": {
+          ".validate": "!newData.exists()||newData.isBoolean()"
+        },
+        "createdAt": {
+          ".validate": "!newData.exists()||newData.isNumber()"
+        },
+        "updatedAt": {
+          ".validate": "!newData.exists()||newData.isNumber()"
+        },
+        "resolvedAt": {
+          ".validate": "!newData.exists()||newData.isNumber()"
+        },
+        "ret": {
+          ".validate": "!newData.exists()||newData.hasChildren()",
+          "text": {
+            ".validate": "!newData.exists()||(newData.isString()&&newData.val().length<=1000)"
+          },
+          "confirmed": {
+            ".validate": "!newData.exists()||newData.isBoolean()"
+          }
+        },
+        "confirmation": {
+          ".validate": "!newData.exists()||newData.hasChildren()",
+          "text": {
+            ".validate": "!newData.exists()||(newData.isString()&&newData.val().length<=1000)"
+          },
+          "outcome": {
+            ".validate": "!newData.exists()||(newData.isString()&&(newData.val()==='Pending'||newData.val()==='Completed'||newData.val()==='Returned'))"
+          },
+          "category": {
+            ".validate": "!newData.exists()||(newData.isString()&&(newData.val()==='courier_note'||newData.val()==='not_answering'||newData.val()==='payment_reduce'||newData.val()==='product_missing'||newData.val()==='return'))"
+          }
+        },
+        "thread": {
+          ".validate": "!newData.exists()||newData.hasChildren()",
+          "$t": {
+            ".validate": "!newData.exists()||newData.hasChildren()",
+            "text": {
+              ".validate": "!newData.exists()||(newData.isString()&&newData.val().length<=1000)"
+            }
+          }
+        }
+      }
+    },
     "resellers": {
       ".read": "(auth!=null&&auth.token.email==='omor.faruk.sojol.2@gmail.com')||(auth!=null&&root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('resell').val()===true)",
       "$phone": {
@@ -541,6 +620,13 @@
         ".validate": "newData.hasChildren(['resellerPhone','message','status'])",
         "message": {
           ".validate": "newData.isString()&&newData.val().length<=1000"
+        },
+        "status": {
+          ".validate": "newData.val()==='pending'||newData.val()==='processing'||newData.val()==='delivered'||newData.val()==='resolved'||newData.val()==='cancelled'"
+        },
+        "custReply": {
+          ".write": "auth!=null&&!data.exists()&&root.child('supportTickets/'+$id+'/adminReply').exists()&&auth.token.email===root.child('supportTickets/'+$id+'/resellerPhone').val()+'@r.dailydeal.world'",
+          ".validate": "newData.hasChildren(['text','at'])&&newData.child('text').isString()&&newData.child('text').val().length>0&&newData.child('text').val().length<=1000&&newData.child('at').isNumber()"
         }
       }
     },
@@ -826,6 +912,9 @@
           },
           "title": {
             ".validate": "newData.isString()&&newData.val().length<=200"
+          },
+          "thumb": {
+            ".validate": "newData.isString()&&newData.val().length<=500&&(newData.val()===''||newData.val().matches(/^https:\\/\\/[^\\s]+$/))"
           }
         }
       },
@@ -1186,6 +1275,21 @@
     "payoutAudit": {
       ".read": "auth.token.email==='omor.faruk.sojol.2@gmail.com'",
       ".write": "auth.token.email==='omor.faruk.sojol.2@gmail.com'"
+    },
+    "orderSeq": {
+      "$year": {
+        ".read": "auth!=null",
+        ".write": "auth!=null",
+        ".validate": "newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1"
+      }
+    },
+    "productComplaints": {
+      ".read": "auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('ceo').val()===true))",
+      ".write": false,
+      ".indexOn": [
+        "status",
+        "updatedAt"
+      ]
     }
   }
 }
