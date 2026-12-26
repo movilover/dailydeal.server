@@ -3819,6 +3819,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     <section class="dd-card-sm p-3 mb-4" id="ceo-reports" x-show="canTab('ceo')" x-cloak x-init="rpPoll()">
       <div class="flex items-center gap-2 mb-3">
         <b class="text-sm flex-1" style="color:var(--fg)"><i class="fa-solid fa-file-invoice mr-1"></i>রিপোর্ট</b>
+        <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background:#DC2626;color:#fff" x-show="rpCounts.pending>0" x-text="rpCounts.pending+' নতুন'"></span>
         <button type="button" class="btn-ghost text-xs" aria-label="রিফ্রেশ" @click="rpLoad()"><i class="fa-solid fa-rotate"></i></button>
       </div>
       <div class="grid grid-cols-3 gap-2 mb-3">
@@ -3828,7 +3829,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
       </div>
       <p class="text-xs font-bold mb-2" style="color:#B91C1C" x-show="rp.err" x-text="rp.err"></p>
       <p class="text-xs" x-show="!rpVisible.length" style="color:var(--fg3)">এই ট্যাবে কোনো রিপোর্ট নেই।</p>
-      <template x-for="it in rpVisible.slice(0,30)" :key="'rp'+it.orderId">
+      <template x-for="it in rpVisible.slice(0,3)" :key="'rp'+it.orderId">
         <button type="button" class="w-full text-left p-2 rounded-xl mb-2 flex items-start gap-2" style="background:var(--bg2)" @click="rpOpen(it.orderId)">
           <div class="flex-1 min-w-0">
             <p class="text-xs font-bold" style="color:var(--fg)">অর্ডার #<span x-text="(it.snap&&it.snap.orderNo)||it.orderId"></span> · <span x-text="(it.snap&&it.snap.customerName)||'—'"></span></p>
@@ -3837,6 +3838,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
           <span class="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style="background:#DC2626" x-show="ceoMineUnread(it)"></span>
         </button>
       </template>
+      <button type="button" class="w-full text-xs font-bold py-2.5 rounded-xl mt-1" style="background:var(--accentL);color:var(--accent);border:none" @click="goTab('ceo')">সব রিপোর্ট দেখুন ( <span x-text="(rp.items||[]).length"></span> ) ›</button>
     </section>
     <!-- ══ রিপোর্ট ইনভয়েস (একটি রিপোর্টের সম্পূর্ণ বিবরণ + সিদ্ধান্ত) ══ -->
     <div x-show="rp.inv" x-cloak class="fixed inset-0 z-[9999] flex items-stretch sm:items-center justify-center sm:p-3" style="background:rgba(0,0,0,.5)" @click.self="rpClose()">
@@ -4830,10 +4832,11 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'',keepAlive:true,frameBust:true};
     <div class="flex flex-wrap items-center gap-2 mb-4"><h2 class="font-display text-xl" style="color:var(--fg)"><i class="fa-solid fa-file-circle-check mr-1"></i>CEO রিপ্লাই / অর্ডার রিপোর্ট</h2><button type="button" class="btn-ghost text-xs" @click="ceoRepLoad()"><i class="fa-solid fa-rotate"></i> রিফ্রেশ</button></div>
     <p class="text-xs font-bold mb-2" style="color:#B91C1C" x-show="ceoRep.err" x-text="ceoRep.err"></p>
     <p class="text-xs mb-3" style="color:var(--fg3)">প্রতিটি অর্ডারের CEO রিপোর্ট আলাদা কার্ডে। পেন্ডিং = CEO এখনো সিদ্ধান্ত দেয়নি · প্রসেসিং = সিদ্ধান্ত হয়েছে, খোলা · ডেলিভারি = বন্ধ। প্রতি ৩০ সেকেন্ডে নতুন করে লোড হয়।</p>
-    <div class="grid grid-cols-3 gap-2 mb-3">
+    <div class="grid grid-cols-4 gap-2 mb-3">
       <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceoRep.tab==='pending'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoRep.tab='pending'">পেন্ডিং <b x-text="ceoRepCounts.pending"></b></button>
       <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceoRep.tab==='processing'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoRep.tab='processing'">প্রসেসিং <b x-text="ceoRepCounts.processing"></b></button>
       <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceoRep.tab==='done'?'background:var(--accent);color:#fff':'border:1.5px solid var(--border)'" @click="ceoRep.tab='done'">ডেলিভারি <b x-text="ceoRepCounts.done"></b></button>
+      <button type="button" class="text-xs font-bold py-2 rounded-xl" :style="ceoRep.tab==='cancel'?'background:#B91C1C;color:#fff':'border:1.5px solid #B91C1C;color:#B91C1C'" @click="ceoRep.tab='cancel'">বাতিল <b x-text="ceoRepCounts.cancel"></b></button>
     </div>
     <p class="text-xs" x-show="!ceoRepVisible.length" style="color:var(--fg3)">এই ট্যাবে কোনো রিপোর্ট নেই।</p>
     <template x-for="r in ceoRepVisible" :key="'rep'+r.orderId">
@@ -7784,8 +7787,8 @@ async trkAdd(){if(this._trkBusy)return;if(this.trkUsed(this.trkText))return this
   rpStageLabel(){const n=this.ceo.detail&&this.ceo.detail.note;if(!n)return '';return ({pending:'পেন্ডিং',processing:'প্রসেসিং',done:'ডেলিভারি'})[this.rpStage(n)]||''},
   get rpCounts(){const c={pending:0,processing:0,done:0};(this.rp.items||[]).forEach(it=>{c[this.rpStage(it)]++});return c},
   get rpVisible(){return (this.rp.items||[]).filter(it=>this.rpStage(it)===this.rp.tab)},
-  get ceoRepCounts(){const c={pending:0,processing:0,done:0};(this.ceoRep.items||[]).forEach(r=>{c[this.rpStage(r)]++});return c},
-  get ceoRepVisible(){return (this.ceoRep.items||[]).filter(r=>this.rpStage(r)===this.ceoRep.tab)},
+  get ceoRepCounts(){const c={pending:0,processing:0,done:0,cancel:0};(this.ceoRep.items||[]).forEach(r=>{c[this.rpStage(r)]++;if(r.confirmation&&r.confirmation.decision==='cancel')c.cancel++});return c},
+  get ceoRepVisible(){const t=this.ceoRep.tab;return (this.ceoRep.items||[]).filter(r=>t==='cancel'?!!(r.confirmation&&r.confirmation.decision==='cancel'):this.rpStage(r)===t)},
   rpPoll(){if(this.canTab('ceo'))this.rpLoad(true);clearInterval(this._rpT);this._rpT=setInterval(()=>{if(this.canTab('ceo'))this.rpLoad(true)},30000)},
   async rpLoad(quiet){
     const R=this.rp;if(R.busy||!this.canTab('ceo'))return;R.busy=true;if(!quiet)R.err='';
