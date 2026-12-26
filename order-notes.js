@@ -117,6 +117,7 @@ function rowOf(key, n) {
     last: last ? { by: last.by, text: last.text, at: last.at, sys: !!last.sys } : null,
     updatedAt: n.updatedAt || 0,
     resolvedAt: n.resolvedAt || null,
+    riderPhone: n.riderPhone || null,
   };
 }
 
@@ -269,6 +270,27 @@ export function mountOrderNotes(app, { auth, store, adminEmail, now = () => Date
     });
     if (!r.committed) return E(res, 409, 'CONFLICT');
     res.json({ ok: true, orderId, created });
+  }));
+
+  // ডেলিভারি রাইডারের নম্বর (শুধু মেইন অ্যাডমিন): খালি পাঠালে মুছে যায়। CEO ইনভয়েসে কল বাটন হিসেবে দেখায়
+  app.post(`${B}/rider`, limiter, guard, only('owner'), jsonOnly, wrap(async (req, res) => {
+    const { orderId, phone } = req.body || {};
+    if (!isKey(orderId)) return E(res, 400, 'BAD_ID');
+    const raw = phone === null || phone === undefined ? '' : String(phone).trim();
+    if (raw !== '' && !/^\+?[0-9][0-9 \-]{5,18}[0-9]$/.test(raw)) return E(res, 400, 'BAD_PHONE');
+    const t = now();
+    let missing = false;
+    const r = await store.transaction(`${NOTES_ROOT}/${orderId}`, (cur) => {
+      missing = !cur;
+      if (!cur) return undefined;
+      const n = { ...cur, riderPhone: raw || null, updatedAt: t };
+      n.thread = addMsg(n, { by: 'admin', text: raw ? 'ডেলিভারি রাইডারের নম্বর যোগ/বদল করা হয়েছে' : 'ডেলিভারি রাইডারের নম্বর মুছে ফেলা হয়েছে', quick: false, sys: true }, t);
+      n.unreadCeo = true;
+      return n;
+    });
+    if (missing) return E(res, 404, 'NOTE_NOT_FOUND');
+    if (!r.committed) return E(res, 409, 'CONFLICT');
+    res.json({ ok: true });
   }));
 
   // রিপ্লাই: CEO → অ্যাডমিন (বা অ্যাডমিন → CEO)। নিজের পক্ষের আনরিড বদলায় না, অপর পক্ষের বদলায়
