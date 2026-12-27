@@ -1072,6 +1072,9 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     const cod = d.cod_amount != null ? toInt(d.cod_amount) : null;
     const rec = clean({ status: m.public || txt(d.status, 30), orderProcess: txt(d.order_process, 40), paymentStatus: txt(d.payment_status, 30), ...(cod !== null ? { codAmount: cod } : {}), ...(cod !== null && cur.expectedCollect != null ? { codMismatch: Math.abs(cod - N(cur.expectedCollect)) > 1 } : {}), ...(c ? { courier: { name: txt(c.name, 60), consignmentId: txt(c.consignment_id, 80), trackingCode: txt(c.tracking_code, 80), collectedAmount: toInt(c.collected_amount) } } : {}), suggestedBanaStatus: m.bana, review, ...(note ? { supplierNote: note } : {}), lastEventAt: t || now(), updatedAt: now(), lastSource: source });
     await store.update(E('orders/' + okey), rec);
+    // অ্যাডমিন-only স্ন্যাপশট: সাপ্লায়ারের বাতিল/রিজেক্ট কারণ। orders/<id> কাস্টমার ও রিসেলার পড়তে পারে, তাই নোটটি সেখানে রাখা হয় না।
+    // মূল স্ট্যাটাস আপডেট এই লেখার ব্যর্থতায় আটকাবে না (catch)।
+    await store.set('ordersSupplier/' + okey, clean({ status: m.public || txt(d.status, 30), reason: note || null, at: rec.updatedAt, source: txt(source || '', 40) || null })).catch(() => {});
     const upd = clean({ dbz: { orderId: cur.bdOrderId || null, orderNumber: cur.orderNumber || '', status: rec.status, orderProcess: rec.orderProcess, paymentStatus: rec.paymentStatus, codAmount: rec.codAmount ?? cur.codAmount ?? null, suggestedBanaStatus: m.bana, review, updatedAt: rec.updatedAt, ...(c ? { courier: rec.courier } : {}) }, ...(c && c.name ? { courier: txt(c.name, 60) } : {}), ...(c && c.tracking_code ? { trackId: txt(c.tracking_code, 80) } : {}) });
     await store.update('orders/' + okey, upd);
     const ord = (await store.get('orders/' + okey)) || {}, link = trackUrlOf(c, ord), patch = {};

@@ -1026,6 +1026,10 @@
         ".validate": "newData.hasChildren(['updatedAt','members'])&&newData.child('updatedAt').isNumber()"
       }
     },
+    "ordersSupplier": {
+      ".read": "auth!=null&&(auth.token.email==='omor.faruk.sojol.2@gmail.com'||(root.child('staff').child(auth.uid).child('active').val()!==false&&root.child('staff').child(auth.uid).child('perms').child('orders').val()===true))",
+      ".write": false
+    },
     "serverState": {
       ".read": false,
       ".write": false

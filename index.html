@@ -4199,7 +4199,8 @@ html.dd-lkp #dd-lkpre{position:fixed;inset:0;z-index:2147483001;display:flex;ali
     </div>
     <div class="px-5 pb-6">
       <p class="text-xs mb-3" style="color:var(--fg3)">মাধ্যম বেছে নিন। একবার সেভ করলে সেই অ্যাকাউন্ট লক হবে; পরিবর্তনের জন্য সাপোর্টে যোগাযোগ করতে হবে।</p>
-      <div class="grid grid-cols-3 gap-2 mb-4">
+      <p x-show="allPayLocked(payForm.side)" class="text-xs mb-3 p-3 rounded-xl" style="background:var(--bg2);color:var(--fg2);line-height:1.6">সব মাধ্যমের অ্যাকাউন্ট যোগ ও লক হয়ে গেছে। পরিবর্তনের জন্য সাপোর্টে যোগাযোগ করুন।</p>
+      <div x-show="!allPayLocked(payForm.side)" class="grid grid-cols-3 gap-2 mb-4">
         <template x-for="m in payMethodsList" :key="m.v">
           <button type="button" @click="payPick(m.v)" class="py-2 rounded-xl text-xs font-bold" :style="payForm.method===m.v?'background:var(--accent);color:#fff;border:none':'background:var(--bg2);color:var(--fg2);border:none'" style="cursor:pointer">
             <span x-text="m.l"></span><span class="block text-[10px] font-normal" x-text="payAcct(payForm.side,m.v)?'🔒 সেভ হয়েছে':'যোগ করুন'"></span>
@@ -6626,7 +6627,7 @@ article.rsx .rsx-view span{width:20px;height:20px;font-size:10px}
           </div>
           <div x-show="resellAuthError" x-cloak class="rl-err" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span x-text="resellAuthError"></span></div>
           <button type="submit" class="rl-btn" :disabled="resellBusy"><span x-text="resellBusy?'লগইন হচ্ছে, অপেক্ষা করুন...':'লগইন করুন'"></span></button>
-          <button type="button" x-show="_otpOn('verifyPinReset')" @click="resellForgotPin()" class="rl-link">পিন ভুলে গেছেন? ফোনে কোড নিন</button>
+          <button type="button" @click="resellForgotPin()" class="rl-link">পাসওয়ার্ড/PIN ভুলে গেছেন?</button>
           <p class="rl-switch">নতুন রিসেলার? <button type="button" @click="resellAuthMode='signup';resellAuthError=''">রেজিস্ট্রেশন করুন</button></p>
         </form>
 
@@ -10589,6 +10590,7 @@ if(ex){ex.qty+=(it.qty||1)}else{this.cart.push({...live,delivery:this.normDelOf(
     this._resellLoginSuccess(ph);this.showToast('PIN বদলানো হয়েছে','success')},
   async resellForgotPin(){const ph=this.otpNormPhone(this._bnToEn(this.resellLoginForm.phone));
     if(!this.otpValidPhone(ph))return this.resellAuthError='আগে রিসেলার মোবাইল নম্বর দিন';
+    if(!this._otpOn('verifyPinReset'))return this.resellAuthError='PIN রিসেট এখন অনলাইনে বন্ধ আছে। সাপোর্টে যোগাযোগ করুন।';
     this.resellAuthError='';await this.otpFlow(ph,'pin_reset')},
   async otpStepUp(purpose){if(!this._otpOn('verifyWithdraw'))return true;const ph=this.resellSession;if(await this._otpClaimFresh(ph,540))return true;return await this.otpFlow(ph,purpose)},
   async _trackOne(o){try{if(this._otpApi()&&o.phone){const r=await this._otpCall('/orders/track',{id:String(o.id),last4:String(o.phone).replace(/\D/g,'').slice(-4)});if(r.ok&&r.order)return r.order}}catch(e){}return window.$db.getOrderById(o.id)},
@@ -11901,6 +11903,7 @@ if(ex){ex.qty+=(it.qty||1)}else{this.cart.push({...live,delivery:this.normDelOf(
   async loadCustWdPolicy(){try{const r=await fetch(DD_CJ_API+'/api/customer/withdraw/policy');const j=await r.json();if(j&&j.ok)this.custWdPolicy={min:Number(j.min)||100,max:Number(j.max)||50000,maxPending:Number(j.maxPending)||3,fee:{mobile:Number(j.fee&&j.fee.mobile)||0,bank:0},bankMin:(j.bankMin!=null?Number(j.bankMin):5000)}}catch(e){}},
   payMethodsList:[{v:'bkash',l:'বিকাশ'},{v:'nagad',l:'নগদ'},{v:'rocket',l:'রকেট'},{v:'upay',l:'উপায়'},{v:'bank',l:'ব্যাংক'}],
   payLabel(m){const x=this.payMethodsList.find(y=>y.v===m);return x?x.l:m},
+  allPayLocked(side){return this.payMethodsList.every(y=>!!this.payAcct(side,y.v))},
   payAcct(side,m){const a=((this.payAcc||{})[side]||{})[m];return(a&&a.locked===true&&a.number)?a:null},
   payOpen(side,m){if(!this.payMethodsList.some(y=>y.v===m))return this.showToast('এই মাধ্যম এখনো সমর্থিত নয়','error');this.payForm={open:true,side:side,method:m,number:'',holder:'',branch:'',busy:false,err:''}},
   payClose(){this.payForm={...this.payForm,open:false,err:''}},

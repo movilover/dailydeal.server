@@ -612,6 +612,7 @@ window.$db={
   deleteOrder:async(id)=>remove(ref(db,'orders/'+id)),
   ordersLatestKey:async()=>{const t=await _tok();if(!t)return null;const r=await fetch(_DBURL+'/orders.json?orderBy=%22%24key%22&limitToLast=1&auth='+encodeURIComponent(t),{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j&&typeof j==='object'?(Object.keys(j)[0]||null):null},
   ordersReload:async()=>{const v=await _rest('GET','orders');return v?Object.entries(v).map(([k,d])=>({fbKey:k,...d})):[]},
+  getSupplierInfo:async(k)=>{const s=await _get(ref(db,'ordersSupplier/'+k));return s.val()},
   listenOrders:(cb)=>onValue(ref(db,'orders'),s=>{const v=s.val();cb(v?Object.entries(v).map(([k,d])=>({fbKey:k,...d})):[])},{onlyOnce:false}),
   // Categories
   saveCategory:async(data,id)=>{if(id){await update(ref(db,'categories/'+id),data);return id;}const r=push(ref(db,'categories'));await set(r,data);return r.key},
@@ -1902,6 +1903,10 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
     <div class="inv-top"><div class="min-w-0"><p class="inv-no" x-text="'অর্ডার #'+(viewOrder.id||'')"></p>
       <p class="text-xs font-bold mt-1" style="color:#0F8F7A" x-show="viewOrder.linkOrder"><i class="fa-solid fa-link"></i> রিসেলার লিংক অর্ডার<span x-show="viewOrder.resellerShopName" x-text="' — '+viewOrder.resellerShopName"></span><span x-show="viewOrder.deliveryAdvanceVerified" style="color:#047857"> · ডেলিভারি অগ্রিম রিসেলার যাচাই করেছে ✅</span></p></div>
       <span class="text-xs font-bold px-2 py-1 rounded-full" :class="{'chip-pending':viewOrder.status==='পেন্ডিং','chip-processing':viewOrder.status==='প্রসেসিং','chip-outfordelivery':viewOrder.status==='পাঠানো হচ্ছে','chip-delivered':viewOrder.status==='ডেলিভার্ড','chip-cancelled':viewOrder.status==='বাতিল'||viewOrder.status==='রিটার্ন'}" x-text="viewOrder.status"></span></div>
+    <div x-effect="loadSupInfo(viewOrder)" x-show="supBanner(viewOrder)" class="mb-3 p-3 rounded-xl" style="background:#FEF2F2;border:1px solid #FECACA">
+      <p class="text-xs font-bold" style="color:#B91C1C"><i class="fa-solid fa-circle-exclamation"></i> <span x-text="(supBanner(viewOrder)||{}).title"></span></p>
+      <p class="text-sm mt-1" style="color:var(--fg);line-height:1.6" x-text="(supBanner(viewOrder)||{}).text"></p>
+    </div>
     <div class="inv-th"><span>পণ্য</span><span>মূল্য</span></div>
           <div x-show="_itCan(viewOrder)" class="mb-2 p-2.5 rounded-xl" style="background:var(--accentL);border:1px solid var(--accent)">
             <p class="text-xs font-bold" style="color:var(--fg)" x-text="'ডেলিভার্ড '+itSum(viewOrder).d+' · রিটার্ন '+itSum(viewOrder).r+' · বাকি '+itSum(viewOrder).p+' (মোট '+itSum(viewOrder).n+'টি) · জমা প্রফিট ৳'+itSum(viewOrder).pf.toLocaleString()"></p>
@@ -3169,6 +3174,7 @@ window.DD_CONFIG=window.DD_CONFIG||{renderUrl:'https://dailydeal-server-b6vh.onr
       <p style="color:var(--fg3)" x-text="(o.district||'')+' · '+(o.address||'').slice(0,100)"></p>
       <p x-text="o.items.map(i=>i.name+' ×'+i.qty+(i.size?' ('+i.size+')':'')+' @৳'+(i.resellerSellPrice||i.price)).join(' · ')"></p>
       <p x-show="o.dbz||ordRec[o.fbKey]">Supplier: <b x-text="'#'+((o.dbz&&o.dbz.orderNumber)||(ordRec[o.fbKey]&&ordRec[o.fbKey].orderNumber)||'?')"></b> · <span x-text="(o.dbz&&o.dbz.status)||(ordRec[o.fbKey]&&ordRec[o.fbKey].state)"></span> · payment <span x-text="(o.dbz&&o.dbz.paymentStatus)||'—'"></span> · COD ৳<span x-text="(o.dbz&&o.dbz.codAmount)||0"></span> <span x-show="o.trackId" x-text="' · tracking '+o.trackId"></span></p>
+      <div x-effect="loadSupInfo(o)" x-show="supBanner(o)" class="px-2 py-1.5 rounded" style="background:#FEF2F2;color:#B91C1C;font-size:12px"><b x-text="(supBanner(o)||{}).title"></b> — <span style="color:var(--fg)" x-text="(supBanner(o)||{}).text"></span></div>
       <p x-show="o.dbz&&o.dbz.suggestedBanaStatus&&o.dbz.suggestedBanaStatus!==o.status" class="px-2 py-1 rounded" style="background:#FEF3C7;color:#92400E">Supplier suggests BANA status “<b x-text="o.dbz.suggestedBanaStatus"></b>” <button class="btn-primary text-[11px] ml-2" @click="applyStatus(o)">Apply (uses existing status flow)</button></p>
       <template x-if="prep[o.fbKey]"><div class="p-2 rounded space-y-1" style="background:var(--bg2)">
         <p class="text-red-600" x-show="prep[o.fbKey].errors&&prep[o.fbKey].errors.length" x-text="prep[o.fbKey].errors.join(' • ')"></p>
@@ -11099,6 +11105,7 @@ function dbzMgr(){return{
   busy:false,msg:'',err:'',st:null,dash:null,wallet:null,sec:{token:'',webhook:''},baseUrl:'',ss:{autoIntervalHours:0,inStockQty:100,syncContent:false},
   mode:'feed',feed:[],fsel:{},fhide:true,feedActive:false,feedCur:[1],feedNext:1,feedHidden:0,f:{search:'',category_id:'',stock:'',imported:'no'},page:1,rows:[],hasMore:false,total:null,loading:false,sel:{},supCats:[],banaCats:[],catMap:{},job:null,_jt:null,
   posts:[],viewMode:'feed',media:{},extra:{},_mq:[],_mrun:0,insPid:'',insOut:'',ibusy:false,allCat:(()=>{try{return localStorage.getItem('dd_bd_allcat')||''}catch(e){return ''}})(),pv:null,pvBusy:false,pvForm:{},bulk:null,diag:null,diagList:null,diagBusy:false,
+  _supInfo:{},
   imp:{rows:[],total:0,counts:{},cats:{}},catSum:{rows:[],total:0,active:0,out:0},outRows:[],outTotal:0,impQ:'',impPage:1,impFilter:'',impSel:{},bulkCat:'',sellIn:{},impCat:'',ed:null,flat:'',impFlat:'',dupGroups:[],dupOpen:false,autoSettle:false,_setl:{},ap:{open:false,o:null,pv:null,busy:false,ack:false,err:''},_rc:{},
 
   pf:{pct:30},pv2:null,dups:[],ordRec:{},prep:{},loc:{},conf:{},syncInfo:null,logs:[],_loaded:{},
@@ -11414,6 +11421,10 @@ function dbzMgr(){return{
     this.bookBusy=this.bookBusy||{};if(this.bookBusy[k])return;this.bookBusy[k]=true;try{await this.run(async()=>{const L=this.loc[k]||{};await this.call('POST','/orders/submit',{orderKey:k,hash:p.hash,district_id:L.district_id||undefined,thana_id:L.thana_id||undefined,address:(L.address||'').trim()||undefined,remember:!!this.conf[k],ack:!!p.needsAck,idempotencyKey:this.bookKeyFor(k,p.hash)});this.bookDone(k);delete this.prep[k];await this.loadOrders()},'Order submitted to DropBazarBD')}finally{this.bookBusy[k]=false}},
   async refreshOrd(o){await this.run(async()=>{await this.call('POST','/orders/refresh',{orderKey:o.fbKey});await this.loadOrders()},'Refreshed')},
   async cancelOrd(o){if(!confirm('Cancel this order at DropBazarBD? (BANA order status is not changed automatically.)'))return;await this.run(async()=>{await this.call('POST','/orders/cancel',{orderKey:o.fbKey});await this.loadOrders()},'Cancelled at supplier')},
+  loadSupInfo(o){if(!o||!o.fbKey||!o.dbz)return;const k=o.fbKey;if(this._supInfo[k]!==undefined)return;this._supInfo[k]=null;
+    try{window.$db.getSupplierInfo(k).then(v=>{this._supInfo[k]=v||null}).catch(()=>{})}catch(e){}},
+  supBanner(o){if(!o||!o.dbz)return null;const sg=o.dbz.suggestedBanaStatus||'',fin=['বাতিল','রিটার্ন'];if(!fin.includes(sg)&&!fin.includes(o.status))return null;const i=this._supInfo[o.fbKey]||null,r=i&&i.reason?String(i.reason):'',byAdmin=!!(i&&i.source==='cancel'),isCancel=(sg||o.status)==='বাতিল';
+    return{title:byAdmin?'সাপ্লায়ারে বাতিল করা হয়েছে (অ্যাডমিন)':(isCancel?'সাপ্লায়ার অর্ডার বাতিল করেছে':'সাপ্লায়ার অর্ডার রিটার্ন করেছে'),text:r||'সাপ্লায়ার থেকে কোনো কারণ পাওয়া যায়নি। সিঙ্ক অসম্পূর্ণ থাকতে পারে — "Refresh from supplier" চেপে আবার সিঙ্ক করুন।'}},
   async applyStatus(o){if(o.dbz&&o.dbz.review)return this.openApproval(o);const s=o.dbz&&o.dbz.suggestedBanaStatus;if(!s)return;if(!confirm('Set BANA order status to “'+s+'”? This runs the normal status flow (customer message, commissions, dues).'))return;
     try{await this.P.updateOrderStatus(o.fbKey,s);this.msg='Status updated'}catch(e){this.err=String(e.message||e)}},
   /* ── sync / logs ── */
