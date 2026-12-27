@@ -13391,7 +13391,12 @@ body{overflow-x:clip!important;overflow-y:visible!important;height:auto!importan
 <!-- ফোন যাচাই (OTP) মডাল -->
 <div x-show="otpUi.open" role="dialog" aria-modal="true" aria-label="ফোন যাচাই" x-effect="otpUi.open&&otpUi.step==='code'&&$nextTick(()=>$refs.otpCode&&$refs.otpCode.focus())" style="display:none;position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px" :style="otpUi.open?'display:flex':'display:none'" @keydown.escape.window="otpUi.open&&_otpClose(false)">
   <div style="width:100%;max-width:360px;background:var(--card,#fff);color:var(--fg,#111);border:1px solid var(--border,#ddd);border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)">
-    <p style="font-weight:800;font-size:16px;margin:0 0 6px" x-text="otpUi.step==='newpin'?'নতুন PIN দিন':'ফোন যাচাই'"></p>
+    <template x-if="otpUi.purpose==='pin_reset'"><div style="margin:0 0 12px">
+      <div aria-hidden="true" style="display:flex;gap:6px;margin:0 0 10px"><span :style="'flex:1;height:4px;border-radius:4px;background:'+'var(--accent,#2563EB)'"></span><span :style="'flex:1;height:4px;border-radius:4px;background:'+(otpUi.step==='code'||otpUi.step==='newpin'?'var(--accent,#2563EB)':'#e5e7eb')"></span><span :style="'flex:1;height:4px;border-radius:4px;background:'+(otpUi.step==='newpin'?'var(--accent,#2563EB)':'#e5e7eb')"></span></div>
+      <p style="font-size:11.5px;font-weight:700;letter-spacing:.3px;color:var(--accent,#2563EB);margin:0 0 2px" x-text="({send:'ধাপ ১/৩',code:'ধাপ ২/৩',newpin:'ধাপ ৩/৩'})[otpUi.step]||'ধাপ ১/৩'"></p>
+      <p style="font-weight:800;font-size:16px;margin:0" x-text="({send:'নম্বর নিশ্চিত করুন',code:'OTP কোড দিন',newpin:'নতুন PIN সেট করুন'})[otpUi.step]||'নম্বর নিশ্চিত করুন'"></p>
+    </div></template>
+    <p x-show="otpUi.purpose!=='pin_reset'" style="font-weight:800;font-size:16px;margin:0 0 6px" x-text="otpUi.step==='newpin'?'নতুন PIN দিন':'ফোন যাচাই'"></p>
     <template x-if="otpUi.step==='send'"><div>
       <p style="font-size:13px;margin:0 0 12px"><b x-text="otpUi.phone"></b> নম্বরে ৬ ডিজিটের একটি কোড এসএমএস করা হবে।</p>
       <button class="btn-primary w-full" style="justify-content:center" :disabled="otpUi.busy" @click="otpSend()"><span x-text="otpUi.busy?'পাঠানো হচ্ছে...':'কোড পাঠান'"></span></button>
@@ -13403,8 +13408,10 @@ body{overflow-x:clip!important;overflow-y:visible!important;height:auto!importan
       <button type="button" style="width:100%;margin-top:8px;font-size:12px;background:none;border:0;color:var(--accent,#2563EB);cursor:pointer" :disabled="otpUi.cool>0||otpUi.busy" @click="otpSend()" x-text="otpUi.cool>0?('আবার পাঠাতে '+otpUi.cool+' সেকেন্ড অপেক্ষা করুন'):'কোড আবার পাঠান'"></button>
     </div></template>
     <template x-if="otpUi.step==='newpin'"><div>
-      <input class="dd-input" type="password" inputmode="numeric" maxlength="12" aria-label="নতুন PIN" placeholder="নতুন PIN" x-model="otpUi.pin" style="margin-bottom:8px"/>
-      <input class="dd-input" type="password" inputmode="numeric" maxlength="12" aria-label="PIN আবার লিখুন" placeholder="PIN আবার লিখুন" x-model="otpUi.pin2" @keydown.enter="otpResetPin()"/>
+      <label for="otp-pin1" style="display:block;font-size:12px;font-weight:700;margin:0 0 4px">নতুন PIN</label>
+      <input id="otp-pin1" class="dd-input" type="password" inputmode="numeric" maxlength="12" aria-label="নতুন PIN" placeholder="নতুন PIN" x-model="otpUi.pin" style="margin-bottom:8px"/>
+      <label for="otp-pin2" style="display:block;font-size:12px;font-weight:700;margin:0 0 4px">PIN আবার লিখুন (নিশ্চিত করুন)</label>
+      <input id="otp-pin2" class="dd-input" type="password" inputmode="numeric" maxlength="12" aria-label="PIN আবার লিখুন" placeholder="PIN আবার লিখুন" x-model="otpUi.pin2" @keydown.enter="otpResetPin()"/>
       <button class="btn-primary w-full" style="justify-content:center;margin-top:10px" :disabled="otpUi.busy" @click="otpResetPin()"><span x-text="otpUi.busy?'অপেক্ষা করুন...':'PIN বদলান ও লগইন করুন'"></span></button>
     </div></template>
     <p role="alert" x-show="otpUi.err" x-text="otpUi.err+(otpUi.left!=null&&otpUi.step==='code'?(' (আর '+otpUi.left+' বার চেষ্টা করা যাবে)'):'')" style="color:#DC2626;font-size:12px;margin:10px 0 0"></p>
