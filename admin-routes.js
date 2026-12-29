@@ -1,4 +1,5 @@
 import express from 'express';
+import { createHash } from 'crypto';
 import admin from 'firebase-admin';               // ← আপনার সার্ভারে যদি আলাদা admin-হেল্পার থাকে, সেটাই ব্যবহার করুন
 import { normalizeBD, RESELLER_DOMAIN } from './otp-phone.js';
 import { FLAG_KEYS } from './flags.js';
@@ -10,9 +11,11 @@ import { log } from './log.js';
 // (১) রিসেলারের Firebase Auth ইমেইল কীভাবে বানানো হয় — লগইন কোডে যেটা আছে হুবহু সেটা বসান
 const resellerAuthEmail = (phone) => `${phone}${RESELLER_DOMAIN}`;
 
-// (২) পুরনো (এখনো মাইগ্রেট না হওয়া) রিসেলারের PIN যেভাবে হ্যাশ হয় — লগইন কোডের হ্যাশ ফাংশনটাই এখানে ডাকুন।
-//     না জানলে এটা এভাবেই রাখুন; তখন ওই রিসেলারদের জন্য পরিষ্কার বার্তা যাবে।
-async function legacyHashPin(_phone, _pin) { const e = new Error('legacy'); e.legacy = true; throw e; }
+// (২) পুরনো (মাইগ্রেট না হওয়া) রিসেলার: সাইটের _hash() = PIN-এর SHA-256 হেক্স; রুলস migrationCheck এই মানটাই resellers/<phone>/pin-এর সাথে মেলায়।
+const pinHashOf = (pin) => createHash('sha256').update(String(pin), 'utf8').digest('hex');
+// সাইটের derivePw(): Firebase Auth পাসওয়ার্ড = pinHash-এর প্রথম ২৪ + 'Dd@' + ফোন (route-otp.js reset-pin-এর সাথে একই)
+const derivePw = (pinHash, phone) => String(pinHash).slice(0, 24) + 'Dd@' + String(phone);
+async function legacyHashPin(_phone, pin) { return pinHashOf(pin); }
 
 export function adminRoutes({ auth, otpConfig, chain, store, flags, cfg, otp }) {
   const r = express.Router();
@@ -66,7 +69,7 @@ export function adminRoutes({ auth, otpConfig, chain, store, flags, cfg, otp }) 
     try {
       if (rec.authMigrated === true) {
         const u = await admin.auth().getUserByEmail(resellerAuthEmail(phone));
-        await admin.auth().updateUser(u.uid, { password: pin });
+        await admin.auth().updateUser(u.uid, { password: derivePw(pinHashOf(pin), phone) });   // সাইটের লগইন একই derivePw ব্যবহার করে
         await admin.auth().revokeRefreshTokens(u.uid);      // চালু থাকা সব সেশন বের হয়ে যাবে
       } else {
         await store.update(`resellers/${phone}`, { pin: await legacyHashPin(phone, pin) });
