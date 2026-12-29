@@ -1,6 +1,6 @@
 import express from 'express';
 import admin from 'firebase-admin';               // ← আপনার সার্ভারে যদি আলাদা admin-হেল্পার থাকে, সেটাই ব্যবহার করুন
-import { normalizeBD } from './otp-phone.js';
+import { normalizeBD, RESELLER_DOMAIN } from './otp-phone.js';
 import { FLAG_KEYS } from './flags.js';
 import { dhakaDay } from './otp-chain.js';
 import { log } from './log.js';
@@ -8,7 +8,7 @@ import { log } from './log.js';
 /* ═══ রিসেলার পাসওয়ার্ড সেটের জন্য — ২টা জায়গা আপনার বর্তমান রিসেলার লগইন কোডের সাথে মেলাতে হবে ═══ */
 
 // (১) রিসেলারের Firebase Auth ইমেইল কীভাবে বানানো হয় — লগইন কোডে যেটা আছে হুবহু সেটা বসান
-const resellerAuthEmail = (phone) => `${phone}@reseller.dailydeal.world`;
+const resellerAuthEmail = (phone) => `${phone}${RESELLER_DOMAIN}`;
 
 // (২) পুরনো (এখনো মাইগ্রেট না হওয়া) রিসেলারের PIN যেভাবে হ্যাশ হয় — লগইন কোডের হ্যাশ ফাংশনটাই এখানে ডাকুন।
 //     না জানলে এটা এভাবেই রাখুন; তখন ওই রিসেলারদের জন্য পরিষ্কার বার্তা যাবে।
