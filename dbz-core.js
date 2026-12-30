@@ -39,6 +39,7 @@ function applyProfit(cost, pct) {
   return c + Math.round((c * bp) / 10000);
 }
 const validPct = (v) => v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 1000;
+const validFlat = (v) => v !== '' && v != null && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 100000;
 const effectivePct = (meta, settings) => (meta && validPct(meta.pctOverride) && meta.pctOverride !== null ? Number(meta.pctOverride) : N(settings && settings.pricing && settings.pricing.globalPct));
 // ক্রেতার কাছে দেখানো সাধারণ দাম: সাপ্লায়ারের suggested_price, কিন্তু রিসেলার-প্রাইসের নিচে কখনো নয়
 const retailPrice = (suggested, resellerPrice) => Math.max(toInt(suggested), toInt(resellerPrice));
@@ -65,7 +66,7 @@ function imageKey(u) {
 // BANA-র বিদ্যমান products + bdProducts থেকে সূচি। সাপ্লায়ার-লিংকড dbz পণ্য এখানে ধরা হয় না (ওগুলো exact-ID দিয়ে ধরা হয়)।
 function buildIndex(productsObj, bdObj) {
   const list = [];
-  const add = (src, obj) => { for (const [key, p] of Object.entries(obj || {})) { if (!p || typeof p.name !== 'string') continue; list.push({ key, src, name: p.name, img: p.img || (Array.isArray(p.images) ? p.images[0] : '') || '', price: N(p.resellerPrice) || N(p.price), active: p.active !== false, n: normName(p.name), tk: tokens(p.name), imgs: new Set([p.img, ...(Array.isArray(p.images) ? p.images : [])].map(imageKey).filter(Boolean)) }); } };
+  const add = (src, obj) => { for (const [key, p] of Object.entries(obj || {})) { if (!p || typeof p.name !== 'string' || (p.source && p.source.supplierId === 'dbz-normal')) continue; list.push({ key, src, name: p.name, img: p.img || (Array.isArray(p.images) ? p.images[0] : '') || '', price: N(p.resellerPrice) || N(p.price), active: p.active !== false, n: normName(p.name), tk: tokens(p.name), imgs: new Set([p.img, ...(Array.isArray(p.images) ? p.images : [])].map(imageKey).filter(Boolean)) }); } };
   add('bdProducts', bdObj); add('products', productsObj);       // ইম্পোর্ট করা BD পণ্য আগে — similar-name স্ক্যানে ছাঁটা না পড়ার জন্য
   const byName = new Map(), byImg = new Map();
   for (const e of list) { if (e.n) (byName.get(e.n) || byName.set(e.n, []).get(e.n)).push(e); for (const k of e.imgs) (byImg.get(k) || byImg.set(k, []).get(k)).push(e); }
@@ -243,6 +244,7 @@ export const ROOT = 'serverState/dbz';
 export const DEFAULT_SETTINGS = {
   enabled: false, baseUrl: DEFAULT_BASE,
   pricing: { globalPct: 30 },
+  normal: { enabled: false, flat: null },   // নরমাল সাইট: রিসেলার দামের সাথে নির্দিষ্ট টাকা যোগ
   sync: { autoIntervalHours: 2, syncContent: false, inStockQty: 100, maxPerRun: 3000 },
   webhook: { toleranceSec: 7200 },
 };
@@ -276,6 +278,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     if (b.enabled != null) o.enabled = !!b.enabled;
     if (b.baseUrl != null) { const u = String(b.baseUrl).trim().replace(/\/+$/, ''); if (!validBase(u)) throw new HttpError(400, 'API Base URL must be an https URL on dropbazarbd.com'); o.baseUrl = u; }
     if (b.pricing && b.pricing.globalPct != null) { if (!validPct(b.pricing.globalPct)) throw new HttpError(400, 'Profit percentage must be between 0 and 1000'); o.pricing = { globalPct: Number(b.pricing.globalPct) }; }
+    if (b.normal) { o.normal = {}; if (b.normal.enabled != null) o.normal.enabled = !!b.normal.enabled; if (b.normal.flat != null) { if (!validFlat(b.normal.flat)) throw new HttpError(400, 'Flat amount must be between 0 and 100000 BDT'); o.normal.flat = Math.round(Number(b.normal.flat)); } }
     if (b.sync) o.sync = { ...(b.sync.autoIntervalHours != null ? { autoIntervalHours: clamp(N(b.sync.autoIntervalHours), 0, 168) } : {}), ...(b.sync.syncContent != null ? { syncContent: !!b.sync.syncContent } : {}), ...(b.sync.inStockQty != null ? { inStockQty: clamp(Math.round(N(b.sync.inStockQty)), 1, 100000) } : {}), ...(b.sync.maxPerRun != null ? { maxPerRun: clamp(Math.round(N(b.sync.maxPerRun)), 100, 20000) } : {}) };
     if (b.webhook && b.webhook.toleranceSec != null) o.webhook = { toleranceSec: clamp(Math.round(N(b.webhook.toleranceSec)), 60, 86400) };
     const next = deepMerge(cur, o); await store.set(E('settings'), next); return next;
@@ -558,6 +561,82 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     manualPrice: manualPrice || (prev && prev.manualPrice) || null, supplierInStock: np.stock, supplierAvailable: true, supplierCats: np.categories.map((c) => c.id), cat,
     importedAt: (prev && prev.importedAt) || now(), updatedAt: now(), lastSeenAt: now(),
   });
+  /* ───────── নরমাল সাইটের কপি (products/*) ─────────
+     দাম = রিসেলার দাম + normal.flat টাকা। serverState/dbz/normal/{pid} = আমাদের বানানো কপির কী।
+     ডুপ্লিকেট রোধ: ম্যাপ → source আইডি → SKU → হুবহু নাম। */
+  async function normalIndex() {
+    const idx = { own: new Map(), ext: new Map(), sku: new Map(), names: new Set() };
+    for (const [key, p] of Object.entries((await store.get('products')) || {})) {
+      if (!p || p.intl) continue; const src = p.source || {};
+      if (src.supplierId === 'dbz-normal') { idx.own.set(String(src.supplierProductId), key); continue; }
+      if (src.supplierId === PROVIDER && src.supplierProductId) idx.ext.set(String(src.supplierProductId), key);
+      if (p.sku) idx.sku.set(String(p.sku).trim().toLowerCase(), key);
+      if (p.name) idx.names.add(normName(p.name));
+    }
+    return idx;
+  }
+  async function mirrorNormal(pids, { create = false, settings } = {}) {
+    const st = settings || await loadSettings(), out = { created: 0, updated: 0, removed: 0, skipped: 0 };
+    let idx = null;
+    for (const pid of (pids || []).map(toInt).filter(Boolean)) {
+      let key = await store.get(E('normal/' + pid));
+      if (!key && !create) continue;
+      const rec = await store.get('bdProducts/' + bdKeyOf(pid));
+      if (!rec) { if (key) { await store.remove('products/' + key); await store.remove(E('normal/' + pid)); out.removed++; } continue; }
+      if (!validFlat(st.normal.flat) || !(toInt(rec.resellerPrice) > 0)) { out.skipped++; continue; }
+      const add = Math.round(Number(st.normal.flat)), at = new Date(now()).toISOString();
+      const price = toInt(rec.resellerPrice) + add;
+      const variants = (rec.variants || []).map((v) => ({ ...v, price: (toInt(v.price) || toInt(rec.resellerPrice)) + add }));
+      let cur = key ? await store.get('products/' + key) : null;
+      if (!cur && !create) continue;
+      if (!cur) {
+        idx = idx || (await normalIndex());
+        const own = idx.own.get(String(pid));
+        if (own) { key = own; cur = await store.get('products/' + own); await store.set(E('normal/' + pid), own); }
+        else {
+          // হাতে তোলা একই পণ্য: শুধু দাম বদলায়; ম্যাপে রাখা হয় না, তাই কখনো মোছা হবে না
+          const hit = idx.ext.get(String(pid)) || (rec.sku && idx.sku.get(String(rec.sku).trim().toLowerCase()));
+          if (hit) { await store.update('products/' + hit, { price, updatedAt: at }); out.updated++; continue; }
+          if (idx.names.has(normName(rec.name))) { out.skipped++; continue; }
+        }
+      }
+      if (!key) key = (await store.transaction(E('normal/' + pid), (v) => v || newKey('products'))).value;
+      const f = {
+        name: rec.name, price, cat: rec.cat || '', images: rec.images || [], img: rec.img || '', desc: rec.desc || '',
+        sizes: rec.sizes || [], colors: rec.colors || [], stock: N(rec.stock), active: rec.active !== false, videoUrl: rec.videoUrl || null, videoUrls: rec.videoUrls || null,
+        variants, updatedAt: at,
+      };
+      if (cur) { await store.update('products/' + key, f); out.updated++; }
+      else {
+        await store.set('products/' + key, clean({ ...f, videoUrl: f.videoUrl || undefined, videoUrls: f.videoUrls || undefined, sku: rec.sku || '', gender: rec.gender || 'both', tags: [], intl: false, resellEnabled: false, resellOnly: false, resellerPrice: 0, marketPrice: 0, timestamp: now(), createdAt: now(), source: { supplierId: 'dbz-normal', supplierProductId: String(pid) } }));
+        out.created++;
+      }
+    }
+    return out;
+  }
+  // স্বয়ংক্রিয় অনুসরণ: শুধু আগে পাঠানো কপি; ব্যর্থ হলেও মূল রিসেলিং কাজ আটকায় না
+  async function mirrorSafe(pids) {
+    try {
+      const map = (await store.get(E('normal'))) || {}, ids = (pids || []).map(toInt).filter((p) => map[p]);
+      if (ids.length) await mirrorNormal(ids);
+    } catch (e) { slog('error', 'dbz-normal', { err: String(e.message).slice(0, 120) }); }
+  }
+  async function publishNormal({ flat, pids } = {}, by) {
+    if (flat != null && flat !== '') await saveSettings({ normal: { flat } });
+    const st = await loadSettings(); if (!validFlat(st.normal.flat)) throw new HttpError(400, 'Enter the flat amount (BDT) first');
+    const all = Array.isArray(pids) && pids.length ? pids : Object.keys((await store.get('bdProducts')) || {}).map((k) => toInt(k.slice(BD_PREFIX.length)));
+    const out = await mirrorNormal(all, { create: true, settings: st });
+    // অঙ্ক বদলালে বাছাইয়ের বাইরের আগের কপিগুলোও একই অঙ্কে আসে
+    if (Array.isArray(pids) && pids.length && flat != null && flat !== '') await mirrorNormal(Object.keys((await store.get(E('normal'))) || {}), { settings: st });
+    idxMem = null; await log({ type: 'normal-publish', by, flat: st.normal.flat, ...out }); return { ok: true, flat: st.normal.flat, ...out };
+  }
+  async function unpublishNormal({ pids, all } = {}, by) {
+    const map = (await store.get(E('normal'))) || {}; let n = 0;
+    for (const pid of (all ? Object.keys(map) : (pids || [])).map(toInt).filter(Boolean)) {
+      if (!map[pid]) continue; await store.remove('products/' + map[pid]); await store.remove(E('normal/' + pid)); n++;
+    }
+    idxMem = null; await log({ type: 'normal-remove', by, count: n }); return { ok: true, removed: n };
+  }
   async function getIndex(force) {
     if (!force && idxMem && now() - idxMem.at < 60e3) return idxMem.idx;
     const [p, b] = await Promise.all([store.get('products'), store.get('bdProducts')]);
@@ -611,6 +690,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
       if (groupId) await store.set(E('groups/' + groupId + '/' + pid), true);
       await store.set(E('links/' + pid), { kind: 'bd', key, groupId, at: now() });
       if (rc.via === 'selected' && raw.rememberCategory && np.categories[0]) await store.update(E('catMap'), { [String(np.categories[0].id)]: { banaCat: rc.cat, supplierName: np.categories[0].name, at: now() } });
+      if (raw.toNormal === true || (raw.toNormal === undefined && settings.normal.enabled)) await mirrorNormal([pid], { create: true, settings }).catch((e) => slog('error', 'dbz-normal', { pid, err: String(e.message).slice(0, 120) }));   // ব্যর্থ হলেও রিসেলার ইনপুট থাকে
       idxMem = null; return { pid, result: 'imported', key, title: rec.name, sellPrice: rec.resellerPrice };
     } catch (e) {
       if (claimedGroup) await store.remove(E('groupRep/' + claimedGroup)).catch(() => {});
@@ -685,7 +765,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     if (!list.length) throw new HttpError(400, 'কমপক্ষে একটি ছবির লিংক দিন');
     if (list.length > 20) throw new HttpError(400, 'সর্বোচ্চ ২০টি ছবি দেওয়া যাবে');
     if (!list.every(safeImgUrl)) throw new HttpError(400, 'ছবির লিংক অবশ্যই সর্বজনীন https ঠিকানা হতে হবে');
-    await store.update('bdProducts/' + key, { images: list, img: list[0], imgUpdatedAt: new Date(now()).toISOString() });
+    await store.update('bdProducts/' + key, { images: list, img: list[0], imgUpdatedAt: new Date(now()).toISOString() }); await mirrorSafe([pid]);
     await store.remove(E('imgCheck/' + pid)).catch(() => {});
     dirty(); idxMem = null;
     await log({ type: 'imported-image', by, pid, count: list.length });
@@ -774,6 +854,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
       if (n % 200 === 0) { await store.update('bdProducts', batch); await store.update(E('meta'), mbatch); for (const k of Object.keys(batch)) delete batch[k]; for (const k of Object.keys(mbatch)) delete mbatch[k]; }
     }
     if (Object.keys(batch).length) { await store.update('bdProducts', batch); await store.update(E('meta'), mbatch); }
+    await mirrorSafe(ids);
     await log({ type: 'pricing-apply', by, scope, count: n, globalPct: st.pricing.globalPct, resetOverrides: !!resetOverrides }); return { ok: true, updated: n, globalPct: st.pricing.globalPct };
   }
   async function setProductPricing(pid, { pctOverride, sellPrice }, by) {
@@ -783,6 +864,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     if (sellPrice !== undefined) { if (sellPrice === null || sellPrice === '') meta.manualPrice = null; else { const sp = toInt(sellPrice); if (sp < base) throw new HttpError(422, `Selling price (৳${sp}) cannot be below supplier cost (৳${base})`); meta.manualPrice = sp; } }
     await store.set(E('meta/' + pid), meta); const st = await loadSettings(); const r = await recomputeOne(pid, st);
     const batch = {}; for (const [k, v] of Object.entries(r.upd)) batch[`${r.key}/${k}`] = v; await store.update('bdProducts', batch);
+    await mirrorSafe([pid]);
     await log({ type: 'pricing-product', by, pid, pctOverride: meta.pctOverride, manualPrice: meta.manualPrice }); return { ok: true, sell: r.sell, pct: r.pct };
   }
   async function editImported(pid, { name, cat, sellPrice, videoUrl } = {}, by) {
@@ -798,6 +880,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     if (vurl) { upd.videoUrl = vurl; upd.videoUrls = [vurl]; }
     if (Object.keys(upd).length) { upd.updatedAt = new Date(now()).toISOString(); await store.update('bdProducts/' + key, upd); }
     if (vurl === null) { await store.remove('bdProducts/' + key + '/videoUrl').catch(() => {}); await store.remove('bdProducts/' + key + '/videoUrls').catch(() => {}); }
+    await mirrorSafe([pid]);
     const mu = {}; if (upd.cat) mu.cat = upd.cat; if (videoUrl !== undefined) mu.videoManual = true; if (Object.keys(mu).length) await store.update(E('meta/' + pid), mu);
     if (sellPrice !== undefined) await setProductPricing(pid, { sellPrice }, by);
     idxMem = null; await log({ type: 'imported-edit', by, pid, fields: Object.keys(upd).concat(sellPrice !== undefined ? ['sellPrice'] : [], videoUrl !== undefined ? ['video'] : []) });
@@ -806,7 +889,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
   async function bulkAssignCategory(pids, banaCat, by) {
     const names = new Set((await banaCategories()).map((c) => c.name)); const nm = txt(banaCat, 100); if (!names.has(nm)) throw new HttpError(400, 'BANA category does not exist'); if (!Array.isArray(pids) || !pids.length || pids.length > 500) throw new HttpError(400, 'pids: 1–500');
     const b = {}, mb = {}; for (const pid of pids.map(toInt).filter(Boolean)) { if (await store.get(E('links/' + pid))) { b[`${bdKeyOf(pid)}/cat`] = nm; mb[`${pid}/cat`] = nm; } }
-    if (Object.keys(b).length) { await store.update('bdProducts', b); await store.update(E('meta'), mb); } await log({ type: 'bulk-category', by, count: Object.keys(mb).length, cat: nm }); return { ok: true, updated: Object.keys(mb).length };
+    if (Object.keys(b).length) { await store.update('bdProducts', b); await store.update(E('meta'), mb); await mirrorSafe(pids); } await log({ type: 'bulk-category', by, count: Object.keys(mb).length, cat: nm }); return { ok: true, updated: Object.keys(mb).length };
   }
   /* ───────── ইম্পোর্ট করা ক্যাটাগরির সারাংশ + স্টক-আউট মুছে ফেলা ───────── */
   const isOut = (p) => p && (p.supplierInStock === false || N(p.stock) === 0);
@@ -834,6 +917,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
       const mt = await store.get(E('meta/' + pid));
       await store.remove('bdProducts/' + bdKeyOf(pid)).catch(() => {}); await store.remove(E('meta/' + pid)).catch(() => {}); await store.remove(E('links/' + pid)).catch(() => {});
       if (mt && mt.groupId) { await store.remove(E('groups/' + mt.groupId + '/' + pid)).catch(() => {}); const gr0 = await store.get(E('groupRep/' + mt.groupId)); if (gr0 && toInt(gr0.pid) === pid) await store.remove(E('groupRep/' + mt.groupId)).catch(() => {}); }
+      await mirrorSafe([pid]);
       n++;
     }
     if (all) { await store.remove(E('dupReview')).catch(() => {}); await store.remove(E('groupRep')).catch(() => {}); }
@@ -863,7 +947,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     }
     return { ok: true, done: ok, failed: fail, images: imgN, total: keys.length, next: off + lim < keys.length ? off + lim : null };
   }
-  async function setActive(pids, active) { const b = {}; for (const pid of (pids || []).map(toInt).filter(Boolean).slice(0, 500)) b[`${bdKeyOf(pid)}/active`] = !!active; if (Object.keys(b).length) await store.update('bdProducts', b); return { ok: true, updated: Object.keys(b).length }; }
+  async function setActive(pids, active) { const b = {}; for (const pid of (pids || []).map(toInt).filter(Boolean).slice(0, 500)) b[`${bdKeyOf(pid)}/active`] = !!active; if (Object.keys(b).length) await store.update('bdProducts', b); await mirrorSafe(pids); return { ok: true, updated: Object.keys(b).length }; }
 
   /* ───────── ডুপ্লিকেট রিভিউ ───────── */
   const dupList = async () => Object.values((await store.get(E('dupReview'))) || {}).filter(Boolean).sort((a, b) => N(b.createdAt) - N(a.createdAt));
@@ -891,7 +975,9 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     if (st.sync.syncContent) { upd.name = fresh.name; upd.desc = fresh.desc; if (fresh.images.length) { upd.images = fresh.images; upd.img = fresh.img; } }          // ক্যাটাগরি/প্রফিট সেটিং কখনো ছোঁয়া হয় না
     const wasDown = prev.supplierAvailable === false; const changed = JSON.stringify(upd) !== JSON.stringify(Object.fromEntries(Object.keys(upd).map((k) => [k, rec[k]]))) || wasDown;
     if (changed) { upd.updatedAt = new Date(now()).toISOString(); const b = {}; for (const [k, v] of Object.entries(clean(upd))) b[`${key}/${k}`] = v; await store.update('bdProducts', b); }
+    const mirror = () => (changed ? mirrorSafe([np.id]) : null);
     await store.update(E('meta/' + np.id), clean({ cost: base, suggested: np.suggested, variantCosts: Object.fromEntries(np.variants.map((v) => [String(v.vid), v.cost])), supplierInStock: np.stock, supplierAvailable: true, manualPrice: manual, lastSeenAt: now(), updatedAt: changed ? now() : prev.updatedAt || now() }));
+    await mirror();
     return changed ? 'updated' : 'same';
   }
   async function runSync({ full = false, by = 'manual' } = {}) {
@@ -911,7 +997,7 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
       if (full && !res.truncated && res.errors === 0) {            // সম্পূর্ণ স্ক্যানে যেসব লিংকড পণ্য আসেনি — সাময়িকভাবে "অনুপলব্ধ" (কখনো মুছে ফেলা হয় না)
         const links = (await store.get(E('links'))) || {}; const b = {}, mb = {};
         for (const [pid, l] of Object.entries(links)) if (l && l.kind === 'bd' && !seen.has(toInt(pid))) { b[`${l.key}/stock`] = 0; b[`${l.key}/supplierInStock`] = false; mb[`${pid}/supplierAvailable`] = false; res.unavailable++; }
-        if (Object.keys(b).length) { await store.update('bdProducts', b); await store.update(E('meta'), mb); }
+        if (Object.keys(b).length) { await store.update('bdProducts', b); await store.update(E('meta'), mb); await mirrorSafe(Object.keys(mb).map((k) => k.split('/')[0])); }
       }
       res.ok = true; res.successAt = now();
     } catch (e) { res.error = String(e.message).slice(0, 200); res.ok = false; }
@@ -1272,5 +1358,5 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
     return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, awaitingApproval: os.filter((o) => o.review).length, wallet: w };
   }
-  return { setImportedImages, checkImages, ackDuplicates, resetDupAck, removeSiteProduct, reconcileStale, listFeed, replaceOnSite, loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
+  return { publishNormal, unpublishNormal, setImportedImages, checkImages, ackDuplicates, resetDupAck, removeSiteProduct, reconcileStale, listFeed, replaceOnSite, loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
 }
