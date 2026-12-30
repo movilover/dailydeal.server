@@ -92,6 +92,10 @@ export function mountDbz(app, { auth, store, newKey, encKey, env = process.env, 
   A.post('/pricing/apply', wrap(async (req, res) => ok(res, await core.applyPricing(req.body || {}, by(req)))));
   A.put('/pricing/product/:pid', wrap(async (req, res) => ok(res, await core.setProductPricing(req.params.pid, req.body || {}, by(req)))));
 
+  /* ----- নরমাল সাইট ----- */
+  A.post('/normal/publish', wrap(async (req, res) => ok(res, await core.publishNormal(req.body || {}, by(req)))));
+  A.post('/normal/remove', wrap(async (req, res) => ok(res, await core.unpublishNormal(req.body || {}, by(req)))));
+
   /* ----- ডুপ্লিকেট রিভিউ ----- */
   A.get('/dup', wrap(async (_q, res) => ok(res, { list: await core.dupList() })));
   A.post('/dup/:pid/resolve', wrap(async (req, res) => ok(res, await core.resolveDup(req.params.pid, req.body && req.body.action, { linkKey: req.body && req.body.linkKey, by: by(req) }))));
