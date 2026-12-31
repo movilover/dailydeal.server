@@ -3,6 +3,7 @@ import { loadConfig } from './config.js';
 import { rtdbStore } from './store.js';
 import { buildApp } from './app.js';
 import { log } from './log.js';
+import { mountDailyPay } from './route-dailypay.js';
 import mountReferral from './referral-3gen.js';
 import { createAuth } from './auth.js';
 import { mountCj } from './route-cj.js';
@@ -28,6 +29,16 @@ for (const k of ['project_id', 'client_email', 'private_key']) {
 try { admin.initializeApp({ credential: admin.credential.cert(sa), databaseURL: cfg.dbUrl }); }
 catch (e) { console.error('Firebase চালু করা যায়নি: ' + String(e.message).slice(0, 200)); process.exit(1); }
 
+// uidClaim ব্যাকফিল: আগের uidMap-এর মালিকানা লক (থাকা মান বদলায় না)
+(async () => {
+  const map = (await admin.database().ref('uidMap').once('value')).val() || {}, seen = {};
+  for (const [authUid, id] of Object.entries(map)) {
+    if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id)) continue;
+    if (seen[id]) { log('warn', 'uidMap-duplicate', { id, authUid, first: seen[id] }); continue; }
+    seen[id] = authUid;
+    await admin.database().ref('uidClaim/' + id).transaction((c) => c || authUid);
+  }
+})().catch((e) => log('error', 'uidClaim-backfill', { err: e.message }));
 process.on('unhandledRejection', (e) => log('error', 'unhandledRejection', { err: String(e && e.message).slice(0, 200) }));
 // DropBazarBD মডিউল আলাদাভাবে লোড হয়: ফাইল না থাকলে/ভেঙে গেলে পুরো সার্ভার (OTP, CJ, রেফারেল) বন্ধ হয় না — অ্যাডমিন প্যানেলকে /api/dbz/ping কারণ জানায়
 let mountDbz = null, dbzLoadErr = '';
@@ -54,6 +65,7 @@ try { ({ mountAdminData } = await import('./route-admin-data.js')); }
 catch (e) { console.error('অ্যাডমিন ডেটা ফাইল লোড ব্যর্থ: ' + String(e && e.message).replace(/\s+/g, ' ').slice(0, 160)); }
 // ৩-জেনারেশন রেফারেল (/api/referral/*) — app.js এর 'extra' হুক দিয়ে সঠিক জায়গায় বসে
 const extra = (app) => {
+  mountDailyPay(app, { auth: createAuth({ adminAuth: admin.auth(), appCheck: admin.appCheck(), cfg }), db: admin.database() });
   try { mountReferral(app, { admin, adminEmail: cfg.adminEmail }); }
   catch (e) { console.error('রেফারেল মাউন্ট ব্যর্থ: ' + String(e.message).slice(0, 200)); }
   // CJdropshipping (/api/admin/cj/*, /api/public/*) — ব্যর্থ হলেও OTP/রেফারেল চলতেই থাকবে
