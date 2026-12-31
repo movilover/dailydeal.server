@@ -564,6 +564,40 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
   /* ───────── নরমাল সাইটের কপি (products/*) ─────────
      দাম = রিসেলার দাম + normal.flat টাকা। serverState/dbz/normal/{pid} = আমাদের বানানো কপির কী।
      ডুপ্লিকেট রোধ: ম্যাপ → source আইডি → SKU → হুবহু নাম। */
+  // সাব-ক্যাটাগরি → মূল ক্যাটাগরি। একই নাম একাধিক মূলের নিচে থাকলে নিজের নামেই আলাদা সারি থাকে।
+  async function normalRates() {
+    const list = Object.entries((await store.get('categories')) || {}).map(([key, c]) => ({ key, ...c })).filter((c) => typeof c.name === 'string' && c.name.trim());
+    const low = (v) => String(v || '').trim().toLowerCase();
+    const up = (c, seen = new Set()) => {
+      const ref = c.parent || c.parentKey || c.parentId; if (!ref || seen.has(c.key)) return c.name.trim(); seen.add(c.key);
+      const p = list.find((x) => x.key === ref || low(x.name) === low(ref)); return p ? up(p, seen) : String(ref).trim();
+    };
+    const mainOf = (cat) => { const roots = [...new Set(list.filter((c) => low(c.name) === low(cat)).map((c) => up(c)))]; return roots.length === 1 ? roots[0] : String(cat || '').trim() || 'ক্যাটাগরি ছাড়া'; };
+    const saved = (await store.get(E('normalCats'))) || [];
+    const own = new Map(Object.values(saved).map((r) => [low(r.name), r.flat]));
+    const mains = list.filter((c) => !(c.parent || c.parentKey || c.parentId)).map((c) => c.name.trim());
+    return { mainOf, mains, own: (name) => own.get(low(name)) };
+  }
+  async function setCatFlat(name, flat) {
+    const cat = txt(name, 100); if (!cat) return;
+    if (flat !== '' && flat != null && !validFlat(flat)) throw new HttpError(400, 'Flat amount must be between 0 and 100000 BDT');
+    const rows = Object.values((await store.get(E('normalCats'))) || {}).filter((r) => r.name.toLowerCase() !== cat.toLowerCase());
+    if (flat !== '' && flat != null) rows.push({ name: cat, flat: Math.round(Number(flat)) });
+    await store.set(E('normalCats'), rows);
+  }
+  async function normalSummary() {
+    const st = await loadSettings(), rates = await normalRates(), idx = await normalIndex();
+    const map = (await store.get(E('normal'))) || {}, products = (await store.get('products')) || {};
+    const rows = new Map(), row = (name) => { if (!rows.has(name)) rows.set(name, { name, total: 0, onNormal: 0, manual: 0, flat: rates.own(name) ?? null }); return rows.get(name); };
+    rates.mains.forEach(row);
+    let total = 0, onNormal = 0, manual = 0;
+    for (const [k, rec] of Object.entries((await store.get('bdProducts')) || {})) {
+      const pid = toInt(k.slice(BD_PREFIX.length)), r = row(rates.mainOf(rec.cat)); total++; r.total++;
+      if ((map[pid] && products[map[pid]]) || idx.own.has(String(pid))) { onNormal++; r.onNormal++; }
+      else if (idx.ext.has(String(pid)) || (rec.sku && idx.sku.has(String(rec.sku).trim().toLowerCase()))) { manual++; r.manual++; }
+    }
+    return { total, onNormal, manual, flat: st.normal.flat, cats: [...rows.values()].filter((r) => r.total) };
+  }
   async function normalIndex() {
     const idx = { own: new Map(), ext: new Map(), sku: new Map(), names: new Set() };
     for (const [key, p] of Object.entries((await store.get('products')) || {})) {
@@ -578,13 +612,15 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
   async function mirrorNormal(pids, { create = false, settings } = {}) {
     const st = settings || await loadSettings(), out = { created: 0, updated: 0, removed: 0, skipped: 0 };
     let idx = null;
+    const rates = await normalRates();
     for (const pid of (pids || []).map(toInt).filter(Boolean)) {
       let key = await store.get(E('normal/' + pid));
       if (!key && !create) continue;
       const rec = await store.get('bdProducts/' + bdKeyOf(pid));
       if (!rec) { if (key) { await store.remove('products/' + key); await store.remove(E('normal/' + pid)); out.removed++; } continue; }
-      if (!validFlat(st.normal.flat) || !(toInt(rec.resellerPrice) > 0)) { out.skipped++; continue; }
-      const add = Math.round(Number(st.normal.flat)), at = new Date(now()).toISOString();
+      const amt = rates.own(rates.mainOf(rec.cat)) ?? st.normal.flat;
+      if (!validFlat(amt) || !(toInt(rec.resellerPrice) > 0)) { out.skipped++; continue; }
+      const add = Math.round(Number(amt)), at = new Date(now()).toISOString();
       const price = toInt(rec.resellerPrice) + add;
       const variants = (rec.variants || []).map((v) => ({ ...v, price: (toInt(v.price) || toInt(rec.resellerPrice)) + add }));
       let cur = key ? await store.get('products/' + key) : null;
@@ -621,20 +657,21 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
       if (ids.length) await mirrorNormal(ids);
     } catch (e) { slog('error', 'dbz-normal', { err: String(e.message).slice(0, 120) }); }
   }
-  async function publishNormal({ flat, pids } = {}, by) {
+  async function publishNormal({ flat, pids, cat, amount } = {}, by) {
     if (flat != null && flat !== '') await saveSettings({ normal: { flat } });
-    const st = await loadSettings(); if (!validFlat(st.normal.flat)) throw new HttpError(400, 'Enter the flat amount (BDT) first');
-    const all = Array.isArray(pids) && pids.length ? pids : Object.keys((await store.get('bdProducts')) || {}).map((k) => toInt(k.slice(BD_PREFIX.length)));
+    if (cat && amount !== undefined) await setCatFlat(cat, amount);
+    const st = await loadSettings(), rates = await normalRates(), bd = (await store.get('bdProducts')) || {};
+    let all = Array.isArray(pids) && pids.length ? pids : Object.keys(bd).map((k) => toInt(k.slice(BD_PREFIX.length)));
+    if (cat) all = all.filter((p) => bd[bdKeyOf(toInt(p))] && rates.mainOf(bd[bdKeyOf(toInt(p))].cat) === cat);
     const out = await mirrorNormal(all, { create: true, settings: st });
-    // অঙ্ক বদলালে বাছাইয়ের বাইরের আগের কপিগুলোও একই অঙ্কে আসে
-    if (Array.isArray(pids) && pids.length && flat != null && flat !== '') await mirrorNormal(Object.keys((await store.get(E('normal'))) || {}), { settings: st });
-    idxMem = null; await log({ type: 'normal-publish', by, flat: st.normal.flat, ...out }); return { ok: true, flat: st.normal.flat, ...out };
+    idxMem = null; await log({ type: 'normal-publish', by, cat: cat || 'all', ...out }); return { ok: true, ...out };
   }
   async function unpublishNormal({ pids, all } = {}, by) {
     const map = (await store.get(E('normal'))) || {}; let n = 0;
     for (const pid of (all ? Object.keys(map) : (pids || [])).map(toInt).filter(Boolean)) {
       if (!map[pid]) continue; await store.remove('products/' + map[pid]); await store.remove(E('normal/' + pid)); n++;
     }
+    if (all) for (const [key, p] of Object.entries((await store.get('products')) || {})) if (p && p.source && p.source.supplierId === 'dbz-normal') { await store.remove('products/' + key); n++; }
     idxMem = null; await log({ type: 'normal-remove', by, count: n }); return { ok: true, removed: n };
   }
   async function getIndex(force) {
@@ -1358,5 +1395,5 @@ export function createDbz({ store: rawStore, newKey, encKey, env = process.env, 
     const ms = Object.values(metas || {}), os = Object.values(orders || {}).filter(Boolean); let w = null; try { w = await wallet(); } catch { /* অনুমতি/টোকেন না থাকলে নীরব */ }
     return { totalSupplierProducts: cache && cache.catalogTotal != null ? cache.catalogTotal : null, imported: Object.values(links || {}).filter((l) => l && l.kind === 'bd').length, linkedExisting: Object.values(links || {}).filter((l) => l && l.kind === 'existing').length, duplicatesPending: Object.values(rev || {}).filter((r) => r && r.status === 'pending').length, duplicatesTotal: Object.keys(rev || {}).length, outOfStock: ms.filter((m) => m.supplierInStock === false || m.supplierAvailable === false).length, activeReselling: Object.values(bd || {}).filter((p) => p && p.active !== false).length, supplierOrders: os.filter((o) => o.state === 'placed').length, delivered: os.filter((o) => o.status === 'delivered').length, awaitingApproval: os.filter((o) => o.review).length, wallet: w };
   }
-  return { publishNormal, unpublishNormal, setImportedImages, checkImages, ackDuplicates, resetDupAck, removeSiteProduct, reconcileStale, listFeed, replaceOnSite, loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
+  return { normalSummary, publishNormal, unpublishNormal, setImportedImages, checkImages, ackDuplicates, resetDupAck, removeSiteProduct, reconcileStale, listFeed, replaceOnSite, loadSettings, saveSettings, setSecret, secretStatus, status, testConnection, wallet, history, log, listCategories, cachedCategories, listProducts, getProduct, listPosts, getPost, annotate, banaCategories, loadCatMap, saveCatMap, importItems, startImportAll, jobs, listImported, importedSummary, deleteImported, editImported, refreshMedia, inspect, productMedia, pricingPreview, applyPricing, setProductPricing, bulkAssignCategory, setActive, dupList, resolveDup, startSync, runSync, schedulerTick, districts, thanas, locMap, saveLoc, prepareOrder, submitOrder, cancelOrder, refreshOrder, cleanDuplicates, backfillGroupReps, settlePreview, markSettled, sweepStuck, backfillIds, pollOrders, importedDuplicates, listOrders, handleWebhook, cleanup, dashboard, _stats: stats, _applyOrderUpdate: applyOrderUpdate };
 }
